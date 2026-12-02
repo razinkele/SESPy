@@ -99,3 +99,78 @@ def test_suggestions_from_opposite_two_way_pairs():
         {"prey": "P", "predator": "Z", "source": "P", "target": "Z"},
         {"prey": "M1", "predator": "M2", "source": "M1", "target": "M2"},
     ]
+
+
+def test_levels_with_reached_loop():
+    isa = _web([("P", "A"), ("A", "B"), ("B", "A")])
+    tl = fw.trophic_levels(isa)
+    assert tl["P"] == 1.0
+    assert tl["A"] == pytest.approx(4.0, abs=1e-9)
+    assert tl["B"] == pytest.approx(5.0, abs=1e-9)
+
+
+def test_self_pair_ignored_for_levels():
+    base = fw.trophic_levels(_web(EDGES))
+    isa = _web(EDGES + [("F", "F")])
+    assert fw.trophic_levels(isa) == pytest.approx(base, abs=1e-12)
+
+
+def test_keystone_index_matches_hand_values():
+    k, removed = fw.keystone_index(_web(EDGES))
+    assert removed == 0
+    exp = {
+        "K_bu": {"P": 3, "Z": 1, "F": 1, "S": 0},
+        "K_td": {"P": 0, "Z": 0.5, "F": 2, "S": 3},
+        "K": {"P": 3, "Z": 1.5, "F": 3, "S": 3},
+        "K_dir": {"P": 1.5, "Z": 1.0, "F": 2.5, "S": 1.0},
+    }
+    for key, vals in exp.items():
+        assert {m: k[m][key] for m in vals} == pytest.approx(vals, abs=1e-12)
+    for m in exp["K"]:
+        assert k[m]["K_indir"] == pytest.approx(exp["K"][m] - exp["K_dir"][m], abs=1e-12)
+
+
+def test_topological_importance_matches_hand_values():
+    ti = fw.topological_importance(_web(EDGES))
+    exp = {"P": 0.949074, "Z": 0.949074, "F": 1.638889, "S": 0.462963}
+    assert ti == pytest.approx(exp, abs=1e-6)
+
+
+def test_impact_uses_derived_graph():
+    a = _web(EDGES)
+    b = _web(EDGES)
+    b.connections = [
+        Connection(source=q, target=p, polarity="-", feeding="source_eats_target")
+        for p, q in EDGES
+    ]
+    assert fw.feeding_pairs(a) == fw.feeding_pairs(b)
+    assert fw.impact(a) == fw.impact(b)
+    assert all(v[0] > 0 for v in fw.impact(a).values())
+
+
+def test_cycle_is_handled_with_note():
+    isa = _web(EDGES + [("S", "F")])
+    k, removed = fw.keystone_index(isa)
+    assert removed == 1
+    assert all(v == v and abs(v) < 1e9 for m in k.values() for v in m.values())
+    summary = fw.food_web_summary(isa)
+    assert ("food_web.note_cycles", {"n": 1}) in summary["notes"]
+    assert summary["has_web"] is True
+
+
+def test_summary_without_web():
+    isa = IsaData(
+        elements=[Element(id="A", label="A", type=MPF, food_web=True)], connections=[])
+    assert fw.food_web_summary(isa) == {"rows": [], "notes": [], "has_web": False}
+
+
+def test_summary_rows_and_unreached_note():
+    s = fw.food_web_summary(_web(EDGES, members=["P", "Z", "F", "S", "X"]))
+    assert [r["id"] for r in s["rows"]] == ["P", "Z", "F", "S", "X"]
+    x = s["rows"][-1]
+    assert x["role"] == "unplaced" and x["trophic_level"] is None and x["K"] == 0
+    assert s["notes"] == []
+    s2 = fw.food_web_summary(_web([("A", "B"), ("B", "A")]))
+    assert ("food_web.note_unreached", {"n": 2}) in s2["notes"]
+    assert set(s["rows"][0]) == {"id", "label", "trophic_level", "role", "K", "K_bu", "K_td",
+                                 "K_dir", "K_indir", "TI3", "impact", "negative_share"}

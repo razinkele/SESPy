@@ -6,9 +6,10 @@ counts only when both ends are members.
 """
 from __future__ import annotations
 
+import networkx as nx
 import numpy as np
 
-from sespy.data_structure import IsaData
+from sespy.data_structure import Connection, IsaData
 
 MPF = "Marine Processes & Functioning"
 
@@ -133,3 +134,140 @@ def suggest_feeding_links(isa: IsaData) -> list[dict]:
         if (b, a) in minus and frozenset((a, b)) not in marked:
             out.append({"prey": a, "predator": b, "source": a, "target": b})
     return out
+
+
+def _remove_loops(pairs: dict[tuple[str, str], int]) -> tuple[dict[tuple[str, str], int], int]:
+    """Drop loop-closing pairs until the graph is acyclic.
+
+    Repeatedly finds a cycle and removes the pair that sorts last by
+    `(prey_id, predator_id)`; returns the acyclic pairs and the removal count.
+    """
+    kept = dict(pairs)
+    removed = 0
+    while True:
+        g = nx.DiGraph(list(kept))
+        try:
+            cycle = nx.find_cycle(g)
+        except nx.NetworkXNoCycle:
+            return kept, removed
+        del kept[max((u, v) for u, v in cycle)]
+        removed += 1
+
+
+def keystone_index(isa: IsaData) -> tuple[dict[str, dict[str, float]], int]:
+    """Keystone index K (Jordan, Takacs-Santa & Molnar 1999) per member.
+
+    K_bu(x) = sum over predators c of (1 + K_bu(c)) / d_c (d_c = prey of c);
+    K_td(x) = sum over prey e of (1 + K_td(e)) / f_e (f_e = predators of e);
+    K = K_bu + K_td; K_dir sums 1/d_c and 1/f_e directly; K_indir = K - K_dir.
+    Self-pairs are ignored; loop-closing pairs are removed deterministically
+    first. Returns the per-member values and the number of pairs removed.
+    """
+    mem = members(isa)
+    pairs, removed = _remove_loops(_non_self_pairs(isa))
+    prey_of: dict[str, list[str]] = {m: [] for m in mem}
+    preds_of: dict[str, list[str]] = {m: [] for m in mem}
+    for prey, pred in pairs:
+        prey_of[pred].append(prey)
+        preds_of[prey].append(pred)
+
+    k_bu: dict[str, float] = {}
+    k_td: dict[str, float] = {}
+
+    def bu(x: str) -> float:
+        if x not in k_bu:
+            k_bu[x] = sum((1 + bu(c)) / len(prey_of[c]) for c in preds_of[x])
+        return k_bu[x]
+
+    def td(x: str) -> float:
+        if x not in k_td:
+            k_td[x] = sum((1 + td(e)) / len(preds_of[e]) for e in prey_of[x])
+        return k_td[x]
+
+    out: dict[str, dict[str, float]] = {}
+    for m in mem:
+        direct = (sum(1 / len(prey_of[c]) for c in preds_of[m])
+                  + sum(1 / len(preds_of[e]) for e in prey_of[m]))
+        k = bu(m) + td(m)
+        out[m] = {"K": k, "K_bu": bu(m), "K_td": td(m),
+                  "K_dir": direct, "K_indir": k - direct}
+    return out, removed
+
+
+def topological_importance(isa: IsaData, n: int = 3) -> dict[str, float]:
+    """Topological importance TI^n (Jordan, Liu & van Veen 2003) per member.
+
+    Undirected feeding graph; A1[i][j] = 1/deg(j) for neighbours;
+    TI^n_i = (1/n) * sum over m = 1..n of the row sum of A1^m.
+    """
+    mem = members(isa)
+    idx = {m: i for i, m in enumerate(mem)}
+    adj = np.zeros((len(mem), len(mem)))
+    for prey, pred in _non_self_pairs(isa):
+        adj[idx[prey], idx[pred]] = adj[idx[pred], idx[prey]] = 1.0
+    deg = adj.sum(axis=0)
+    a1 = np.divide(adj, deg, out=np.zeros_like(adj), where=deg > 0)
+    total = np.zeros(len(mem))
+    power = np.eye(len(mem))
+    for _ in range(n):
+        power = power @ a1
+        total += power.sum(axis=1)
+    return {m: float(total[idx[m]] / n) for m in mem}
+
+
+_STRENGTH = {1: "weak", 2: "medium", 3: "strong"}
+
+
+def impact(isa: IsaData) -> dict[str, tuple[float, float]]:
+    """`(expected members reached, negative share)` per member.
+
+    Runs `signed_propagation` on the derived trophic graph (prey -> predator
+    "+", predator -> prey "-", strength from the pair weight), pairs in sorted
+    order so the result does not depend on how the user marked them.
+    """
+    from sespy.dynamics import signed_propagation
+
+    mem = members(isa)
+    conns: list[Connection] = []
+    for (prey, pred), w in sorted(_non_self_pairs(isa).items()):
+        conns.append(Connection(source=prey, target=pred, polarity="+",
+                                strength=_STRENGTH[w]))
+        conns.append(Connection(source=pred, target=prey, polarity="-",
+                                strength=_STRENGTH[w]))
+    by_id = {e.id: e for e in isa.elements}
+    sub = IsaData(elements=[by_id[m] for m in mem], connections=conns)
+    out: dict[str, tuple[float, float]] = {}
+    for m in mem:
+        rows = [r for r in signed_propagation(sub, m)["rows"] if r["id"] != m]
+        reached = sum(r["reach_probability"] for r in rows)
+        neg = sum(1 for r in rows if r["net_sign"] == "-") / len(rows) if rows else 0.0
+        out[m] = (float(reached), float(neg))
+    return out
+
+
+def food_web_summary(isa: IsaData) -> dict:
+    """Per-member table, translation-keyed notes and whether a web exists."""
+    if not feeding_pairs(isa):
+        return {"rows": [], "notes": [], "has_web": False}
+    labels = {e.id: e.label for e in isa.elements}
+    levels = trophic_levels(isa)
+    role = roles(isa)
+    keystone, removed = keystone_index(isa)
+    ti = topological_importance(isa, 3)
+    imp = impact(isa)
+    rows = []
+    for m in members(isa):
+        k = keystone[m]
+        rows.append({
+            "id": m, "label": labels[m], "trophic_level": levels[m], "role": role[m],
+            "K": k["K"], "K_bu": k["K_bu"], "K_td": k["K_td"],
+            "K_dir": k["K_dir"], "K_indir": k["K_indir"],
+            "TI3": ti[m], "impact": imp[m][0], "negative_share": imp[m][1],
+        })
+    notes: list[tuple[str, dict]] = []
+    if removed:
+        notes.append(("food_web.note_cycles", {"n": removed}))
+    unreached = sum(1 for r in rows if r["role"] == "consumer" and r["trophic_level"] is None)
+    if unreached:
+        notes.append(("food_web.note_unreached", {"n": unreached}))
+    return {"rows": rows, "notes": notes, "has_web": True}
