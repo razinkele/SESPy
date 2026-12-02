@@ -394,6 +394,18 @@ def test_legacy_weight_and_magnitude_together(tmp_path):
     assert (c.polarity, c.strength, c.weight) == ("-", "strong", 0.4)
 
 
+def test_bool_magnitude_reported(tmp_path):
+    # An all-boolean column stays boolean on read (pandas coerces a column that
+    # mixes numbers and booleans to float, which this cannot tell apart).
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", "magnitude": True},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert any(e.startswith("Connections row 2: invalid magnitude")
+               for e in res.errors), res.errors
+
+
 @pytest.mark.parametrize("bad", [-2, "abc"])
 def test_bad_magnitude_reported(tmp_path, bad):
     f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[

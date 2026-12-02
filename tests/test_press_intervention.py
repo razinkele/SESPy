@@ -63,6 +63,21 @@ def test_unknown_source_raises():
         press_intervention(isa, {"a": 0.1, "zzz": 0.1})
 
 
+def test_empty_source_refused():
+    isa = _isa([("a", "b", "+", 0.5)])
+    with pytest.raises(ValueError, match="no source elements"):
+        press_intervention(isa, {})
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_non_finite_change_refused(bad):
+    isa = _isa([("a", "b", "+", 0.5)])
+    with pytest.raises(ValueError, match="'a'"):
+        press_intervention(isa, {"a": bad})
+    with pytest.raises(ValueError, match="'a'"):
+        press_intervention(isa, "a", change=bad)
+
+
 def test_partial_weights_refused():
     isa = _isa([("a", "b", "+", 0.5), ("b", "a", "-", None)])
     with pytest.raises(ValueError, match="unweighted connections"):

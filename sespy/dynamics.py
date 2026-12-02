@@ -174,11 +174,16 @@ def press_intervention(
     Raises
     ------
     ValueError
-        On an unknown source, or what ``isa_to_weighted_matrix`` raises
+        On an unknown or empty source, a non-finite change, or what ``isa_to_weighted_matrix`` raises
         (unweighted connections, invalid weights).
     """
     W, ids = isa_to_weighted_matrix(isa)
     presses = {source: change} if isinstance(source, str) else dict(source)
+    if not presses:
+        raise ValueError("no source elements")
+    for s_id, v in presses.items():
+        if not math.isfinite(float(v)):
+            raise ValueError(f"non-finite change for element {s_id!r}: {v!r}")
     unknown = [s for s in presses if s not in ids]
     if unknown:
         raise ValueError(f"unknown source element: {', '.join(map(repr, unknown))}")

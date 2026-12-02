@@ -11,7 +11,9 @@ Optional numeric connection weights, and the analyses that use them.
 ### Added
 - `Connection.weight`: an optional non-negative number, the magnitude of a
   link (`None` when not given). Schema 10.
-- Excel import and export: an optional magnitude column carries the weight.
+- Excel import: an optional magnitude column carries the weight (accepted
+  headers: `magnitude`, `Magnitude`, `numeric_weight`, `Numeric weight`).
+  There is no Excel export of connections.
 - `dynamics.isa_to_weighted_matrix(isa)`: signed matrix of weights
   (`W[i, j] = sign * weight`, parallel links summed). Every connection must
   carry a weight; unweighted links are listed in the error.
@@ -23,8 +25,7 @@ Optional numeric connection weights, and the analyses that use them.
   diagnostics (spectral radius, condition number, rank deficiency). `sign`
   follows `scaled_effect` (the actual direction of the requested change),
   while `direct`, `total` and `indirect` are unit-press values summed over the
-  sources. A unit
-  press reproduces an independent reference matrix to within
+  sources. A unit press reproduces an independent reference matrix to within
   `1e-13 * condition_number * max|reference|` (test fixture
   `tests/fixtures/press_reference_reco.json`).
 

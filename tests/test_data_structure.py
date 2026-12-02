@@ -14,7 +14,7 @@ from sespy.data_structure import (
 )
 
 
-def test_schema_version_is_9():
+def test_schema_version_at_least_9():
     assert PROJECT_SCHEMA_VERSION >= 9
 
 

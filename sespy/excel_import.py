@@ -18,6 +18,7 @@ import math
 from pathlib import Path
 from typing import Any, Sequence
 
+import numpy as np
 import pandas as pd
 
 from .constants import DAPSIWRM_ELEMENTS, normalize_delay
@@ -238,7 +239,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
         raw_mag = _pick(row, CONN_MAGNITUDE_COLS, default="")
         weight: float | None = None
         if str(raw_mag).strip() != "":
-            mag = _try_float(raw_mag)
+            mag = None if isinstance(raw_mag, (bool, np.bool_)) else _try_float(raw_mag)
             if mag is not None and mag >= 0:
                 weight = mag
             else:
