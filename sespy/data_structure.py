@@ -518,10 +518,11 @@ def newer_build_note(info: dict[str, Any]) -> str:
 def _min_reader_stamp(current: Any, *, newer_build: bool, floor: str) -> str:
     """The `min_sespy_version` that `Project.to_dict()` writes.
 
-    Normally the higher of `current` and `floor`, the SCHEMA_MIN_READER entry of
-    the schema being written (compared with packaging.version), so a stamp above the running
-    version is never lowered; a stamp at or below the running version is written as exactly the floor
-    (clearing food-web marks drops the file back to the older schema). A stamp that
+    A stamp at or below the running version is written as exactly `floor`, the
+    SCHEMA_MIN_READER entry of the schema being written (compared with
+    packaging.version), so a model whose food-web marks were cleared drops back
+    to the older floor. A stamp above the running version is never lowered
+    (unless `newer_build` resets it, see below). A stamp that
     is not a string or not a valid version is replaced by the floor. When the
     project came from a newer build (`newer_build`), that build's data is
     already gone, so the stamp is RESET to the floor: otherwise the

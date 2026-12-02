@@ -120,6 +120,9 @@ reduce prey −), so the feeding direction must be stated, not guessed.
   keys, so unmarked files must not look newer, while marked files must, so
   that an old app warns before a re-save loses the marks. `to_dict` and
   `_min_reader_stamp` change accordingly, with tests for both shapes.
+  *Erratum (implementation):* an unmarked model is written with schema 9 and
+  that schema's floor stamp (1.16.0), so a model whose marks were cleared stops
+  looking newer.
 
 ### Analysis (library, new module `sespy/food_web.py`)
 

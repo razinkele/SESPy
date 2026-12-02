@@ -20,6 +20,7 @@ CONSUMER_API = {
     "data_structure": [
         "Connection", "Element", "IsaData", "Project", "ProjectMetadata",
         "PROJECT_SCHEMA_VERSION", "SCHEMA_MIN_READER", "to_visnetwork",
+        "has_food_web_marks",
     ],
     "utils": ["next_id"],
     "network": [
@@ -34,6 +35,11 @@ CONSUMER_API = {
         "boolean_attractors_core", "boolean_attractors_sampled", "BOOLEAN_MAX_CORE",
         "BOOLEAN_BASIN_BUDGET", "BOOLEAN_MAX_NODES_TOTAL", "BOOLEAN_MAX_ATTRACTORS",
         "signed_propagation", "propagation_sensitivity",
+    ],
+    "food_web": [
+        "members", "feeding_pairs", "trophic_levels", "roles",
+        "suggest_feeding_links", "keystone_index", "topological_importance",
+        "impact", "food_web_summary",
     ],
     "regional_seas": ["get_regional_seas"],
     "autosave": ["token_key", "valid_token"],
