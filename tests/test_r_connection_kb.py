@@ -66,13 +66,22 @@ def test_per_name_caches_stay_bounded_and_results_unchanged(monkeypatch):
     monkeypatch.setattr(kb, "_CACHE_MAX", 8)
     for name in ("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"):
         monkeypatch.setattr(kb, name, {})
+    filled = dict.fromkeys(("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"), False)
     for i in range(300):
-        calculate_enhanced_relevance(f"fishing vessel {i}", f"fish stock decline {i}",
-                                     "Activities", "Pressures", DB)
-        calculate_enhanced_relevance(f"coastal tourism {i}", f"seagrass {i}",
-                                     "Activities", "States", DB)
-    for name in ("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"):
-        assert len(getattr(kb, name)) <= 8, name
+        # Lowercase types, as the scorer passes them (_BASE_KEYWORDS keys),
+        # so a no-KB-match pair reaches the synonym-group cache.
+        for a, b, ft, tt in ((f"fishing vessel {i}", f"fish stock decline {i}",
+                              "activities", "pressures"),
+                             (f"harbour works {i}", f"underwater noise {i}",
+                              "activities", "pressures"),
+                             (f"coastal tourism {i}", f"seagrass {i}",
+                              "activities", "states")):
+            calculate_enhanced_relevance(a, b, ft, tt, DB)
+            for name in filled:
+                n = len(getattr(kb, name))
+                assert n <= 8, name
+                filled[name] = filled[name] or n > 0
+    assert all(filled.values()), f"a cache was never exercised: {filled}"
     for row in ROWS:
         got = lookup_knowledge_base(row["from_name"], row["from_type"],
                                     row["to_name"], row["to_type"], DB)
