@@ -9,6 +9,8 @@ Used by:
 """
 from __future__ import annotations
 
+import math
+import numbers
 from collections.abc import Mapping, Sequence
 from itertools import chain
 from typing import Any, TypedDict
@@ -62,6 +64,56 @@ def isa_to_numeric_matrix(isa: IsaData) -> tuple[np.ndarray, list[str]]:
         weight = float(_net._STRENGTH_RANK.get(c.strength, 2))
         M[idx[c.source], idx[c.target]] += sign * weight
     return M, node_ids
+
+
+def isa_to_weighted_matrix(isa: IsaData) -> tuple[np.ndarray, list[str]]:
+    """Build the signed matrix of numeric connection weights.
+
+    Convention: ``W[i, j] = sign(polarity) * weight`` for edge i->j
+    (row=source, col=target). Parallel edges are summed, self-connections
+    land on the diagonal, and the node order is ``isa.elements``. Unlike
+    ``isa_to_numeric_matrix`` nothing falls back to ``strength``: every
+    connection must carry its own weight.
+
+    Raises
+    ------
+    ValueError
+        ``"unweighted connections: a->b, c->d ..."`` (up to 10 listed) when
+        any connection has ``weight is None``, or when there are no
+        connections at all; also when a weight is not a finite real number
+        >= 0 (``bool`` excluded) or a connection names an unknown element.
+    """
+    if not isa.connections:
+        raise ValueError("unweighted connections: no connections")
+    missing = [f"{c.source}->{c.target}" for c in isa.connections if c.weight is None]
+    if missing:
+        more = " ..." if len(missing) > 10 else ""
+        raise ValueError(f"unweighted connections: {', '.join(missing[:10])}{more}")
+    for c in isa.connections:
+        w = c.weight
+        if (
+            isinstance(w, bool)
+            or not isinstance(w, numbers.Real)
+            or not math.isfinite(w)
+            or w < 0
+        ):
+            raise ValueError(
+                f"invalid weight on {c.source}->{c.target}: {w!r} "
+                "(must be a finite number >= 0)"
+            )
+    node_ids = [el.id for el in isa.elements]
+    idx = {nid: i for i, nid in enumerate(node_ids)}
+    n = len(node_ids)
+    W = np.zeros((n, n), dtype=float)
+    for c in isa.connections:
+        if c.source not in idx or c.target not in idx:
+            raise ValueError(
+                f"Connection references unknown element: "
+                f"{c.source!r} -> {c.target!r}"
+            )
+        sign = 1.0 if c.polarity == "+" else -1.0
+        W[idx[c.source], idx[c.target]] += sign * float(c.weight)  # type: ignore[arg-type]
+    return W, node_ids
 
 
 def isa_to_dynamics_matrix(isa: IsaData) -> tuple[np.ndarray, list[str]]:

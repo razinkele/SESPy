@@ -79,6 +79,144 @@ def feedback_loops(
     return cycles
 
 
+#: Longest loop `loop_strengths` will enumerate (see its docstring).
+MAX_LOOP_LENGTH = 4
+
+
+class LoopStrengthRow(TypedDict):
+    members: list[str]
+    length: int
+    gain_forward: float
+    gain_reverse: float | None
+    net: float
+    cycle_forward: list[str]
+    cycle_reverse: list[str] | None
+
+
+class LoopStrengthResult(TypedDict):
+    rows: list[LoopStrengthRow]
+    self_loops: list[dict]
+    diagnostics: dict
+
+
+def _canonical_rotation(cycle: list[str]) -> tuple[str, ...]:
+    start = min(range(len(cycle)), key=lambda i: cycle[i])
+    return tuple(cycle[start:] + cycle[:start])
+
+
+def loop_strengths(isa: IsaData, *, max_length: int = 3) -> LoopStrengthResult:
+    """Rank feedback loops by their numeric gain (product of signed weights).
+
+    Needs every connection weighted (see `isa_to_weighted_matrix`, which
+    raises ``ValueError`` otherwise). Loops of 2..`max_length` nodes are
+    enumerated exhaustively, with no count cap. A loop and its reverse over
+    the same members are merged into one row: ``gain_forward`` follows
+    ``cycle_forward`` (the lexicographically smaller orientation),
+    ``gain_reverse`` the opposite direction (0.0 when those edges are absent;
+    ``None`` for a 2-loop, which is its own reverse), ``net`` their sum.
+    Rows are sorted by the larger of ``abs(gain_forward)`` and
+    ``abs(gain_reverse)``, descending, then by members, because the two
+    directions often have opposite signs and would hide strong loops in
+    ``net``. Self-connections are listed in ``self_loops`` and are not loops
+    of the list. A loop whose gain is zero (a zero weight) is not listed.
+
+    ``diagnostics``: ``spectral_radius_abs`` of the matrix of absolute
+    weights (self-connections excluded); ``trace_bound[k]`` for k in
+    2..max_length+3, the sum of the absolute gains of all directed closed
+    walks of length k divided by k (equal to the summed absolute gains of the
+    k-loops for k = 2 and 3, an upper bound beyond); and
+    ``longer_loops_bounded``, True when the spectral radius is below 1. When
+    it is False, loops longer than `max_length` may carry as much gain as the
+    listed ones, so the list is complete only up to `max_length`.
+    """
+    import numpy as np
+
+    from .dynamics import isa_to_weighted_matrix
+
+    if not 2 <= max_length <= MAX_LOOP_LENGTH:
+        raise ValueError(f"max_length must be between 2 and {MAX_LOOP_LENGTH}")
+    W, ids = isa_to_weighted_matrix(isa)
+    off = W.copy()
+    np.fill_diagonal(off, 0.0)
+    pos = {nid: i for i, nid in enumerate(ids)}
+    g = nx.DiGraph()
+    g.add_nodes_from(ids)
+    rows_i, cols_j = np.nonzero(off)
+    g.add_edges_from((ids[i], ids[j]) for i, j in zip(rows_i, cols_j))
+
+    def gain(cycle: tuple[str, ...]) -> float:
+        out = 1.0
+        for k, a in enumerate(cycle):
+            out *= float(W[pos[a], pos[cycle[(k + 1) % len(cycle)]]])
+        return out
+
+    orientations: set[tuple[str, ...]] = set()
+    for cyc in nx.simple_cycles(g, length_bound=max_length):
+        if len(cyc) < 2:
+            continue
+        fwd = _canonical_rotation(cyc)
+        rev = _canonical_rotation(cyc[::-1])
+        orientations.add(min(fwd, rev))
+
+    rows: list[LoopStrengthRow] = []
+    for fwd in sorted(orientations):
+        gf = gain(fwd)
+        if len(fwd) == 2:
+            rows.append(
+                {
+                    "members": sorted(fwd),
+                    "length": 2,
+                    "gain_forward": gf,
+                    "gain_reverse": None,
+                    "net": gf,
+                    "cycle_forward": list(fwd),
+                    "cycle_reverse": None,
+                }
+            )
+            continue
+        rev = _canonical_rotation(list(fwd)[::-1])
+        gr = gain(rev)
+        rows.append(
+            {
+                "members": sorted(fwd),
+                "length": len(fwd),
+                "gain_forward": gf,
+                "gain_reverse": gr,
+                "net": gf + gr,
+                "cycle_forward": list(fwd),
+                "cycle_reverse": list(rev),
+            }
+        )
+    rows.sort(
+        key=lambda r: (
+            -max(abs(r["gain_forward"]), abs(r["gain_reverse"] or 0.0)),
+            r["members"],
+            r["cycle_forward"],
+        )
+    )
+
+    self_loops = [
+        {"node": nid, "gain": float(W[i, i])}
+        for i, nid in enumerate(ids)
+        if W[i, i] != 0.0
+    ]
+    absoff = np.abs(off)
+    radius = float(np.max(np.abs(np.linalg.eigvals(absoff)))) if len(ids) else 0.0
+    trace_bound = {
+        k: float(np.trace(np.linalg.matrix_power(absoff, k)) / k)
+        for k in range(2, max_length + 4)
+    }
+    return {
+        "rows": rows,
+        "self_loops": self_loops,
+        "diagnostics": {
+            "spectral_radius_abs": radius,
+            "trace_bound": trace_bound,
+            "longer_loops_bounded": radius < 1.0,
+        },
+    }
+
+
 def _canonical_cycles(cycles: list[list[str]]) -> list[list[str]]:
     """Canonicalise a cycle set so loop ids are stable across processes.
 

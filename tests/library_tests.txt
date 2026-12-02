@@ -17,6 +17,7 @@ tests/test_k1_sync.py
 tests/test_kb_report.py
 tests/test_kb_suggestions.py
 tests/test_link_rules.py
+tests/test_loop_strengths.py
 tests/test_network.py
 tests/test_performance.py
 tests/test_persistent_storage.py
