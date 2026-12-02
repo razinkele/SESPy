@@ -226,7 +226,14 @@ def build_outputs(raw_by_file: dict[str, dict], *, r_tag: str, r_commit: str
         md.name = md.name + SUFFIX      # the mapper already applied R's fallbacks
         # to_json, never project_to_bytes/save_project_atomic: those stamp
         # modified_at with the clock. LF only; write_bytes, never write_text.
-        outputs[f"{OUT_DIR}/{fname}"] = (project.to_json() + "\n").encode("utf-8")
+        # Shipped templates carry no connection weights, so they stay stamped
+        # schema 9 / 1.16.0 and stay readable by 1.16.0+ (schema 10 adds only
+        # Connection.weight). Pinned here, not by hand-editing the shipped files.
+        doc = project.to_dict()
+        doc["metadata"]["schema_version"] = 9
+        doc["metadata"]["min_sespy_version"] = "1.16.0"
+        outputs[f"{OUT_DIR}/{fname}"] = (
+            json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         meta = raw.get("metadata") if isinstance(raw.get("metadata"), dict) else {}
         entries.append({
             "file": fname,

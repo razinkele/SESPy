@@ -19,12 +19,12 @@ from typing import Any, Iterable, Literal
 
 _log = logging.getLogger(__name__)
 
-PROJECT_SCHEMA_VERSION = 9
+PROJECT_SCHEMA_VERSION = 10
 
 # Oldest SESPy release that reads each schema without dropping data.
 # Project.to_dict() stamps metadata.min_sespy_version from this table, so a
 # schema bump must add an entry (guarded by tests/test_schema_v7.py).
-SCHEMA_MIN_READER: dict[int, str] = {7: "1.13.0", 8: "1.15.0", 9: "1.16.0"}
+SCHEMA_MIN_READER: dict[int, str] = {7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0"}
 
 
 # ---------------------------------------------------------------------------
@@ -161,6 +161,12 @@ class Connection:
     # Free-text rationale (R template connection descriptions, Excel
     # description/rationale columns). Serialised only when non-empty (v7).
     description: str = field(default="", kw_only=True)
+    # Optional numeric magnitude (>= 0; the sign stays in `polarity`),
+    # independent of `strength`: nothing derives one from the other, so a
+    # weighted connection without a strength keeps "medium". Used only by
+    # loop_strengths and press_intervention. Serialised only when set (v10);
+    # 0.0 is a value, not absence.
+    weight: float | None = field(default=None, kw_only=True)
 
 
 @dataclass
@@ -187,7 +193,15 @@ def load_sample(path: Path | str) -> IsaData:
     return _isa_from_dict(raw)
 
 
-def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
+def _file_schema(raw: dict[str, Any]) -> int:
+    """The schema version a payload is stamped with (absent or malformed: 0)."""
+    meta = raw.get("metadata")
+    v = meta.get("schema_version") if isinstance(meta, dict) else None
+    return v if isinstance(v, int) and not isinstance(v, bool) else 0
+
+
+def _isa_from_dict(raw: dict[str, Any],
+                   schema: int = PROJECT_SCHEMA_VERSION) -> IsaData:
     # Unknown element keys (fields a newer SESPy adds) are dropped, as for
     # connections below, instead of raising TypeError in Element(**e).
     el_keys = {f.name for f in fields(Element)} - {"r_extra"}
@@ -224,7 +238,7 @@ def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
     if hoisted:
         _log.info("moved r_extra['indicator'] into the Indicator field of %d element(s)",
                   hoisted)
-    conn_keys = {f.name for f in fields(Connection)} - {"ratings", "description"}
+    conn_keys = {f.name for f in fields(Connection)} - {"ratings", "description", "weight"}
     rating_keys = {f.name for f in fields(Rating)}
     connections = []
     for c in raw.get("connections", []):
@@ -238,8 +252,13 @@ def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
             desc = ""
         elif not isinstance(desc, str):
             desc = str(desc)
-        connections.append(
-            Connection(ratings=ratings, description=desc, **conn_fields))
+        weight = c.get("weight") if schema >= 10 else None
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+            weight = None                   # v10 field: absent or not a number
+        else:
+            weight = float(weight)
+        connections.append(Connection(
+            ratings=ratings, description=desc, weight=weight, **conn_fields))
     return IsaData(elements=elements, connections=connections)
 
 
@@ -265,6 +284,8 @@ def _connection_to_dict(c: Connection) -> dict[str, Any]:
     }
     if c.description:                   # omitted when empty: v6 connection shape
         d["description"] = c.description
+    if c.weight is not None:            # omitted when unset: v9 connection shape
+        d["weight"] = c.weight
     return d
 
 
@@ -604,7 +625,9 @@ class Project:
                 _log.warning("Project metadata reference_data is malformed (dropped)")
                 del meta_filtered["reference_data"]
         meta = ProjectMetadata(**meta_filtered)
-        isa = _isa_from_dict(raw.get("isa_data", raw))  # tolerate flat shapes
+        # The file's own stamp, read before it is overwritten on upgrade below.
+        isa = _isa_from_dict(raw.get("isa_data", raw),   # tolerate flat shapes
+                             schema=_file_schema(raw))
         # Lazy: sespy.stakeholders imports this module.
         from .stakeholders import normalize_ne_roles
         sh_keys = {f.name for f in fields(Stakeholder)}

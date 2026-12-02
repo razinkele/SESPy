@@ -21,7 +21,7 @@ def _raw(**meta):
 
 
 def test_schema_9_and_floor():
-    assert PROJECT_SCHEMA_VERSION == 9
+    assert PROJECT_SCHEMA_VERSION >= 9
     assert SCHEMA_MIN_READER[9] == "1.16.0"
     assert SCHEMA_MIN_READER[8] == "1.15.0"
 
@@ -45,8 +45,8 @@ def test_malformed_reference_data_dropped_with_warning(caplog):
 
 def test_save_stamps_1_16_0_even_when_empty():
     d = Project.from_isa(IsaData()).to_dict()
-    assert d["metadata"]["schema_version"] == 9
-    assert d["metadata"]["min_sespy_version"] == "1.16.0"
+    assert d["metadata"]["schema_version"] == PROJECT_SCHEMA_VERSION
+    assert d["metadata"]["min_sespy_version"] == SCHEMA_MIN_READER[PROJECT_SCHEMA_VERSION]
     assert d["metadata"]["reference_data"] == {}
 
 
