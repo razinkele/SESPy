@@ -569,7 +569,7 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
     fw = ctx["food_web"]
     if fw is not None:
         doc.add_heading("Food web", level=1)
-        doc.add_paragraph(fw["definition"]).italic = True
+        doc.add_paragraph().add_run(fw["definition"]).italic = True
         fw_table = doc.add_table(rows=1, cols=len(fw["headers"]))
         fw_table.style = "Light Grid Accent 1"
         for cell, text in zip(fw_table.rows[0].cells, fw["headers"]):

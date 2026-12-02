@@ -106,3 +106,23 @@ def test_newer_build_stamp_resets_to_output_floor():
     assert p.to_dict()["metadata"]["min_sespy_version"] == "1.16.0"
     p = _project(marked=True).replace(newer_build={"schema": 99, "schema_max": 10})
     assert p.to_dict()["metadata"]["min_sespy_version"] == "1.22.0"
+
+
+def test_clearing_all_marks_returns_to_schema_9_and_floor():
+    saved = _project(marked=True).to_dict()
+    assert saved["metadata"]["schema_version"] == 10
+    back = Project.from_dict(saved)
+    for e in back.isa_data.elements:
+        e.food_web = False
+    for c in back.isa_data.connections:
+        c.feeding = ""
+    out = back.to_dict()
+    assert out["metadata"]["schema_version"] == 9
+    assert out["metadata"]["min_sespy_version"] == "1.16.0"
+
+
+def test_schema_10_payload_is_newer_build_for_a_1_21_reader(monkeypatch):
+    raw = _project(marked=True).to_dict()
+    monkeypatch.setattr(data_structure, "_running_version", lambda: "1.21.1")
+    assert data_structure.newer_build_info(raw) == {
+        "min_version": SCHEMA_MIN_READER[10], "running": "1.21.1"}

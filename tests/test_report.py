@@ -161,6 +161,18 @@ def test_food_web_section_in_docx():
     cells = [c.text for t in doc.tables for r in t.rows for c in r.cells]
     assert "LblS" in cells
     assert "3.50" in cells
+    definition = next(p for p in doc.paragraphs if p.text == FW_DEF)
+    assert definition.runs[0].italic is True
+
+    from sespy.data_structure import Connection
+    from sespy.report import _en
+
+    pr = _web_project()
+    pr.isa_data.connections.append(
+        Connection(source="S", target="P", strength="medium", feeding="target_eats_source"))
+    cyc = Document(BytesIO(render_docx(pr)))
+    note = _en("food_web.note_cycles").format(n=1)
+    assert note in [p.text for p in cyc.paragraphs]
 
 
 def test_no_section_without_marks(project, monkeypatch):
