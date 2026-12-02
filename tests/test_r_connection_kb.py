@@ -56,3 +56,30 @@ def test_idf_weights():
     assert kb._keyword_idf_weight("anti-foul") == 2.0
     assert kb._keyword_idf_weight("ecosystem") == 0.6
     assert kb._keyword_idf_weight("fish") == 1.0
+
+
+def test_per_name_caches_stay_bounded_and_results_unchanged(monkeypatch):
+    """razinkele/SESPy#40: the per-name memo dicts grew with every distinct
+    name for the life of the process. They are capped (cleared when full);
+    a tiny cap forces constant eviction, and every R parity row must still
+    match, since the caches only ever save work."""
+    monkeypatch.setattr(kb, "_CACHE_MAX", 8)
+    for name in ("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"):
+        monkeypatch.setattr(kb, name, {})
+    for i in range(300):
+        calculate_enhanced_relevance(f"fishing vessel {i}", f"fish stock decline {i}",
+                                     "Activities", "Pressures", DB)
+        calculate_enhanced_relevance(f"coastal tourism {i}", f"seagrass {i}",
+                                     "Activities", "States", DB)
+    for name in ("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"):
+        assert len(getattr(kb, name)) <= 8, name
+    for row in ROWS:
+        got = lookup_knowledge_base(row["from_name"], row["from_type"],
+                                    row["to_name"], row["to_type"], DB)
+        want = row["match"]
+        assert (got is None) == (want is None), row
+        if want:
+            assert (got.polarity, got.strength, got.match_quality) ==                    (want["polarity"], want["strength"], want["match_quality"]), row
+        assert calculate_enhanced_relevance(
+            row["from_name"], row["to_name"], row["from_type"], row["to_type"], DB,
+        ) == pytest.approx(row["relevance"], abs=1e-12), row

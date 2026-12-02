@@ -119,6 +119,20 @@ _ENTRIES: dict[tuple[int, str, str], tuple] = {}
 _SIDE_HITS: dict[tuple, tuple[bool, ...]] = {}
 _SYN_CACHE: dict[tuple[int, str, str], bool] = {}
 
+#: Entries a per-name memo dict (_SIDE_HITS, _SYN_CACHE, _SYN_GROUPS) may
+#: hold before it is cleared. They grow with every distinct element name a
+#: long-lived server process scores; clearing only costs recomputation,
+#: never a different result. _ENTRIES and _SYN_KEEPALIVE are keyed by the
+#: db object (one vendored dict), so they stay small without a cap.
+_CACHE_MAX = 50_000
+
+
+def _remember(cache: dict, key, value):
+    if len(cache) >= _CACHE_MAX:
+        cache.clear()
+    cache[key] = value
+    return value
+
 
 def _typed_entries(db: dict, from_type: str, to_type: str) -> tuple:
     """DB entries of one type pair, in DB order (cached per db object, which
@@ -140,8 +154,7 @@ def _side_hits(db: dict, from_type: str, to_type: str, side: str,
     hits = _SIDE_HITS.get(key)
     if hits is None:
         pat = side + "_pattern"
-        hits = tuple(_search(e[pat], lowered) for e in entries)
-        _SIDE_HITS[key] = hits
+        hits = _remember(_SIDE_HITS, key, tuple(_search(e[pat], lowered) for e in entries))
     return hits
 
 
@@ -149,13 +162,14 @@ def _synonym_cached(db: dict, text: str, pattern: str) -> bool:
     key = (id(db), text, pattern)
     hit = _SYN_CACHE.get(key)
     if hit is None:
-        hit = _synonym_match(text, pattern, db["synonym_db"])
-        _SYN_CACHE[key] = hit
+        hit = _remember(_SYN_CACHE, key, _synonym_match(text, pattern, db["synonym_db"]))
     return hit
 
 
 def lookup_knowledge_base(from_name: str, from_type: str, to_name: str,
                           to_type: str, db: dict) -> KBMatch | None:
+    """R's ``lookup_knowledge_base``. ``db`` must not be mutated after its
+    first use here: entries and matches are memoised by ``id(db)``."""
     from_lower = from_name.lower()
     to_lower = to_name.lower()
     entries = _typed_entries(db, from_type, to_type)
@@ -210,10 +224,9 @@ def _synonym_groups_hit(synonym_db: dict, lowered: str) -> frozenset:
     if hit is None:
         _SYN_KEEPALIVE[id(synonym_db)] = synonym_db
         words = _words(lowered)
-        hit = frozenset(
+        hit = _remember(_SYN_GROUPS, key, frozenset(
             idx for idx, synonyms in enumerate(synonym_db.values())
-            if any(_search(s, w) for s in synonyms for w in words))
-        _SYN_GROUPS[key] = hit
+            if any(_search(s, w) for s in synonyms for w in words)))
     return hit
 
 
@@ -224,7 +237,8 @@ def calculate_enhanced_relevance(from_name: str, to_name: str, from_type: str,
                                  to_type: str, db: dict, kb=_UNSET) -> float:
     """``kb`` may carry the caller's already-computed lookup (or None for no
     match) so a scorer does one lookup per candidate; R repeats it, but the
-    lookup is deterministic."""
+    lookup is deterministic. ``db`` must not be mutated after its first use
+    here: its synonym groups are memoised by ``id``."""
     if kb is _UNSET:
         kb = lookup_knowledge_base(from_name, from_type, to_name, to_type, db)
     if kb is not None:
