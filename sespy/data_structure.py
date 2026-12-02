@@ -24,7 +24,15 @@ PROJECT_SCHEMA_VERSION = 10
 # Oldest SESPy release that reads each schema without dropping data.
 # Project.to_dict() stamps metadata.min_sespy_version from this table, so a
 # schema bump must add an entry (guarded by tests/test_schema_v7.py).
-SCHEMA_MIN_READER: dict[int, str] = {7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0"}
+SCHEMA_MIN_READER: dict[int, str] = {
+    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0"}
+
+# Schema 10 (food web) is written only when a model uses a food-web field;
+# every other project is still written as schema 9 (see Project.to_dict).
+UNMARKED_SCHEMA_VERSION = 9
+
+# Allowed Connection.feeding values ("" = not a feeding link).
+FEEDING_VALUES: tuple[str, ...] = ("target_eats_source", "source_eats_target")
 
 
 # ---------------------------------------------------------------------------
@@ -136,6 +144,9 @@ class Element:
     registry_id: str = field(default="", kw_only=True)
     registry_version: str = field(default="", kw_only=True)
     policy_target: str = field(default="", kw_only=True)
+    # Schema v10 food web: member of the food web (only MPF elements count).
+    # Serialised only when True.
+    food_web: bool = field(default=False, kw_only=True)
 
 
 @dataclass
@@ -167,6 +178,9 @@ class Connection:
     # loop_strengths and press_intervention. Serialised only when set (v10);
     # 0.0 is a value, not absence.
     weight: float | None = field(default=None, kw_only=True)
+    # Schema v10 food web: "" | "target_eats_source" | "source_eats_target".
+    # Serialised only when non-empty.
+    feeding: str = field(default="", kw_only=True)
 
 
 @dataclass
@@ -185,6 +199,12 @@ class IsaData:
         for el in self.elements:
             out.setdefault(el.type, []).append(el)
         return out
+
+
+def has_food_web_marks(isa: IsaData) -> bool:
+    """True if any element has `food_web` or any connection a non-empty `feeding`."""
+    return (any(e.food_web for e in isa.elements)
+            or any(c.feeding for c in isa.connections))
 
 
 def load_sample(path: Path | str) -> IsaData:
@@ -217,6 +237,13 @@ def _isa_from_dict(raw: dict[str, Any],
                 _log.warning("element %r: %s is %s, not a string; stored as %r",
                              e.get("id"), f, type(v).__name__, str(v))
                 el_fields[f] = str(v)
+        fw = el_fields.get("food_web")
+        if fw is None:
+            el_fields.pop("food_web", None)  # absent or null: default False
+        elif not isinstance(fw, bool):
+            _log.warning("element %r: food_web is %r, not a boolean; stored as False",
+                         e.get("id"), fw)
+            el_fields["food_web"] = False
         r_extra = e.get("r_extra")
         if r_extra is None:                 # absent or null: silently {}
             r_extra = {}
@@ -260,8 +287,16 @@ def _isa_from_dict(raw: dict[str, Any],
                 weight = float(weight)
             except OverflowError:           # int too large for a float
                 weight = None
-        connections.append(Connection(
-            ratings=ratings, description=desc, weight=weight, **conn_fields))
+        feeding = conn_fields.pop("feeding", None)
+        if feeding is None or feeding == "":
+            feeding = ""
+        elif feeding not in FEEDING_VALUES:
+            _log.warning("connection %r -> %r: feeding %r is not one of %s; stored as ''",
+                         c.get("source"), c.get("target"), feeding, list(FEEDING_VALUES))
+            feeding = ""
+        connections.append(
+            Connection(ratings=ratings, description=desc, feeding=feeding,
+                       weight=weight, **conn_fields))
     return IsaData(elements=elements, connections=connections)
 
 
@@ -274,6 +309,8 @@ def _element_to_dict(e: Element) -> dict[str, Any]:
         v = getattr(e, f)
         if v:
             d[f] = v
+    if e.food_web:                      # omitted when False: pre-v10 element shape
+        d["food_web"] = True
     if e.r_extra:                       # omitted when empty: v6 element shape
         d["r_extra"] = copy.deepcopy(e.r_extra)
     return d
@@ -289,6 +326,8 @@ def _connection_to_dict(c: Connection) -> dict[str, Any]:
         d["description"] = c.description
     if c.weight is not None:            # omitted when unset: v9 connection shape
         d["weight"] = c.weight
+    if c.feeding:                       # omitted when empty: pre-v10 connection shape
+        d["feeding"] = c.feeding
     return d
 
 
@@ -501,11 +540,14 @@ def newer_build_note(info: dict[str, Any]) -> str:
     return "; ".join(reasons)
 
 
-def _min_reader_stamp(current: Any, *, newer_build: bool) -> str:
+def _min_reader_stamp(current: Any, *, newer_build: bool, floor: str) -> str:
     """The `min_sespy_version` that `Project.to_dict()` writes.
 
-    Normally the higher of `current` and SCHEMA_MIN_READER[PROJECT_SCHEMA_VERSION]
-    (compared with packaging.version), so it is never lowered. A stamp that
+    A stamp at or below the running version is written as exactly `floor`, the
+    SCHEMA_MIN_READER entry of the schema being written (compared with
+    packaging.version), so a model whose food-web marks were cleared drops back
+    to the older floor. A stamp above the running version is never lowered
+    (unless `newer_build` resets it, see below). A stamp that
     is not a string or not a valid version is replaced by the floor. When the
     project came from a newer build (`newer_build`), that build's data is
     already gone, so the stamp is RESET to the floor: otherwise the
@@ -515,11 +557,17 @@ def _min_reader_stamp(current: Any, *, newer_build: bool) -> str:
     # here, not at module top, so data_structure stays stdlib-only at import.
     from packaging.version import InvalidVersion, Version
 
-    floor = SCHEMA_MIN_READER[PROJECT_SCHEMA_VERSION]
     if newer_build or not isinstance(current, str):
         return floor
     try:
-        return current if Version(current) >= Version(floor) else floor
+        stamp = Version(current)
+        if stamp <= Version(_running_version()):
+            # A stamp this build could have written itself: write exactly the
+            # output schema's floor, so a file whose marks were cleared goes
+            # back to the older floor. Stamps above the running version are
+            # never lowered.
+            return floor
+        return current if stamp >= Version(floor) else floor
     except InvalidVersion:
         return floor
 
@@ -588,8 +636,14 @@ class Project:
         meta = asdict(self.metadata)
         if reference_data is not None:
             meta["reference_data"] = copy.deepcopy(reference_data)
+        # Schema 10 only when a food-web field is used: an unmarked project
+        # must not look newer to older readers (spec, Data model).
+        out_schema = (PROJECT_SCHEMA_VERSION if has_food_web_marks(self.isa_data)
+                      else UNMARKED_SCHEMA_VERSION)
+        meta["schema_version"] = out_schema
         meta["min_sespy_version"] = _min_reader_stamp(
-            self.metadata.min_sespy_version, newer_build=bool(self.newer_build))
+            self.metadata.min_sespy_version, newer_build=bool(self.newer_build),
+            floor=SCHEMA_MIN_READER[out_schema])
         out: dict[str, Any] = {
             "metadata": meta,
             "isa_data": {

@@ -89,3 +89,98 @@ def test_render_docx_returns_valid_docx(project):
         for cell in row.cells
     )
     assert "Tourism demand" in full_text
+
+
+# ---- Food web section ------------------------------------------------------
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+FW_DEF = (
+    "Trophic level: 1 for basal species, otherwise 1 + the strength-weighted mean "
+    "level of their prey. K: Jordán's keystone index (bottom-up + top-down). "
+    "Impact: expected number of other members reached by signed propagation."
+)
+
+
+def _pin_clock(monkeypatch):
+    from datetime import datetime
+
+    import sespy.report as rep
+
+    class _FD:
+        @staticmethod
+        def now():
+            return datetime(2026, 1, 2, 3, 4)
+
+    monkeypatch.setattr(rep, "datetime", _FD)
+    # cycle enumeration starts each loop at a hash-order-dependent node: canonicalise
+    orig = rep.net_analysis.feedback_loops
+
+    def canon(isa, *a, **k):
+        out = []
+        for c in orig(isa, *a, **k):
+            i = c.index(min(c))
+            out.append(c[i:] + c[:i])
+        return sorted(out)
+
+    monkeypatch.setattr(rep.net_analysis, "feedback_loops", canon)
+
+
+def _web_project():
+    from sespy.data_structure import Connection, Element, IsaData
+    from sespy.food_web import MPF
+
+    ids = ["P", "Z", "F", "S"]
+    elements = [Element(id=i, label=f"Lbl{i}", type=MPF, food_web=True) for i in ids]
+    conns = [Connection(source=p, target=q, strength="medium", feeding="target_eats_source")
+             for p, q in [("P", "Z"), ("Z", "F"), ("P", "F"), ("F", "S")]]
+    return ds.Project.from_isa(IsaData(elements=elements, connections=conns), name="Web")
+
+
+def test_food_web_section_in_html():
+    html = render_html(_web_project())
+    assert "<h2>Food web</h2>" in html
+    import html as htmllib
+
+    assert FW_DEF in htmllib.unescape(html)
+    for i in ["P", "Z", "F", "S"]:
+        assert f"<td>Lbl{i}</td>" in html
+    assert "Keystone index K" in html
+    assert "Basal (no prey marked)" in html
+    assert html.index("Leverage points") < html.index("<h2>Food web</h2>")
+
+
+def test_food_web_section_in_docx():
+    from io import BytesIO
+
+    from docx import Document  # type: ignore
+
+    from sespy.report import render_docx
+
+    doc = Document(BytesIO(render_docx(_web_project())))
+    heads = [p.text for p in doc.paragraphs if p.style.name.startswith("Heading")]
+    assert "Food web" in heads
+    cells = [c.text for t in doc.tables for r in t.rows for c in r.cells]
+    assert "LblS" in cells
+    assert "3.50" in cells
+    definition = next(p for p in doc.paragraphs if p.text == FW_DEF)
+    assert definition.runs[0].italic is True
+
+    from sespy.data_structure import Connection
+    from sespy.report import _en
+
+    pr = _web_project()
+    pr.isa_data.connections.append(
+        Connection(source="S", target="P", strength="medium", feeding="target_eats_source"))
+    cyc = Document(BytesIO(render_docx(pr)))
+    note = _en("food_web.note_cycles").format(n=1)
+    assert note in [p.text for p in cyc.paragraphs]
+
+
+def test_no_section_without_marks(project, monkeypatch):
+    _pin_clock(monkeypatch)
+    pr = ds.Project.from_isa(ds.load_sample(SAMPLE), name="Sample SES")
+    pr.metadata.modified_at = "2026-11-13T21:25:45+00:00"
+    html = render_html(pr)
+    golden = (FIXTURES / "report_unmarked_1_21_1.html").read_bytes()
+    # autocrlf checkouts rewrite the fixture's line endings; the content is what is pinned
+    assert html.encode("utf-8") == golden.replace(b"\r\n", b"\n")
+    assert "Food web" not in html

@@ -42,15 +42,15 @@ def test_schema_8_and_floor():
 
 def test_every_save_is_stamped_with_the_current_floor():
     d = Project.from_isa(IsaData()).to_dict()
-    assert d["metadata"]["schema_version"] == PROJECT_SCHEMA_VERSION
-    assert d["metadata"]["min_sespy_version"] == SCHEMA_MIN_READER[PROJECT_SCHEMA_VERSION]
+    assert d["metadata"]["schema_version"] == 9   # unmarked project
+    assert d["metadata"]["min_sespy_version"] == SCHEMA_MIN_READER[9]
 
 
 def test_v8_file_is_newer_build_for_a_1_14_reader(monkeypatch):
     raw = Project.from_isa(IsaData()).to_dict()
     monkeypatch.setattr(data_structure, "_running_version", lambda: "1.14.2")
     assert newer_build_info(raw) == {
-        "min_version": SCHEMA_MIN_READER[PROJECT_SCHEMA_VERSION], "running": "1.14.2"}
+        "min_version": SCHEMA_MIN_READER[9], "running": "1.14.2"}
 
 
 # ---- Task 2: Element indicator fields (spec §4.3) ----------------------------
