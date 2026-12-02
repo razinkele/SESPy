@@ -474,7 +474,11 @@ import logging
 from unittest.mock import patch
 
 import anthropic
-import httpx
+
+try:
+    import httpx
+except ModuleNotFoundError:  # anthropic 2.x depends on the httpx2 fork instead
+    import httpx2 as httpx
 
 
 def _make_anthropic_response(suggestions, usage_in=100, usage_out=200):

@@ -1883,7 +1883,7 @@ def test_canonical_cycles_preserves_direction():
 
 def _two_loop_isa():
     """Two disjoint 2-cycles with different strengths, so shares are unequal."""
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     els = [Element(id=n, label=n, type="Drivers") for n in ("A", "B", "C", "D")]
     cons = [
         Connection(source="A", target="B", polarity="+", strength="strong"),
@@ -1896,6 +1896,7 @@ def _two_loop_isa():
 
 def test_loop_dominance_shares_sum_to_one():
     import numpy as np
+
     from sespy.network import loop_dominance
     isa = _two_loop_isa()
     node_ids = [e.id for e in isa.elements]
@@ -1908,6 +1909,7 @@ def test_loop_dominance_shares_sum_to_one():
 
 def test_loop_dominance_rows_keyed_by_nodes_not_position():
     import numpy as np
+
     from sespy.network import loop_dominance
     isa = _two_loop_isa()
     node_ids = [e.id for e in isa.elements]
@@ -1923,7 +1925,8 @@ def test_loop_dominance_length_comparability():
     gain. Activity is a MEAN over the loop's nodes - an intensive quantity -
     so a 3-cycle and a 2-cycle are comparable; only their gains differ."""
     import numpy as np
-    from sespy.data_structure import IsaData, Element, Connection
+
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.network import loop_dominance
     els = [Element(id=n, label=n, type="Drivers") for n in ("A", "B", "C", "D", "E")]
     cons = [
@@ -1944,6 +1947,7 @@ def test_loop_dominance_length_comparability():
 
 def test_loop_dominance_zero_trajectory_is_inactive():
     import numpy as np
+
     from sespy.network import loop_dominance
     isa = _two_loop_isa()
     node_ids = [e.id for e in isa.elements]
@@ -1955,7 +1959,8 @@ def test_loop_dominance_zero_trajectory_is_inactive():
 
 def test_loop_dominance_no_cycles_is_inactive():
     import numpy as np
-    from sespy.data_structure import IsaData, Element, Connection
+
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.network import loop_dominance
     isa = IsaData(
         elements=[Element(id=n, label=n, type="Drivers") for n in ("A", "B")],
@@ -1968,6 +1973,7 @@ def test_loop_dominance_no_cycles_is_inactive():
 def test_loop_dominance_truncates_on_overflow_keeping_the_prefix():
     """A late non-finite step must truncate, NOT void the whole run."""
     import numpy as np
+
     from sespy.network import loop_dominance
     isa = _two_loop_isa()
     node_ids = [e.id for e in isa.elements]
@@ -1982,6 +1988,7 @@ def test_loop_dominance_truncates_on_overflow_keeping_the_prefix():
 
 def test_loop_dominance_truncates_on_underflow():
     import numpy as np
+
     from sespy.network import loop_dominance
     isa = _two_loop_isa()
     node_ids = [e.id for e in isa.elements]
@@ -1995,7 +2002,8 @@ def test_loop_dominance_truncates_on_underflow():
 
 def test_loop_dominance_self_loop_excluded_from_denominator():
     import numpy as np
-    from sespy.data_structure import IsaData, Element, Connection
+
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.network import loop_dominance
     els = [Element(id=n, label=n, type="Drivers") for n in ("A", "B", "S")]
     cons = [
@@ -2012,6 +2020,7 @@ def test_loop_dominance_self_loop_excluded_from_denominator():
 def test_loop_dominance_rejects_mismatched_node_ids():
     import numpy as np
     import pytest
+
     from sespy.network import loop_dominance
     isa = _two_loop_isa()
     with pytest.raises(ValueError):
@@ -2119,9 +2128,10 @@ def test_loop_dominance_detects_a_balancing_to_reinforcing_shift():
     crossing; a single-SCC graph gives no such guarantee.
     """
     import numpy as np
-    from sespy.data_structure import IsaData, Element, Connection
+
     from sespy import dynamics
-    from sespy.network import loop_dominance, dominance_shifts
+    from sespy.data_structure import Connection, Element, IsaData
+    from sespy.network import dominance_shifts, loop_dominance
 
     els = [Element(id=n, label=n, type="Drivers") for n in ("B1", "B2", "R1", "R2")]
     cons = [
@@ -2166,8 +2176,9 @@ def test_loop_dominance_shares_are_not_constant():
     instead of silently emitting a constant column.
     """
     import numpy as np
-    from sespy.data_structure import IsaData, Element, Connection
+
     from sespy import dynamics
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.network import loop_dominance
 
     els = [Element(id=n, label=n, type="Drivers") for n in ("B1", "B2", "R1", "R2")]
@@ -2190,7 +2201,7 @@ def _three_cycle_isa():
     """A 3-cycle with one negative edge -> Balancing, and asymmetric enough
     that the numeric matrix and its transpose give DIFFERENT products.
     A 2-cycle cannot catch a transpose error; this can."""
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     els = [Element(id=n, label=n, type="Drivers") for n in ("A", "B", "C")]
     cons = [
         Connection(source="A", target="B", polarity="+", strength="strong"),
@@ -2205,6 +2216,7 @@ def _shipped_isas():
     hold on all of them, not only on synthetic in-file graphs."""
     import json
     from pathlib import Path
+
     from sespy.data_structure import IsaData, load_sample
     from sespy.qsem_import import qsem_to_isa
 
@@ -2235,7 +2247,7 @@ def test_loop_gain_sign_matches_loop_polarity():
     carries no polarity and is skipped too.
     """
     from sespy.dynamics import isa_to_numeric_matrix
-    from sespy.network import loop_gain, loop_polarity, feedback_loops
+    from sespy.network import feedback_loops, loop_gain, loop_polarity
 
     cases = [("_two_loop_isa", _two_loop_isa()),
              ("_three_cycle_isa", _three_cycle_isa())] + _shipped_isas()
@@ -2260,7 +2272,7 @@ def test_loop_gain_is_orientation_sensitive_on_a_three_cycle():
     On a 2-cycle both orientations give the same product, so only a 3-cycle
     can detect the error."""
     from sespy.dynamics import isa_to_numeric_matrix
-    from sespy.network import loop_gain, feedback_loops
+    from sespy.network import feedback_loops, loop_gain
 
     isa = _three_cycle_isa()
     M, mat_ids = isa_to_numeric_matrix(isa)
@@ -2276,7 +2288,7 @@ def test_loop_gain_is_orientation_sensitive_on_a_three_cycle():
 def _reinforcing_and_balancing_isa():
     """X is in a Reinforcing 2-cycle; Y is in a Balancing 2-cycle; Z is in
     neither."""
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     els = [Element(id=n, label=n, type="Drivers")
            for n in ("X1", "X2", "Y1", "Y2", "Z")]
     cons = [
@@ -2298,7 +2310,7 @@ def test_alc_signs_follow_loop_polarity():
 
 
 def test_alc_covers_every_element_and_handles_no_loops():
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.network import adjusted_loop_centrality
 
     els = [Element(id=n, label=n, type="Drivers") for n in ("A", "B")]
@@ -2312,7 +2324,7 @@ def test_alc_covers_every_element_and_handles_no_loops():
 
 def test_alc_sums_over_every_loop_a_node_is_in():
     """A node in two reinforcing loops scores more than in one."""
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.network import adjusted_loop_centrality
 
     els = [Element(id=n, label=n, type="Drivers") for n in ("H", "P", "Q")]
@@ -2331,9 +2343,9 @@ def test_alc_is_zero_when_parallel_edges_cancel():
     """The spec's fourth degenerate case. Two connections share (A,B) with
     opposite polarity and equal strength, so the summed matrix entry — and
     the loop's gain — is exactly 0.0 and contributes nothing."""
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     from sespy.dynamics import isa_to_numeric_matrix
-    from sespy.network import adjusted_loop_centrality, loop_gain, feedback_loops
+    from sespy.network import adjusted_loop_centrality, feedback_loops, loop_gain
 
     els = [Element(id=n, label=n, type="Drivers") for n in ("A", "B")]
     isa = IsaData(elements=els, connections=[
@@ -2351,8 +2363,8 @@ def test_alc_is_zero_when_parallel_edges_cancel():
 def test_alc_truncation_flag_tracks_the_enumeration_cap():
     """Above the cap the detected subset varies between processes, so the ALC
     sign is not reproducible. The flag is what suppresses the column."""
-    from sespy.network import alc_is_truncated, LOOP_ENUMERATION_CAP
     from sespy.data_structure import IsaData
+    from sespy.network import LOOP_ENUMERATION_CAP, alc_is_truncated
 
     isa = IsaData(elements=[], connections=[])
     assert alc_is_truncated(isa, cycles=[]) is False
@@ -2366,7 +2378,8 @@ def test_loop_enumeration_cap_matches_feedback_loops_default():
     """Two literals would drift, and the failure mode is a wrongly-signed
     column shown to the user."""
     import inspect
-    from sespy.network import feedback_loops, LOOP_ENUMERATION_CAP
+
+    from sespy.network import LOOP_ENUMERATION_CAP, feedback_loops
 
     default = inspect.signature(feedback_loops).parameters["max_loops"].default
     assert default == LOOP_ENUMERATION_CAP
@@ -2375,8 +2388,8 @@ def test_loop_enumeration_cap_matches_feedback_loops_default():
 def test_leverage_realms_promotes_an_activity_inside_a_loop():
     """The one structural rule: an Activity in a detected loop acts at the
     feedback level, not the design level."""
-    from sespy.data_structure import IsaData, Element, Connection
-    from sespy.network import leverage_realms, leverage_realm
+    from sespy.data_structure import Connection, Element, IsaData
+    from sespy.network import leverage_realm, leverage_realms
 
     els = [Element(id="ACT", label="ACT", type="Activities"),
            Element(id="PR", label="PR", type="Pressures")]
@@ -2395,9 +2408,10 @@ def test_leverage_realms_promotes_an_activity_inside_a_loop():
 
 
 def test_leverage_realms_agrees_with_leverage_realm_for_every_other_type():
-    from sespy.network import leverage_realms, leverage_realm
-    from sespy.data_structure import load_sample
     from pathlib import Path
+
+    from sespy.data_structure import load_sample
+    from sespy.network import leverage_realm, leverage_realms
 
     isa = load_sample(Path(__file__).resolve().parents[1] / "data" / "sample_ses.json")
     realms = leverage_realms(isa)
@@ -2409,7 +2423,7 @@ def test_leverage_realms_agrees_with_leverage_realm_for_every_other_type():
 
 
 def test_leverage_realms_handles_no_loops_and_unknown_types():
-    from sespy.data_structure import IsaData, Element
+    from sespy.data_structure import Element, IsaData
     from sespy.network import leverage_realms
 
     isa = IsaData(elements=[Element(id="M", label="M", type="Measures")],
@@ -2459,7 +2473,7 @@ def test_no_function_hardcodes_the_loop_cap():
 
 def _hm_isa(specs):
     """Build an IsaData from (id, type) node specs plus (source, target) edges."""
-    from sespy.data_structure import IsaData, Element, Connection
+    from sespy.data_structure import Connection, Element, IsaData
     nodes, edges = specs
     els = [Element(id=n, label=n, type=t) for n, t in nodes]
     cons = [Connection(source=s, target=t, polarity="+", strength="strong")
@@ -2652,7 +2666,7 @@ def test_hypermodules_note_no_congruence():
 def test_hypermodules_untyped_and_score_denominator():
     """Unknown types are excluded from the score's denominator and counted;
     an all-unknown ISA gives 0.0, not 0/0."""
-    from sespy.data_structure import IsaData, Element
+    from sespy.data_structure import Element, IsaData
     from sespy.network import hypermodules
 
     els = [Element(id="U1", label="U1", type="Weird"),
@@ -2670,6 +2684,7 @@ def test_hypermodules_sample_project_golden():
     hypermodules() on the sample and updating BOTH numbers and the members —
     an unexplained move is a regression."""
     from pathlib import Path
+
     from sespy.data_structure import load_sample
     from sespy.network import hypermodules
 
