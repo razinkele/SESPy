@@ -1,0 +1,21 @@
+Baseline for the 1.22.0 numeric-weights / loops / press work
+Branch: feat/numeric-weights-loops-press, no code changes (HEAD at time of run: see git log)
+Env: scratch micromamba env ~/spikes/sespy-dev-env (python 3.13, numpy 2.5.5, pandas 3.1.2,
+     networkx 3.7, scipy 1.18.1, anthropic 2.16.0, ruff 0.17.6, mypy 2.4.1, pytest 9.2.0),
+     PYTHONNOUSERSITE=1, installed with pip install -e ".[test,lint]". Run from repo root.
+
+1. pytest tests/ -q
+   2944 passed, 21 skipped, 1 deselected (slow marker), 0 failed, 0 errors, 6 warnings (28 s)
+2. python scripts/run_library_tests.py
+   exit 0; 2466 passed, 20 skipped, 1 deselected, 0 failed, 6 warnings (19 s)
+3. ruff check sespy tests scripts
+   All checks passed (exit 0)
+4. mypy sespy (non-blocking in CI)
+   exit 1; 46 errors in 13 files (checked 34 source files); includes anthropic-SDK overload
+   errors in sespy/claude_backend.py (anthropic 2.16.0 resolved by the unpinned ">=0.50,<3")
+
+Pre-existing failures: none.
+Warnings (pre-existing): RuntimeWarning overflow/invalid in matmul at dynamics.py:1120
+  (test_state_shift_monte_carlo_n_failed_accounting) and a scipy eigs warning.
+Note: the first pip install in the env was incomplete (missing ruff, anthropic, pytest-asyncio,
+  python-docx); a second identical install completed it. Counts above are from the complete env.
