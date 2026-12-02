@@ -111,9 +111,11 @@ def loop_strengths(isa: IsaData, *, max_length: int = 3) -> LoopStrengthResult:
     raises ``ValueError`` otherwise). Loops of 2..`max_length` nodes are
     enumerated exhaustively, with no count cap. A loop and its reverse over
     the same members are merged into one row: ``gain_forward`` follows
-    ``cycle_forward`` (the lexicographically smaller orientation),
-    ``gain_reverse`` the opposite direction (0.0 when those edges are absent;
-    ``None`` for a 2-loop, which is its own reverse), ``net`` their sum.
+    ``cycle_forward`` (the lexicographically smaller of the orientations that
+    exist), ``gain_reverse`` the opposite direction. ``gain_reverse`` and
+    ``cycle_reverse`` are ``None`` for a 2-loop (its own reverse) and for a
+    one-way loop whose reverse edges are not all present; ``net`` is the sum
+    of the gains that exist.
     Rows are sorted by the larger of ``abs(gain_forward)`` and
     ``abs(gain_reverse)``, descending, then by members, because the two
     directions often have opposite signs and would hide strong loops in
@@ -150,22 +152,28 @@ def loop_strengths(isa: IsaData, *, max_length: int = 3) -> LoopStrengthResult:
             out *= float(W[pos[a], pos[cycle[(k + 1) % len(cycle)]]])
         return out
 
-    orientations: set[tuple[str, ...]] = set()
+    # Group the existing directed cycles by their member ring; an orientation
+    # is listed only if simple_cycles returned it, so a one-way loop has no
+    # reverse. Of two existing orientations the lexicographically smaller is
+    # the forward one.
+    present: dict[tuple[str, ...], set[tuple[str, ...]]] = {}
     for cyc in nx.simple_cycles(g, length_bound=max_length):
         if len(cyc) < 2:
             continue
         fwd = _canonical_rotation(cyc)
         rev = _canonical_rotation(cyc[::-1])
-        orientations.add(min(fwd, rev))
+        present.setdefault(min(fwd, rev), set()).add(fwd)
 
     rows: list[LoopStrengthRow] = []
-    for fwd in sorted(orientations):
+    for key in sorted(present):
+        fwd = min(present[key])
         gf = gain(fwd)
-        if len(fwd) == 2:
+        rev = _canonical_rotation(list(fwd)[::-1])
+        if len(fwd) == 2 or rev not in present[key]:
             rows.append(
                 {
                     "members": sorted(fwd),
-                    "length": 2,
+                    "length": len(fwd),
                     "gain_forward": gf,
                     "gain_reverse": None,
                     "net": gf,
@@ -174,7 +182,6 @@ def loop_strengths(isa: IsaData, *, max_length: int = 3) -> LoopStrengthResult:
                 }
             )
             continue
-        rev = _canonical_rotation(list(fwd)[::-1])
         gr = gain(rev)
         rows.append(
             {

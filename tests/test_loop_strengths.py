@@ -155,3 +155,21 @@ def test_existing_loop_functions_untouched():
     )
     assert (isa_to_numeric_matrix(weighted)[0] == isa_to_numeric_matrix(bare)[0]).all()
     assert network.feedback_loops is feedback_loops
+
+
+@pytest.mark.parametrize(
+    "ring", [("a", "b", "c"), ("a", "c", "b")], ids=["smaller", "larger"]
+)
+def test_one_way_loop_has_no_reverse(ring):
+    els = [Element(id=i, label=i, type="Drivers") for i in "abc"]
+    ws = [0.5, 0.2, 0.3]
+    conns = [
+        Connection(source=s, target=t, weight=w)
+        for s, t, w in zip(ring, ring[1:] + ring[:1], ws)
+    ]
+    (row,) = loop_strengths(IsaData(elements=els, connections=conns))["rows"]
+    assert row["cycle_forward"] == list(ring[:1] + ring[1:])
+    assert row["gain_forward"] == pytest.approx(0.03)
+    assert row["gain_reverse"] is None
+    assert row["cycle_reverse"] is None
+    assert row["net"] == row["gain_forward"]
