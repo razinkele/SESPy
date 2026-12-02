@@ -109,10 +109,87 @@ def test_levels_with_reached_loop():
     assert tl["B"] == pytest.approx(5.0, abs=1e-9)
 
 
-def test_self_pair_ignored_for_levels():
-    base = fw.trophic_levels(_web(EDGES))
-    isa = _web(EDGES + [("F", "F")])
-    assert fw.trophic_levels(isa) == pytest.approx(base, abs=1e-12)
+def test_self_pair_counts_in_diet_normalisation():
+    # F eats P (medium) and F eats F (medium): TL_F = 1 + 0.5*1 + 0.5*TL_F = 3.0
+    isa = _web([("P", "F"), ("F", "F")])
+    tl = fw.trophic_levels(isa)
+    assert tl["P"] == 1.0
+    assert tl["F"] == pytest.approx(3.0, abs=1e-12)
+
+
+def test_self_pair_only_prey_is_not_prey():
+    # S's only prey is itself: no prey for roles and placement; it has a
+    # predator, so it is basal at level 1.
+    isa = _web([("S", "S"), ("S", "T")])
+    assert fw.trophic_levels(isa)["S"] == 1.0
+    assert fw.trophic_levels(isa)["T"] == pytest.approx(2.0, abs=1e-12)
+    assert fw.roles(isa)["S"] == "basal"
+    lone = _web([("S", "S")])
+    assert fw.trophic_levels(lone)["S"] is None
+    assert fw.roles(lone)["S"] == "unplaced"
+
+
+def test_self_pair_only_web_has_no_section():
+    isa = _web([("F", "F")])
+    assert fw.food_web_summary(isa) == {"rows": [], "notes": [], "has_web": False}
+
+
+def _shuffled(isa, conns):
+    return IsaData(elements=isa.elements, connections=list(conns))
+
+
+CYCLE_EDGES = [("N1", "N3"), ("N1", "N2"), ("N3", "N2"), ("N0", "N2"), ("N2", "N1")]
+
+
+def test_keystone_independent_of_connection_order():
+    isa = _web(CYCLE_EDGES)
+    fwd = fw.keystone_index(isa)
+    rev = fw.keystone_index(_shuffled(isa, reversed(isa.connections)))
+    assert fwd[1] == rev[1] > 0
+    assert fwd == rev
+
+
+def test_impact_independent_of_connection_order():
+    isa = _web(EDGES)
+    a = fw.impact(isa)
+    assert a == fw.impact(_shuffled(isa, reversed(isa.connections)))
+    conns = list(isa.connections)
+    conns = conns[2:] + conns[:2]
+    assert a == fw.impact(_shuffled(isa, conns))
+
+
+def test_mutual_predation_nets_signed_weights():
+    both = _web([("B", "A"), ("A", "B")], strengths={("B", "A"): "weak", ("A", "B"): "strong"})
+    one = _web([("B", "A")], strengths={("B", "A"): "weak"})
+    assert fw.impact(both) != fw.impact(one)
+    # net on B->A is 1-3 = -2 (a "-" edge), on A->B +2: the mirror of "one"
+    # with the roles reversed, never the collapsed last-wins edge.
+    flipped = _web([("A", "B"), ("B", "A")], strengths={("A", "B"): "weak", ("B", "A"): "strong"})
+    i_both, i_flip = fw.impact(both), fw.impact(flipped)
+    assert i_both["A"] == pytest.approx(i_flip["B"], abs=1e-12)
+    assert i_both["B"] == pytest.approx(i_flip["A"], abs=1e-12)
+
+
+def test_mutual_predation_equal_weights_drops_edge():
+    both = _web([("B", "A"), ("A", "B")])
+    assert fw.impact(both) == {"A": (0.0, 0.0), "B": (0.0, 0.0)}
+
+
+def test_topological_importance_rejects_n_below_one():
+    with pytest.raises(ValueError):
+        fw.topological_importance(_web(EDGES), 0)
+
+
+def test_contradictory_suggestions_are_skipped():
+    def link(a, b, pol):
+        return Connection(source=a, target=b, polarity=pol)
+    ids = ["A", "B", "C", "D"]
+    els = [Element(id=i, label=i, type=MPF) for i in ids]
+    conns = [link("A", "B", "+"), link("B", "A", "-"),      # ordinary pair
+             link("C", "D", "+"), link("D", "C", "-"),      # ambiguous: both ways
+             link("C", "D", "-"), link("D", "C", "+")]
+    out = fw.suggest_feeding_links(IsaData(elements=els, connections=conns))
+    assert [(o["prey"], o["predator"]) for o in out] == [("A", "B")]
 
 
 def test_keystone_index_matches_hand_values():

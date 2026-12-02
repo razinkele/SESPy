@@ -166,6 +166,7 @@ every distinct marked pair.
   runs on a 92-link web took 0.06 s locally, so the panel and the report
   compute it inline (a builder may move it to a background task if a real
   web is much larger).
+  *Erratum (implementation):* contributions to the same directed edge combine by net signed weight; a zero net drops the edge.
 - **Suggestions**: for every pair of MPF elements (members or not) linked both
   ways with opposite signs, suggest a feeding mark where the source of the "−"
   link eats the source of the "+" link. Pairs already marked, or linked only

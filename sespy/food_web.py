@@ -25,8 +25,10 @@ def feeding_pairs(isa: IsaData) -> dict[tuple[str, str], int]:
     """`(prey, predator) -> weight` (1/2/3) over counted marks, de-duplicated.
 
     A pair marked on several connections (e.g. both link directions) takes the
-    largest weight. Self-pairs (cannibalism) are kept here; `trophic_levels`
-    and `roles` ignore them (the keystone-index task handles loops).
+    largest weight. Self-pairs (cannibalism) are kept here. `trophic_levels`
+    counts a self-pair's weight in the predator's diet normalisation; `roles`,
+    the keystone index, TI and impact ignore them (see `_non_self_pairs`), as
+    does `has_web` in `food_web_summary`.
     """
     member_set = set(members(isa))
     pairs: dict[tuple[str, str], int] = {}
@@ -45,7 +47,7 @@ def feeding_pairs(isa: IsaData) -> dict[tuple[str, str], int]:
 
 
 def _non_self_pairs(isa: IsaData) -> dict[tuple[str, str], int]:
-    # Self-pairs (prey == predator) are ignored for levels and roles.
+    # Self-pairs (prey == predator) are ignored by roles, K, TI and impact.
     return {p: w for p, w in feeding_pairs(isa).items() if p[0] != p[1]}
 
 
@@ -54,10 +56,18 @@ def trophic_levels(isa: IsaData) -> dict[str, float | None]:
 
     Basal members (placed, no prey) are level 1; members reachable from a basal
     member along prey -> predator solve TL = 1 + W.TL with diet weights
-    normalised per predator over placed prey; all others are None.
+    normalised per predator over placed prey; all others are None. A prey that
+    is not placed (e.g. in an unreached loop) is dropped from the diet, so the
+    remaining placed prey are renormalised; `food_web.note_unreached` counts the
+    members left without a level. A self-pair (cannibalism) keeps its weight in
+    the predator's normalisation (the diagonal of the system); a member whose
+    only prey is itself has no prey for placement (basal if it has predators,
+    else unplaced) and its self-weight does not enter.
     """
     mem = members(isa)
+    all_pairs = feeding_pairs(isa)
     pairs = _non_self_pairs(isa)
+    self_w = {p: w for (p, q), w in all_pairs.items() if p == q}
     prey_of: dict[str, dict[str, int]] = {m: {} for m in mem}
     preds_of: dict[str, list[str]] = {m: [] for m in mem}
     for (prey, pred), w in pairs.items():
@@ -84,7 +94,8 @@ def trophic_levels(isa: IsaData) -> dict[str, float | None]:
         b = np.ones(len(solve))
         for m in solve:
             diet = {p: w for p, w in prey_of[m].items() if p in placed}
-            total = sum(diet.values())
+            total = sum(diet.values()) + self_w.get(m, 0)
+            a[idx[m], idx[m]] -= self_w.get(m, 0) / total
             for p, w in diet.items():
                 if p in idx:
                     a[idx[m], idx[p]] -= w / total
@@ -131,6 +142,8 @@ def suggest_feeding_links(isa: IsaData) -> list[dict]:
             minus.add((c.source, c.target))
     out: list[dict] = []
     for a, b in plus:
+        if {(a, b), (b, a)} <= minus and (b, a) in plus:
+            continue  # "+" and "-" both ways: ambiguous, no suggestion
         if (b, a) in minus and frozenset((a, b)) not in marked:
             out.append({"prey": a, "predator": b, "source": a, "target": b})
     return out
@@ -141,11 +154,13 @@ def _remove_loops(pairs: dict[tuple[str, str], int]) -> tuple[dict[tuple[str, st
 
     Repeatedly finds a cycle and removes the pair that sorts last by
     `(prey_id, predator_id)`; returns the acyclic pairs and the removal count.
+    The graph is built from the sorted pairs, so the cycle found does not
+    depend on the order the user marked the connections.
     """
     kept = dict(pairs)
     removed = 0
     while True:
-        g = nx.DiGraph(list(kept))
+        g = nx.DiGraph(sorted(kept))
         try:
             cycle = nx.find_cycle(g)
         except nx.NetworkXNoCycle:
@@ -200,6 +215,8 @@ def topological_importance(isa: IsaData, n: int = 3) -> dict[str, float]:
     Undirected feeding graph; A1[i][j] = 1/deg(j) for neighbours;
     TI^n_i = (1/n) * sum over m = 1..n of the row sum of A1^m.
     """
+    if n < 1:
+        raise ValueError(f"n must be at least 1, got {n}")
     mem = members(isa)
     idx = {m: i for i, m in enumerate(mem)}
     adj = np.zeros((len(mem), len(mem)))
@@ -221,19 +238,28 @@ _STRENGTH = {1: "weak", 2: "medium", 3: "strong"}
 def impact(isa: IsaData) -> dict[str, tuple[float, float]]:
     """`(expected members reached, negative share)` per member.
 
-    Runs `signed_propagation` on the derived trophic graph (prey -> predator
-    "+", predator -> prey "-", strength from the pair weight), pairs in sorted
-    order so the result does not depend on how the user marked them.
+    Runs `signed_propagation` on the derived trophic graph, built per directed
+    edge by net signed weight: each counted non-self pair (prey, predator, w)
+    adds +w to the edge prey -> predator and -w to predator -> prey; the sums
+    are taken per directed edge, the sign of the sum is the polarity, |sum|
+    clamped to 1..3 is the strength (weak/medium/strong) and a zero sum drops
+    the edge. So mutual predation nets out instead of one direction
+    overwriting the other. Edges are emitted in sorted (source, target) order
+    so the result does not depend on how the user marked them.
     """
     from sespy.dynamics import signed_propagation
 
     mem = members(isa)
     conns: list[Connection] = []
-    for (prey, pred), w in sorted(_non_self_pairs(isa).items()):
-        conns.append(Connection(source=prey, target=pred, polarity="+",
-                                strength=_STRENGTH[w]))
-        conns.append(Connection(source=pred, target=prey, polarity="-",
-                                strength=_STRENGTH[w]))
+    net: dict[tuple[str, str], int] = {}
+    for (prey, pred), w in _non_self_pairs(isa).items():
+        net[(prey, pred)] = net.get((prey, pred), 0) + w
+        net[(pred, prey)] = net.get((pred, prey), 0) - w
+    for (src, tgt), v in sorted(net.items()):
+        if v:
+            conns.append(Connection(source=src, target=tgt,
+                                    polarity="+" if v > 0 else "-",
+                                    strength=_STRENGTH[min(abs(v), 3)]))
     by_id = {e.id: e for e in isa.elements}
     sub = IsaData(elements=[by_id[m] for m in mem], connections=conns)
     out: dict[str, tuple[float, float]] = {}
@@ -247,7 +273,7 @@ def impact(isa: IsaData) -> dict[str, tuple[float, float]]:
 
 def food_web_summary(isa: IsaData) -> dict:
     """Per-member table, translation-keyed notes and whether a web exists."""
-    if not feeding_pairs(isa):
+    if not _non_self_pairs(isa):
         return {"rows": [], "notes": [], "has_web": False}
     labels = {e.id: e.label for e in isa.elements}
     levels = trophic_levels(isa)
