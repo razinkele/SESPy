@@ -60,8 +60,9 @@ def test_schema_min_reader_has_entry_for_current_schema():
 def test_min_reader_floor_not_newer_than_running_build():
     """A schema bump before the version bump would stamp a floor newer than
     this build, so it would flag its own saved files as newer."""
-    import sespy
     from packaging.version import Version
+
+    import sespy
 
     assert Version(FLOOR) <= Version(sespy.__version__)
 

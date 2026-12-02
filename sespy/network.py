@@ -7,14 +7,17 @@ parity with R (both bind the same C `libigraph`).
 
 from __future__ import annotations
 
-from collections import Counter
-from dataclasses import replace
 import logging
 import math
 import statistics
-from typing import TypedDict
+from collections import Counter
+from dataclasses import replace
+from typing import TYPE_CHECKING, TypedDict
 
 import networkx as nx
+
+if TYPE_CHECKING:  # numpy is imported lazily at run time (loop_dominance)
+    import numpy as np
 
 from .data_structure import Connection, IsaData
 
@@ -274,6 +277,7 @@ def loop_dominance(
     late-run dominance is a structural (dominant-eigenvector) fact.
     """
     import numpy as np
+
     from .dynamics import isa_to_numeric_matrix  # local: dynamics imports network
 
     empty: DominanceResult = {

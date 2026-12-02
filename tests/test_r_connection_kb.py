@@ -56,3 +56,39 @@ def test_idf_weights():
     assert kb._keyword_idf_weight("anti-foul") == 2.0
     assert kb._keyword_idf_weight("ecosystem") == 0.6
     assert kb._keyword_idf_weight("fish") == 1.0
+
+
+def test_per_name_caches_stay_bounded_and_results_unchanged(monkeypatch):
+    """razinkele/SESPy#40: the per-name memo dicts grew with every distinct
+    name for the life of the process. They are capped (cleared when full);
+    a tiny cap forces constant eviction, and every R parity row must still
+    match, since the caches only ever save work."""
+    monkeypatch.setattr(kb, "_CACHE_MAX", 8)
+    for name in ("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"):
+        monkeypatch.setattr(kb, name, {})
+    filled = dict.fromkeys(("_SIDE_HITS", "_SYN_CACHE", "_SYN_GROUPS"), False)
+    for i in range(300):
+        # Lowercase types, as the scorer passes them (_BASE_KEYWORDS keys),
+        # so a no-KB-match pair reaches the synonym-group cache.
+        for a, b, ft, tt in ((f"fishing vessel {i}", f"fish stock decline {i}",
+                              "activities", "pressures"),
+                             (f"harbour works {i}", f"underwater noise {i}",
+                              "activities", "pressures"),
+                             (f"coastal tourism {i}", f"seagrass {i}",
+                              "activities", "states")):
+            calculate_enhanced_relevance(a, b, ft, tt, DB)
+            for name in filled:
+                n = len(getattr(kb, name))
+                assert n <= 8, name
+                filled[name] = filled[name] or n > 0
+    assert all(filled.values()), f"a cache was never exercised: {filled}"
+    for row in ROWS:
+        got = lookup_knowledge_base(row["from_name"], row["from_type"],
+                                    row["to_name"], row["to_type"], DB)
+        want = row["match"]
+        assert (got is None) == (want is None), row
+        if want:
+            assert (got.polarity, got.strength, got.match_quality) ==                    (want["polarity"], want["strength"], want["match_quality"]), row
+        assert calculate_enhanced_relevance(
+            row["from_name"], row["to_name"], row["from_type"], row["to_type"], DB,
+        ) == pytest.approx(row["relevance"], abs=1e-12), row
