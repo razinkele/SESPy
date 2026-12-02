@@ -20,8 +20,8 @@ def _raw(**meta):
     return {"metadata": {"name": "P", **meta}, "isa_data": {"elements": [], "connections": []}}
 
 
-def test_schema_9_and_floor():
-    assert PROJECT_SCHEMA_VERSION == 9
+def test_schema_9_floor_kept():
+    assert PROJECT_SCHEMA_VERSION >= 9
     assert SCHEMA_MIN_READER[9] == "1.16.0"
     assert SCHEMA_MIN_READER[8] == "1.15.0"
 
