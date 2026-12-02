@@ -32,7 +32,7 @@ def _raw(isa_data, schema=9):
 
 
 def test_schema_10_and_floor():
-    assert PROJECT_SCHEMA_VERSION == 10
+    assert PROJECT_SCHEMA_VERSION >= 10
     assert SCHEMA_MIN_READER[10] == "1.22.0"
     assert SCHEMA_MIN_READER[9] == "1.16.0"
 

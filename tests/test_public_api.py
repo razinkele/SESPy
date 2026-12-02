@@ -27,14 +27,16 @@ CONSUMER_API = {
         "CENTRALITY_METRICS", "centrality_metrics", "leverage_scores",
         "to_digraph", "remove_nodes", "feedback_loops", "classify_loops",
         "intervention_impact", "causal_paths", "delay_edge_kwargs",
-        "path_sensitivity", "PATH_SCORE_LAMBDA",
+        "path_sensitivity", "PATH_SCORE_LAMBDA", "loop_strengths",
+        "MAX_LOOP_LENGTH", "LoopStrengthRow", "LoopStrengthResult",
     ],
     "dynamics": [
         "token_diffusion", "isa_to_dynamics_matrix", "isa_to_numeric_matrix",
         "randomize_matrix", "create_boolean_rules", "boolean_attractors",
         "boolean_attractors_core", "boolean_attractors_sampled", "BOOLEAN_MAX_CORE",
         "BOOLEAN_BASIN_BUDGET", "BOOLEAN_MAX_NODES_TOTAL", "BOOLEAN_MAX_ATTRACTORS",
-        "signed_propagation", "propagation_sensitivity",
+        "signed_propagation", "propagation_sensitivity", "isa_to_weighted_matrix",
+        "press_intervention", "PressRow", "PressResult",
     ],
     "food_web": [
         "members", "feeding_pairs", "trophic_levels", "roles",

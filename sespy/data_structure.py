@@ -19,17 +19,21 @@ from typing import Any, Iterable, Literal
 
 _log = logging.getLogger(__name__)
 
-PROJECT_SCHEMA_VERSION = 10
+PROJECT_SCHEMA_VERSION = 11
 
 # Oldest SESPy release that reads each schema without dropping data.
 # Project.to_dict() stamps metadata.min_sespy_version from this table, so a
 # schema bump must add an entry (guarded by tests/test_schema_v7.py).
 SCHEMA_MIN_READER: dict[int, str] = {
-    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0"}
+    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0", 11: "1.23.0"}
 
 # Schema 10 (food web) is written only when a model uses a food-web field;
 # every other project is still written as schema 9 (see Project.to_dict).
 UNMARKED_SCHEMA_VERSION = 9
+# Schema 10 = food-web marks; schema 11 = numeric connection weights. Each is
+# written only when the model uses it (the highest one in use wins).
+FOOD_WEB_SCHEMA_VERSION = 10
+WEIGHT_SCHEMA_VERSION = 11
 
 # Allowed Connection.feeding values ("" = not a feeding link).
 FEEDING_VALUES: tuple[str, ...] = ("target_eats_source", "source_eats_target")
@@ -172,6 +176,12 @@ class Connection:
     # Free-text rationale (R template connection descriptions, Excel
     # description/rationale columns). Serialised only when non-empty (v7).
     description: str = field(default="", kw_only=True)
+    # Optional numeric magnitude (>= 0; the sign stays in `polarity`),
+    # independent of `strength`: nothing derives one from the other, so a
+    # weighted connection without a strength keeps "medium". Used only by
+    # loop_strengths and press_intervention. Serialised only when set (v11);
+    # 0.0 is a value, not absence.
+    weight: float | None = field(default=None, kw_only=True)
     # Schema v10 food web: "" | "target_eats_source" | "source_eats_target".
     # Serialised only when non-empty.
     feeding: str = field(default="", kw_only=True)
@@ -195,6 +205,11 @@ class IsaData:
         return out
 
 
+def has_weights(isa: IsaData) -> bool:
+    """True when at least one connection carries a numeric weight (schema 11)."""
+    return any(c.weight is not None for c in isa.connections)
+
+
 def has_food_web_marks(isa: IsaData) -> bool:
     """True if any element has `food_web` or any connection a non-empty `feeding`."""
     return (any(e.food_web for e in isa.elements)
@@ -204,10 +219,18 @@ def has_food_web_marks(isa: IsaData) -> bool:
 def load_sample(path: Path | str) -> IsaData:
     """Load an ISA dataset from a JSON file shaped like the R app's exports."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
-    return _isa_from_dict(raw)
+    return _isa_from_dict(raw, schema=_file_schema(raw))
 
 
-def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
+def _file_schema(raw: dict[str, Any]) -> int:
+    """The schema version a payload is stamped with (absent or malformed: 0)."""
+    meta = raw.get("metadata")
+    v = meta.get("schema_version") if isinstance(meta, dict) else None
+    return v if isinstance(v, int) and not isinstance(v, bool) else 0
+
+
+def _isa_from_dict(raw: dict[str, Any],
+                   schema: int = PROJECT_SCHEMA_VERSION) -> IsaData:
     # Unknown element keys (fields a newer SESPy adds) are dropped, as for
     # connections below, instead of raising TypeError in Element(**e).
     el_keys = {f.name for f in fields(Element)} - {"r_extra"}
@@ -251,7 +274,7 @@ def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
     if hoisted:
         _log.info("moved r_extra['indicator'] into the Indicator field of %d element(s)",
                   hoisted)
-    conn_keys = {f.name for f in fields(Connection)} - {"ratings", "description"}
+    conn_keys = {f.name for f in fields(Connection)} - {"ratings", "description", "weight"}
     rating_keys = {f.name for f in fields(Rating)}
     connections = []
     for c in raw.get("connections", []):
@@ -265,6 +288,14 @@ def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
             desc = ""
         elif not isinstance(desc, str):
             desc = str(desc)
+        weight = c.get("weight") if schema >= 11 else None
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+            weight = None                   # v11 field: absent or not a number
+        else:
+            try:
+                weight = float(weight)
+            except OverflowError:           # int too large for a float
+                weight = None
         feeding = conn_fields.pop("feeding", None)
         if feeding is None or feeding == "":
             feeding = ""
@@ -273,7 +304,8 @@ def _isa_from_dict(raw: dict[str, Any]) -> IsaData:
                          c.get("source"), c.get("target"), feeding, list(FEEDING_VALUES))
             feeding = ""
         connections.append(
-            Connection(ratings=ratings, description=desc, feeding=feeding, **conn_fields))
+            Connection(ratings=ratings, description=desc, feeding=feeding,
+                       weight=weight, **conn_fields))
     return IsaData(elements=elements, connections=connections)
 
 
@@ -301,6 +333,8 @@ def _connection_to_dict(c: Connection) -> dict[str, Any]:
     }
     if c.description:                   # omitted when empty: v6 connection shape
         d["description"] = c.description
+    if c.weight is not None:            # omitted when unset: v9 connection shape
+        d["weight"] = c.weight
     if c.feeding:                       # omitted when empty: pre-v10 connection shape
         d["feeding"] = c.feeding
     return d
@@ -613,8 +647,12 @@ class Project:
             meta["reference_data"] = copy.deepcopy(reference_data)
         # Schema 10 only when a food-web field is used: an unmarked project
         # must not look newer to older readers (spec, Data model).
-        out_schema = (PROJECT_SCHEMA_VERSION if has_food_web_marks(self.isa_data)
-                      else UNMARKED_SCHEMA_VERSION)
+        if has_weights(self.isa_data):
+            out_schema = WEIGHT_SCHEMA_VERSION
+        elif has_food_web_marks(self.isa_data):
+            out_schema = FOOD_WEB_SCHEMA_VERSION
+        else:
+            out_schema = UNMARKED_SCHEMA_VERSION
         meta["schema_version"] = out_schema
         meta["min_sespy_version"] = _min_reader_stamp(
             self.metadata.min_sespy_version, newer_build=bool(self.newer_build),
@@ -657,7 +695,9 @@ class Project:
                 _log.warning("Project metadata reference_data is malformed (dropped)")
                 del meta_filtered["reference_data"]
         meta = ProjectMetadata(**meta_filtered)
-        isa = _isa_from_dict(raw.get("isa_data", raw))  # tolerate flat shapes
+        # The file's own stamp, read before it is overwritten on upgrade below.
+        isa = _isa_from_dict(raw.get("isa_data", raw),   # tolerate flat shapes
+                             schema=_file_schema(raw))
         # Lazy: sespy.stakeholders imports this module.
         from .stakeholders import normalize_ne_roles
         sh_keys = {f.name for f in fields(Stakeholder)}

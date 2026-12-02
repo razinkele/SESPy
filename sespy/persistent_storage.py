@@ -8,6 +8,7 @@ Keeps project I/O off the module surface — modules talk to a
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 from dataclasses import dataclass
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .constants import DAPSIWRM_ELEMENTS, DELAY_LEVELS
-from .data_structure import Project
+from .data_structure import Project, _file_schema
 from .link_rules import log_off_rule_links
 
 # Controlled vocabularies enforced at load time. A value is only checked when
@@ -79,6 +80,7 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
         if len(errors) >= 5:
             break
 
+    file_schema = _file_schema(raw)
     if not errors:
         valid_ids = {e["id"] for e in elements if isinstance(e, dict) and "id" in e}
         for i, c in enumerate(connections):
@@ -128,6 +130,22 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
                     f"connection[{i}] has invalid description {desc!r} "
                     f"(expected a string)"
                 )
+            # Schema v11. Honoured only in files stamped >= 11; an older
+            # file's "weight" key is ignored by _isa_from_dict, so not checked.
+            w = c.get("weight")
+            if file_schema >= 11 and w is not None:
+                try:
+                    w_ok = (
+                        isinstance(w, (int, float)) and not isinstance(w, bool)
+                        and math.isfinite(w) and w >= 0
+                    )
+                except OverflowError:       # int too large for a float
+                    w_ok = False
+                if not w_ok:
+                    errors.append(
+                        f"connection[{i}] has invalid weight "
+                        f"{w!r} (expected a finite number >= 0)"
+                    )
             if len(errors) >= 10:
                 break
 

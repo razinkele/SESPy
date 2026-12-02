@@ -4,6 +4,50 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+## [1.23.0] — 2026-12-02
+
+Optional numeric connection weights, and the analyses that use them.
+
+### Added
+- `Connection.weight`: an optional non-negative number, the magnitude of a
+  link (`None` when not given). Schema 11.
+- Excel import: an optional magnitude column carries the weight (accepted
+  headers: `magnitude`, `Magnitude`, `numeric_weight`, `Numeric weight`).
+  There is no Excel export of connections.
+- `dynamics.isa_to_weighted_matrix(isa)`: signed matrix of weights
+  (`W[i, j] = sign * weight`, parallel links summed). Every connection must
+  carry a weight; unweighted links are listed in the error.
+- `network.loop_strengths`: strength of each feedback loop as the product of
+  its signed weights, with both directions of travel reported. Loops are
+  reported up to length 3 by default and at most `MAX_LOOP_LENGTH` = 4, so
+  longer loops are omitted.
+- `dynamics.press_intervention(isa, source, *, change=0.1)`: linear long-run
+  effect of a sustained press, `pinv(I - W) - I`, with direct, total and
+  indirect effects, the scaled effect and its sign per element, and
+  diagnostics (spectral radius, condition number, rank deficiency). `sign`
+  follows `scaled_effect` (the actual direction of the requested change),
+  while `direct`, `total` and `indirect` are unit-press values summed over the
+  sources. A unit press reproduces an independent reference matrix to within
+  `1e-13 * condition_number * max|reference|` (test fixture
+  `tests/fixtures/press_reference_reco.json`).
+
+### Unchanged
+- Every existing analysis still reads polarity and strength (option A); a map
+  without weights behaves as before.
+
+### Changed
+- **Saved files use schema 11 only when a connection carries a weight.**
+  A weighted file is written as schema 11 with `min_sespy_version` 1.23.0.
+  A model with food-web marks but no weights is still written as schema 10,
+  and one with neither as schema 9; a model whose weights were all cleared
+  goes back to that form.
+- A weight is honoured only in files stamped schema 11 or later; a `weight`
+  key in an older file is ignored and not validated.
+
+### Note
+- Files without weights keep their stamp, so older SESPy builds read them
+  unless they hold weights.
+
 ## [1.22.0] — 2026-12-02
 
 Food web: trophic levels and keystone species. Nothing changes for a model

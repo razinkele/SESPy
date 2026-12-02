@@ -369,3 +369,76 @@ def test_off_rule_link_imports_with_a_logged_warning(tmp_path, caplog):
     assert res.valid
     assert any("D001->G1" in r.getMessage() for r in caplog.records
                if r.name == "sespy.link_rules")
+
+
+# ---------------------------------------------------------------------------
+# Optional numeric magnitude column -> Connection.weight
+# ---------------------------------------------------------------------------
+
+def test_magnitude_column_sets_weight(tmp_path):
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "magnitude": 0.25})
+    assert c.weight == 0.25
+    assert c.strength == "medium"
+
+
+def test_no_magnitude_column_leaves_weight_none(tmp_path):
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=VALID_CONNECTIONS)
+    res = parse_excel(f)
+    assert res.valid, res.errors
+    assert all(c.weight is None for c in res.project.isa_data.connections)
+
+
+def test_legacy_weight_and_magnitude_together(tmp_path):
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001",
+                             "weight": -0.8, "magnitude": 0.4})
+    assert (c.polarity, c.strength, c.weight) == ("-", "strong", 0.4)
+
+
+def test_bool_magnitude_reported(tmp_path):
+    # An all-boolean column stays boolean on read (pandas coerces a column that
+    # mixes numbers and booleans to float, which this cannot tell apart).
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", "magnitude": True},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert any(e.startswith("Connections row 2: invalid magnitude")
+               for e in res.errors), res.errors
+
+
+def test_mixed_bool_and_number_magnitude_column(tmp_path):
+    # pandas would coerce TRUE to 1.0 in a column mixing it with 0.5.
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", "magnitude": True},
+        {"source": "A001", "target": "P001", "magnitude": 1.0},
+        {"source": "D001", "target": "P001", "magnitude": 0.5},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert [e for e in res.errors if "invalid magnitude" in e] == [
+        e for e in res.errors if e.startswith("Connections row 2: invalid magnitude")
+    ] and len(res.errors) == 1, res.errors
+
+
+@pytest.mark.parametrize("bad", [-2, "abc"])
+def test_bad_magnitude_reported(tmp_path, bad):
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", "magnitude": 0.5},
+        {"source": "A001", "target": "P001", "magnitude": bad},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert any(e.startswith("Connections row 3: invalid magnitude")
+               for e in res.errors), res.errors
+    assert len(res.errors) == 1          # the good row raised nothing
+
+
+def test_replace_keeps_weight():
+    from dataclasses import replace
+
+    from sespy import network
+    from sespy.data_structure import Connection
+    c = Connection(source="a", target="b", polarity="+", strength="medium",
+                   confidence=3, delay="immediate", weight=0.3)
+    assert network.recompute_consensus(c).weight == 0.3
+    assert replace(c, polarity="-").weight == 0.3

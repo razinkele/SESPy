@@ -1,0 +1,2811 @@
+{
+ "provenance": "PyPath 1.29.0 mixed_trophic_impacts on Rpath REco",
+ "elements": [
+  {
+   "id": "Seabirds",
+   "type": "Drivers"
+  },
+  {
+   "id": "Whales",
+   "type": "Drivers"
+  },
+  {
+   "id": "Seals",
+   "type": "Drivers"
+  },
+  {
+   "id": "JuvRoundfish1",
+   "type": "Drivers"
+  },
+  {
+   "id": "AduRoundfish1",
+   "type": "Drivers"
+  },
+  {
+   "id": "JuvRoundfish2",
+   "type": "Drivers"
+  },
+  {
+   "id": "AduRoundfish2",
+   "type": "Drivers"
+  },
+  {
+   "id": "JuvFlatfish1",
+   "type": "Drivers"
+  },
+  {
+   "id": "AduFlatfish1",
+   "type": "Drivers"
+  },
+  {
+   "id": "JuvFlatfish2",
+   "type": "Drivers"
+  },
+  {
+   "id": "AduFlatfish2",
+   "type": "Drivers"
+  },
+  {
+   "id": "OtherGroundfish",
+   "type": "Drivers"
+  },
+  {
+   "id": "Foragefish1",
+   "type": "Drivers"
+  },
+  {
+   "id": "Foragefish2",
+   "type": "Drivers"
+  },
+  {
+   "id": "OtherForagefish",
+   "type": "Drivers"
+  },
+  {
+   "id": "Megabenthos",
+   "type": "Drivers"
+  },
+  {
+   "id": "Shellfish",
+   "type": "Drivers"
+  },
+  {
+   "id": "Macrobenthos",
+   "type": "Drivers"
+  },
+  {
+   "id": "Zooplankton",
+   "type": "Drivers"
+  },
+  {
+   "id": "Phytoplankton",
+   "type": "Drivers"
+  },
+  {
+   "id": "Detritus",
+   "type": "Drivers"
+  },
+  {
+   "id": "Discards",
+   "type": "Drivers"
+  },
+  {
+   "id": "Trawlers",
+   "type": "Drivers"
+  },
+  {
+   "id": "Midwater",
+   "type": "Drivers"
+  },
+  {
+   "id": "Dredgers",
+   "type": "Drivers"
+  }
+ ],
+ "connections": [
+  {
+   "source": "Seabirds",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.026283048194731512
+  },
+  {
+   "source": "Seabirds",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.09287760371193676
+  },
+  {
+   "source": "Seabirds",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.07594397776641647
+  },
+  {
+   "source": "Seabirds",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.023428684619307954
+  },
+  {
+   "source": "Seabirds",
+   "target": "Discards",
+   "polarity": "-",
+   "weight": 1.0
+  },
+  {
+   "source": "Whales",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.3558509176525146
+  },
+  {
+   "source": "Whales",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.3440822591354662
+  },
+  {
+   "source": "Whales",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.5948921745738251
+  },
+  {
+   "source": "Whales",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.5948921745738251
+  },
+  {
+   "source": "Whales",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.04325679311081402
+  },
+  {
+   "source": "Whales",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.0031417944827707572
+  },
+  {
+   "source": "Seals",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.4839138282053845
+  },
+  {
+   "source": "Seals",
+   "target": "AduRoundfish1",
+   "polarity": "-",
+   "weight": 0.3705749447412448
+  },
+  {
+   "source": "Seals",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.467909888596641
+  },
+  {
+   "source": "Seals",
+   "target": "AduRoundfish2",
+   "polarity": "-",
+   "weight": 0.2905038698774577
+  },
+  {
+   "source": "Seals",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.0808980770561212
+  },
+  {
+   "source": "Seals",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.11348561600398897
+  },
+  {
+   "source": "Seals",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.0808980770561212
+  },
+  {
+   "source": "Seals",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.07603311828299796
+  },
+  {
+   "source": "Seals",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.047513233091808896
+  },
+  {
+   "source": "Seals",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.013991639533456916
+  },
+  {
+   "source": "Seals",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.014300820638905023
+  },
+  {
+   "source": "Seals",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.005882396057380068
+  },
+  {
+   "source": "Seals",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.00302638736695466
+  },
+  {
+   "source": "Seals",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.012532557989848297
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Whales",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.0011330481074873734
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.001092268889583875
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.001961342639935496
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.001961342639935496
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.00015222337605079792
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.007394389396705995
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 7.711458110602544e-06
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0001826550307737903
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.0009854846617443837
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 5.04251399015766e-05
+  },
+  {
+   "source": "JuvRoundfish1",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 5.712508794728754e-05
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.09999999999999998
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.03307187907420383
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "AduRoundfish2",
+   "polarity": "-",
+   "weight": 0.05133204645444896
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.05717877495087565
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.4010582657701496
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.05717877495087565
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.26870110621423565
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.20279343359883556
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.09889293258754579
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.1010782251792617
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.1442714459528144
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.0064171533539379745
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0012666490635669671
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 3.5113644813018167e-05
+  },
+  {
+   "source": "AduRoundfish1",
+   "target": "Trawlers",
+   "polarity": "+",
+   "weight": 0.10810810810810811
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Whales",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.015046086320074868
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.001
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.0145451767848499
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.025220401831956698
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.025220401831956698
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.0029981735444131554
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.09195696682027078
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 9.472331978582077e-05
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0022436341664991274
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.012105152802436838
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 0.0006193947478719533
+  },
+  {
+   "source": "JuvRoundfish2",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.0007016932330844566
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.19999999999999996
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.023584422080355688
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.022804440925279185
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.039427151769073396
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.005530928260126672
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.039427151769073396
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.018528062737140437
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.4823258293892405
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.340954022307031
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.3484882745490069
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.14334464461944474
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.3958806119847192
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.03393316929026876
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0646321472148243
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 2.4212323618294002e-05
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.002185254861258631
+  },
+  {
+   "source": "AduRoundfish2",
+   "target": "Trawlers",
+   "polarity": "+",
+   "weight": 0.43243243243243246
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Whales",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.004999999999999999
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.0005287443120379809
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.001
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.0005079505561816673
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.0009511004819283343
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.0009511004819283343
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "OtherForagefish",
+   "polarity": "+",
+   "weight": 9.235706266971439e-05
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 3.932154305350292e-06
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0019372649518775047
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.00027975264898449893
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 2.571231382159222e-05
+  },
+  {
+   "source": "JuvFlatfish1",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 2.9128688413233106e-05
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.015595994072734754
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.002087840624828477
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.015595994072734754
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.0073290497452154916
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 9.083068489848378e-05
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.0011340419622178912
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.029172213453281852
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.0013422767899132324
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.04145870835028707
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.00237044198165303
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.0008644099392017883
+  },
+  {
+   "source": "AduFlatfish1",
+   "target": "Trawlers",
+   "polarity": "+",
+   "weight": 0.12162162162162161
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Whales",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.004999999999999999
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.0005322018333875485
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.001
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.0005112937308032656
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.0009568805777275763
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.0009568805777275763
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "OtherForagefish",
+   "polarity": "+",
+   "weight": 9.231503347201521e-05
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 3.953777574460234e-06
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0019479181455567835
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.00028129103388586967
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 2.585370814084543e-05
+  },
+  {
+   "source": "JuvFlatfish2",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 2.9288869682702103e-05
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.009999999999999998
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.0023458869230280907
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.00010000000000000002
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.0023458869230280907
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 1.7057804696033575e-05
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 8.775934863360464e-06
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 2.0189989518182917e-05
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.004573105351801486
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.0005611198102843083
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.00022103583376527867
+  },
+  {
+   "source": "AduFlatfish2",
+   "target": "Trawlers",
+   "polarity": "+",
+   "weight": 0.06756756756756757
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Seabirds",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.23999999999999994
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.01366682350396092
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.2843841682209553
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.013181764090635234
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.09779879766894059
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.024519196369986222
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.0033396072258186165
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.024519196369986222
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.011522344075681309
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.10000695097162292
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.33925528985901593
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.4299724852791992
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.5348642241157743
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.13758902963267428
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.021102565210828046
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.0325895934092397
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.00015057306722223777
+  },
+  {
+   "source": "OtherGroundfish",
+   "target": "Trawlers",
+   "polarity": "+",
+   "weight": 0.2702702702702703
+  },
+  {
+   "source": "Foragefish1",
+   "target": "Seabirds",
+   "polarity": "+",
+   "weight": 0.25
+  },
+  {
+   "source": "Foragefish1",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "Foragefish1",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.020170590147017407
+  },
+  {
+   "source": "Foragefish1",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Foragefish1",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.01950351082881992
+  },
+  {
+   "source": "Foragefish1",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Foragefish1",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.03372009355534049
+  },
+  {
+   "source": "Foragefish1",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.03372009355534049
+  },
+  {
+   "source": "Foragefish1",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.08
+  },
+  {
+   "source": "Foragefish1",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.016971951654664252
+  },
+  {
+   "source": "Foragefish1",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 0.0004949222129540298
+  },
+  {
+   "source": "Foragefish1",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.002242728527655004
+  },
+  {
+   "source": "Foragefish1",
+   "target": "Midwater",
+   "polarity": "+",
+   "weight": 0.7499999999999999
+  },
+  {
+   "source": "Foragefish2",
+   "target": "Seabirds",
+   "polarity": "+",
+   "weight": 0.2
+  },
+  {
+   "source": "Foragefish2",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "Foragefish2",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.02983678817703027
+  },
+  {
+   "source": "Foragefish2",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Foragefish2",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.02885002952647689
+  },
+  {
+   "source": "Foragefish2",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Foragefish2",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.04987951673139856
+  },
+  {
+   "source": "Foragefish2",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.04987951673139856
+  },
+  {
+   "source": "Foragefish2",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.0992
+  },
+  {
+   "source": "Foragefish2",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.02510529056314668
+  },
+  {
+   "source": "Foragefish2",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 0.0007321000091908568
+  },
+  {
+   "source": "Foragefish2",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.0033174942096634717
+  },
+  {
+   "source": "Foragefish2",
+   "target": "Midwater",
+   "polarity": "+",
+   "weight": 0.19999999999999998
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Seabirds",
+   "polarity": "+",
+   "weight": 0.15
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Whales",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "JuvRoundfish1",
+   "polarity": "+",
+   "weight": 0.02937098734964129
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.347
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "JuvRoundfish2",
+   "polarity": "+",
+   "weight": 0.030053227561434175
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.03438645931796186
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.0010000000000000002
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.03438645931796186
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.3
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.017357677828633893
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 0.0005061704450666214
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.0022936996305562545
+  },
+  {
+   "source": "OtherForagefish",
+   "target": "Midwater",
+   "polarity": "+",
+   "weight": 0.049999999999999996
+  },
+  {
+   "source": "Megabenthos",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.04999999999999999
+  },
+  {
+   "source": "Megabenthos",
+   "target": "JuvRoundfish1",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "Megabenthos",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.03
+  },
+  {
+   "source": "Megabenthos",
+   "target": "JuvRoundfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "Megabenthos",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.2684
+  },
+  {
+   "source": "Megabenthos",
+   "target": "JuvFlatfish1",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "Megabenthos",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.05000000000000001
+  },
+  {
+   "source": "Megabenthos",
+   "target": "JuvFlatfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "Megabenthos",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "Megabenthos",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.15
+  },
+  {
+   "source": "Megabenthos",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.3144444444444444
+  },
+  {
+   "source": "Megabenthos",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.28604231182722195
+  },
+  {
+   "source": "Megabenthos",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.26995672489921185
+  },
+  {
+   "source": "Megabenthos",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.01964882905294597
+  },
+  {
+   "source": "Megabenthos",
+   "target": "Dredgers",
+   "polarity": "+",
+   "weight": 0.16666666666666669
+  },
+  {
+   "source": "Shellfish",
+   "target": "Seals",
+   "polarity": "+",
+   "weight": 0.08999999999999998
+  },
+  {
+   "source": "Shellfish",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "Shellfish",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.0010000000000000002
+  },
+  {
+   "source": "Shellfish",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.0001
+  },
+  {
+   "source": "Shellfish",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "Shellfish",
+   "target": "Megabenthos",
+   "polarity": "+",
+   "weight": 0.03
+  },
+  {
+   "source": "Shellfish",
+   "target": "Macrobenthos",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "Shellfish",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.012596202534678833
+  },
+  {
+   "source": "Shellfish",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 0.008362656227498644
+  },
+  {
+   "source": "Shellfish",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.0075790365425061415
+  },
+  {
+   "source": "Shellfish",
+   "target": "Dredgers",
+   "polarity": "+",
+   "weight": 0.8333333333333334
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "JuvRoundfish1",
+   "polarity": "+",
+   "weight": 0.02
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "JuvRoundfish2",
+   "polarity": "+",
+   "weight": 0.02
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.37
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "JuvFlatfish1",
+   "polarity": "+",
+   "weight": 0.416
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.6000000000000001
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "JuvFlatfish2",
+   "polarity": "+",
+   "weight": 0.416
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.44
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.3
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "Megabenthos",
+   "polarity": "+",
+   "weight": 0.55
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.5625798778396887
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 0.37921076721698316
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.0802834886825684
+  },
+  {
+   "source": "Macrobenthos",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.2137538163334287
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Whales",
+   "polarity": "+",
+   "weight": 0.86
+  },
+  {
+   "source": "Zooplankton",
+   "target": "JuvRoundfish1",
+   "polarity": "+",
+   "weight": 0.7785
+  },
+  {
+   "source": "Zooplankton",
+   "target": "AduRoundfish1",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "Zooplankton",
+   "target": "JuvRoundfish2",
+   "polarity": "+",
+   "weight": 0.7785
+  },
+  {
+   "source": "Zooplankton",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.001
+  },
+  {
+   "source": "Zooplankton",
+   "target": "JuvFlatfish1",
+   "polarity": "+",
+   "weight": 0.4334
+  },
+  {
+   "source": "Zooplankton",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.24750000000000003
+  },
+  {
+   "source": "Zooplankton",
+   "target": "JuvFlatfish2",
+   "polarity": "+",
+   "weight": 0.4334
+  },
+  {
+   "source": "Zooplankton",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.3895
+  },
+  {
+   "source": "Zooplankton",
+   "target": "OtherGroundfish",
+   "polarity": "+",
+   "weight": 0.01
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.8196000000000001
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.8196000000000001
+  },
+  {
+   "source": "Zooplankton",
+   "target": "OtherForagefish",
+   "polarity": "+",
+   "weight": 0.8196000000000001
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Shellfish",
+   "polarity": "+",
+   "weight": 0.3
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Macrobenthos",
+   "polarity": "+",
+   "weight": 0.2
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Zooplankton",
+   "polarity": "-",
+   "weight": 0.6277504522788948
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Phytoplankton",
+   "polarity": "-",
+   "weight": 0.9891827651955539
+  },
+  {
+   "source": "Zooplankton",
+   "target": "Detritus",
+   "polarity": "-",
+   "weight": 0.7470764591898911
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "JuvRoundfish1",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "JuvRoundfish2",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "JuvFlatfish1",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "JuvFlatfish2",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.060000000000000005
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.060000000000000005
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "OtherForagefish",
+   "polarity": "+",
+   "weight": 0.060000000000000005
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "Shellfish",
+   "polarity": "+",
+   "weight": 0.5
+  },
+  {
+   "source": "Phytoplankton",
+   "target": "Zooplankton",
+   "polarity": "+",
+   "weight": 0.6
+  },
+  {
+   "source": "Detritus",
+   "target": "JuvRoundfish1",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Detritus",
+   "target": "JuvRoundfish2",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Detritus",
+   "target": "AduRoundfish2",
+   "polarity": "+",
+   "weight": 0.1
+  },
+  {
+   "source": "Detritus",
+   "target": "JuvFlatfish1",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Detritus",
+   "target": "AduFlatfish1",
+   "polarity": "+",
+   "weight": 0.10000000000000002
+  },
+  {
+   "source": "Detritus",
+   "target": "JuvFlatfish2",
+   "polarity": "+",
+   "weight": 0.05
+  },
+  {
+   "source": "Detritus",
+   "target": "AduFlatfish2",
+   "polarity": "+",
+   "weight": 0.17
+  },
+  {
+   "source": "Detritus",
+   "target": "Foragefish1",
+   "polarity": "+",
+   "weight": 0.12000000000000001
+  },
+  {
+   "source": "Detritus",
+   "target": "Foragefish2",
+   "polarity": "+",
+   "weight": 0.12000000000000001
+  },
+  {
+   "source": "Detritus",
+   "target": "OtherForagefish",
+   "polarity": "+",
+   "weight": 0.12000000000000001
+  },
+  {
+   "source": "Detritus",
+   "target": "Megabenthos",
+   "polarity": "+",
+   "weight": 0.32
+  },
+  {
+   "source": "Detritus",
+   "target": "Shellfish",
+   "polarity": "+",
+   "weight": 0.2
+  },
+  {
+   "source": "Detritus",
+   "target": "Macrobenthos",
+   "polarity": "+",
+   "weight": 0.59
+  },
+  {
+   "source": "Detritus",
+   "target": "Zooplankton",
+   "polarity": "+",
+   "weight": 0.2
+  },
+  {
+   "source": "Discards",
+   "target": "Seabirds",
+   "polarity": "+",
+   "weight": 0.3
+  },
+  {
+   "source": "Trawlers",
+   "target": "Seabirds",
+   "polarity": "-",
+   "weight": 1.0
+  },
+  {
+   "source": "Trawlers",
+   "target": "Whales",
+   "polarity": "-",
+   "weight": 1.0
+  },
+  {
+   "source": "Trawlers",
+   "target": "Seals",
+   "polarity": "-",
+   "weight": 0.5
+  },
+  {
+   "source": "Trawlers",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.011235845670130017
+  },
+  {
+   "source": "Trawlers",
+   "target": "AduRoundfish1",
+   "polarity": "-",
+   "weight": 0.36568126893638203
+  },
+  {
+   "source": "Trawlers",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.01086425514083106
+  },
+  {
+   "source": "Trawlers",
+   "target": "AduRoundfish2",
+   "polarity": "-",
+   "weight": 0.5547860873004733
+  },
+  {
+   "source": "Trawlers",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.018783474574053303
+  },
+  {
+   "source": "Trawlers",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.3425483693053411
+  },
+  {
+   "source": "Trawlers",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.018783474574053303
+  },
+  {
+   "source": "Trawlers",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.5296168448097678
+  },
+  {
+   "source": "Trawlers",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.06435304631987254
+  },
+  {
+   "source": "Trawlers",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.00032486755555844355
+  },
+  {
+   "source": "Trawlers",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.00033204633612319467
+  },
+  {
+   "source": "Trawlers",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.00013658153666824333
+  },
+  {
+   "source": "Midwater",
+   "target": "Seals",
+   "polarity": "-",
+   "weight": 0.5
+  },
+  {
+   "source": "Midwater",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.011235845670130017
+  },
+  {
+   "source": "Midwater",
+   "target": "AduRoundfish1",
+   "polarity": "-",
+   "weight": 0.04302132575722142
+  },
+  {
+   "source": "Midwater",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.01086425514083106
+  },
+  {
+   "source": "Midwater",
+   "target": "AduRoundfish2",
+   "polarity": "-",
+   "weight": 0.01686279900609341
+  },
+  {
+   "source": "Midwater",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.011491615414262954
+  },
+  {
+   "source": "Midwater",
+   "target": "Foragefish1",
+   "polarity": "-",
+   "weight": 0.11370364444545522
+  },
+  {
+   "source": "Midwater",
+   "target": "Foragefish2",
+   "polarity": "-",
+   "weight": 0.029884170251087517
+  },
+  {
+   "source": "Midwater",
+   "target": "OtherForagefish",
+   "polarity": "-",
+   "weight": 0.0040974461000473
+  },
+  {
+   "source": "Dredgers",
+   "target": "JuvRoundfish1",
+   "polarity": "-",
+   "weight": 0.011235845670130017
+  },
+  {
+   "source": "Dredgers",
+   "target": "AduRoundfish1",
+   "polarity": "-",
+   "weight": 0.2151066287861071
+  },
+  {
+   "source": "Dredgers",
+   "target": "JuvRoundfish2",
+   "polarity": "-",
+   "weight": 0.01086425514083106
+  },
+  {
+   "source": "Dredgers",
+   "target": "AduRoundfish2",
+   "polarity": "-",
+   "weight": 0.08431399503046706
+  },
+  {
+   "source": "Dredgers",
+   "target": "JuvFlatfish1",
+   "polarity": "-",
+   "weight": 0.018783474574053303
+  },
+  {
+   "source": "Dredgers",
+   "target": "AduFlatfish1",
+   "polarity": "-",
+   "weight": 0.13174937280974658
+  },
+  {
+   "source": "Dredgers",
+   "target": "JuvFlatfish2",
+   "polarity": "-",
+   "weight": 0.018783474574053303
+  },
+  {
+   "source": "Dredgers",
+   "target": "AduFlatfish2",
+   "polarity": "-",
+   "weight": 0.08826947413496129
+  },
+  {
+   "source": "Dredgers",
+   "target": "OtherGroundfish",
+   "polarity": "-",
+   "weight": 0.011491615414262954
+  },
+  {
+   "source": "Dredgers",
+   "target": "Megabenthos",
+   "polarity": "-",
+   "weight": 0.013351063119347978
+  },
+  {
+   "source": "Dredgers",
+   "target": "Shellfish",
+   "polarity": "-",
+   "weight": 0.082447051062713
+  },
+  {
+   "source": "Dredgers",
+   "target": "Macrobenthos",
+   "polarity": "-",
+   "weight": 8.321993781853206e-07
+  }
+ ],
+ "detritus_ids": [
+  "Detritus",
+  "Discards"
+ ],
+ "condition_number": 8.473943201718408,
+ "reference": [
+  [
+   -0.24354861337478506,
+   0.008385347285223603,
+   0.015953747443567198,
+   -0.006655013538958233,
+   -0.016849050704095078,
+   -0.005862419906806452,
+   -0.0047809597986004405,
+   -0.00018266495507499156,
+   0.007972748446310877,
+   -0.0001826649550750927,
+   0.007997132044514013,
+   -0.020695648998886335,
+   -0.05390844095804982,
+   -0.0432787171768837,
+   -0.0025543545087468394,
+   0.0032643420243257055,
+   -0.0006537197570549951,
+   -0.00021915782249457382,
+   0.0009270186113802694,
+   -0.0008478900755039844,
+   -0.00042826337994282277,
+   -0.7564513866252144,
+   -0.007972374363870062,
+   -0.049214791879351585,
+   -7.094601581686136e-07
+  ],
+  [
+   -0.0040979817613723615,
+   -0.021346462935152744,
+   -0.03809243672456098,
+   -0.32407770687998455,
+   0.006966684007724448,
+   -0.31359720620501497,
+   0.008145377165166928,
+   -0.5687691604814985,
+   0.001564299069171527,
+   -0.5687691604814984,
+   0.00018496477398527501,
+   -0.004917505298820441,
+   -0.0005206529651538923,
+   -0.0002882172198713348,
+   -0.009990960419831942,
+   -0.0012367887158966715,
+   -0.000489208348094615,
+   0.0019172446405180284,
+   0.0006441168127616373,
+   -0.0003876210640883022,
+   -0.0005853782781601798,
+   0.004097981761371612,
+   0.00314917501166433,
+   -0.000947681188831435,
+   -0.0006138050760619733
+  ],
+  [
+   0.0803980073215086,
+   0.06911093612597956,
+   -0.05449559175094343,
+   -0.47022193533414747,
+   -0.26973245267040147,
+   -0.44564463218844974,
+   -0.1928710718934479,
+   -0.08800646793012179,
+   0.02928448224193445,
+   -0.08800646793012204,
+   0.042344327417005605,
+   0.11710953025720083,
+   0.029910733973858093,
+   0.02486009599840128,
+   0.039111571314065466,
+   0.04281513703502892,
+   -0.01853617268833921,
+   -0.002200100948528927,
+   0.001893669681876814,
+   -0.0014666953620104302,
+   -0.00115297467127574,
+   -0.08039800732150844,
+   -0.07449001810198745,
+   0.02936064824577687,
+   -0.00831095440111099
+  ],
+  [
+   0.0036001859980181747,
+   0.012591550264459937,
+   0.046168887044401016,
+   -0.027745540396219126,
+   -0.015551565398360851,
+   -0.026324327438643318,
+   -0.009341082507993046,
+   -0.0114245932963165,
+   0.0024021493962470475,
+   -0.01142459329631682,
+   0.0027910426290868517,
+   0.0043405131574844975,
+   0.0019835367161107156,
+   0.0018776959756598697,
+   -0.004613475371633959,
+   0.0022267234828759384,
+   -0.000784454536913158,
+   -0.00018491313194476328,
+   -0.0002845349620496596,
+   0.00025586425527362756,
+   0.0001955104684662015,
+   -0.0036001859980183074,
+   -0.00406678841326086,
+   0.0016325179636333218,
+   -0.0002825915336148389
+  ],
+  [
+   -0.003895890618111571,
+   0.017827306278799134,
+   0.038943862052416185,
+   -0.02044206496951218,
+   -0.08350859245474218,
+   -0.05012494469557757,
+   -0.05076855736201172,
+   -0.0463270483683294,
+   -0.3554847955357573,
+   -0.04632704836832904,
+   -0.22804722705590263,
+   -0.1521214143003863,
+   -0.019470411128209478,
+   -0.00890483701504211,
+   -0.038899294979846344,
+   0.03729143969556807,
+   -0.010853154336643724,
+   0.00849637761372522,
+   0.0008354637003136428,
+   -0.0006653530278578501,
+   -0.0024206533445696042,
+   0.0038958906181111247,
+   -0.022630948058532115,
+   -0.018328740498157747,
+   -0.0028290553312746575
+  ],
+  [
+   -0.0005440589579826024,
+   0.005727061518755125,
+   0.03799394914724233,
+   -0.040170028254904115,
+   -0.03894899733302801,
+   -0.03778146150415995,
+   -0.007764954082933476,
+   -0.02778885310142625,
+   0.012748287875146088,
+   -0.02778885310142612,
+   0.010513963587663336,
+   -0.013083247360385781,
+   0.007024977813436924,
+   0.008592864320040455,
+   -0.07811621355742372,
+   0.0036969452620108124,
+   0.0008190636745370769,
+   -0.0012501297572800722,
+   -0.0046159162474315625,
+   0.003996373145431282,
+   0.0031040877783187985,
+   0.0005440589579825501,
+   -0.00884366280690758,
+   0.0030814955462146703,
+   0.0012987106057825754
+  ],
+  [
+   -0.22588080415980805,
+   -0.21402149649611196,
+   -0.009725894680069945,
+   0.07229195964280602,
+   -0.15652557724814772,
+   0.07524435366139455,
+   -0.20132684643811516,
+   0.11739454383320595,
+   -0.020143395102573756,
+   0.11739454383320605,
+   -0.08346124048278629,
+   -0.341590395409809,
+   -0.10873760294176898,
+   -0.09526797609237893,
+   0.09861071134331745,
+   -0.19854494334442907,
+   0.031593513525067174,
+   0.010244570923978909,
+   0.0003881336909305994,
+   -0.0006307971959555888,
+   -0.00025754824309539155,
+   0.22588080415980827,
+   0.22803961661434924,
+   -0.09567626185763647,
+   -0.006762895953182513
+  ],
+  [
+   0.0006099111115811671,
+   0.010296791158001306,
+   0.004320748677048648,
+   -0.006213949483573652,
+   -0.00041351685473838104,
+   -0.005992781815916204,
+   -0.0012067635836343618,
+   -0.0076990758565586015,
+   -0.0007804228599240365,
+   -0.007699075856558829,
+   -0.00031967763423690896,
+   0.0003265193699622885,
+   0.0002787699116023897,
+   0.0002915992585528254,
+   0.0002493619080754681,
+   -8.021458758380534e-05,
+   0.000668695478824888,
+   -0.0011726189785180587,
+   -5.4548947577001463e-05,
+   2.659907326985323e-05,
+   0.00026501101735251087,
+   -0.0006099111115806995,
+   -0.0005948158922363984,
+   0.00027986538081624433,
+   0.0005438771344233913
+  ],
+  [
+   -0.06288337773498665,
+   -0.09005538836660505,
+   -0.007642690982663976,
+   0.033679618063778526,
+   0.018309860284895608,
+   0.03194449409405911,
+   -0.058077097583614616,
+   0.027307104046516244,
+   -0.05406356180182603,
+   0.027307104046515835,
+   -0.06842740177079708,
+   0.013437284133124,
+   0.017679783143772648,
+   0.017194008995169395,
+   -0.0002086292597844382,
+   -0.012735676055254469,
+   0.01619317345784297,
+   -0.02159158720832898,
+   -0.00036899532363965593,
+   0.0001854609521009125,
+   0.004220677815953415,
+   0.06288337773498602,
+   0.0909195726648049,
+   0.01668820769387417,
+   0.01137169853899343
+  ],
+  [
+   0.0006114226589711457,
+   0.010297901899371529,
+   0.004320394111667009,
+   -0.006217872938749284,
+   -0.0004139181555795764,
+   -0.005996571949167739,
+   -0.0012086432674880377,
+   -0.0077080961081334035,
+   -0.0007840173764146893,
+   -0.007708096108132723,
+   -0.00032167270114758043,
+   0.0003258322525008518,
+   0.00027935652394959267,
+   0.00029234176814028483,
+   0.000250193028396286,
+   -8.180829313500328e-05,
+   0.0006729365866721332,
+   -0.0011791514776658945,
+   -5.493119181751558e-05,
+   2.680207739909046e-05,
+   0.0002665373003773407,
+   -0.0006114226589706645,
+   -0.0005964297925370251,
+   0.0002804953980100544,
+   0.0005471457733709675
+  ],
+  [
+   -0.0399257465412997,
+   -0.05522937273867612,
+   -0.02100763527383158,
+   0.028384012402873224,
+   -0.0008871386947079736,
+   0.02746522603401903,
+   -0.02301426223298347,
+   0.029571916106352042,
+   -0.017874783520941524,
+   0.02957191610635211,
+   -0.028786076009679418,
+   0.009585472097722529,
+   0.007693465242511117,
+   0.006923957579442958,
+   -0.0011928361039595194,
+   0.005318142437713475,
+   0.0009216613079095403,
+   -0.0028207924450168115,
+   -0.00031252291905991566,
+   0.000273193840091102,
+   0.0005159135221216346,
+   0.03992574654129981,
+   0.05599125012438436,
+   0.007095248642573751,
+   0.0016544081628768626
+  ],
+  [
+   -0.18147347576501344,
+   -0.18499613729312783,
+   0.14855716643310118,
+   -0.007849300245281913,
+   -0.05921630017703402,
+   -0.006069857631960606,
+   -0.10137238059312201,
+   0.11929849932586647,
+   -0.04959591967845815,
+   0.11929849932586642,
+   -0.08196568871615507,
+   -0.1967288390851002,
+   -0.18699241333965552,
+   -0.2801669378244519,
+   -0.387796370771544,
+   -0.053684896057760535,
+   0.00016374002603114816,
+   -0.0019123550626383766,
+   0.007940010984597604,
+   -0.007363539653651055,
+   -0.0019508524488359186,
+   0.18147347576501358,
+   0.15529168807047206,
+   -0.2156675161082092,
+   -0.00881103265460108
+  ],
+  [
+   0.12631557420775197,
+   -0.043208496599275545,
+   -0.26880446658746565,
+   0.11328674486708677,
+   0.12136749888646399,
+   0.10532529355435392,
+   0.07432388916636616,
+   0.008298446590913841,
+   -0.03253845011305874,
+   0.008298446590913857,
+   -0.03387803428775921,
+   -0.010247426202353808,
+   -0.11965840751101031,
+   -0.06321616657492271,
+   -0.039748766229031694,
+   -0.019106277519015693,
+   0.006968634376431217,
+   0.001590685007706784,
+   -0.006210288964895187,
+   0.00564415576352288,
+   0.0027410057822261596,
+   -0.12631557420775175,
+   0.036244860782595534,
+   0.6456255227403063,
+   0.0026228157271904673
+  ],
+  [
+   0.1129223994468102,
+   -0.03744334514199431,
+   -0.021833266547663713,
+   -0.013431478988692855,
+   0.0750836758604382,
+   -0.015747731344893375,
+   0.030399375377382142,
+   -0.027779831947786316,
+   -0.037885686416524365,
+   -0.027779831947786444,
+   -0.03449506119954775,
+   0.03658780648316366,
+   -0.06313906497459287,
+   -0.05320359901782312,
+   -0.04147476656053768,
+   -0.010770637260573956,
+   0.0030546236814341697,
+   0.0014986784440973188,
+   -0.009576185357534272,
+   0.008818009158905304,
+   0.004105399785935082,
+   -0.11292239944681003,
+   0.024212960336169775,
+   0.1399312431374638,
+   0.0007504135244331374
+  ],
+  [
+   0.045892864983942974,
+   0.03491485458601164,
+   0.08449526823500253,
+   -0.027485124626910218,
+   0.27682626732672405,
+   -0.034390973715561664,
+   -0.014172853259457288,
+   -0.06654631641408178,
+   -0.13495243469810103,
+   -0.06654631641408183,
+   -0.10567220257337373,
+   0.1692396289004892,
+   -0.08422504235504887,
+   -0.10270082755043003,
+   -0.13120771386687424,
+   -0.01024947053757013,
+   -0.001437478814809976,
+   0.0031420063269365587,
+   -0.004684920329711867,
+   0.004349497789189254,
+   0.0017780897501082206,
+   -0.04589286498394279,
+   0.04598565523204333,
+   -0.04026933296971655,
+   -0.002906144101936713
+  ],
+  [
+   -0.03437425961519023,
+   -0.028338219485771796,
+   0.03093705654576499,
+   -0.003431498379494092,
+   -0.018763445476723387,
+   -0.0026074818962990246,
+   0.1034497333123187,
+   -0.037419369187634825,
+   -0.05113622018516207,
+   -0.03741936918763459,
+   -0.07026880575522325,
+   0.005415519681975504,
+   -0.023077383916313872,
+   -0.026824282256359026,
+   -0.005939041027443241,
+   -0.32491972108372513,
+   -0.12317794315813888,
+   -0.13070559194747025,
+   0.00728778219414095,
+   -0.006141070352867244,
+   0.010155571971112373,
+   0.03437425961519023,
+   0.033203030883478264,
+   -0.02296984643987949,
+   0.009865093854263209
+  ],
+  [
+   0.025916606149067677,
+   0.01972172591492735,
+   0.0765677653831678,
+   -0.05727557031340586,
+   -0.17141260443726034,
+   -0.049904164799037934,
+   -0.042377775096182534,
+   -0.022320240662885835,
+   -0.0310303474652328,
+   -0.022320240662885706,
+   -0.015249264995032399,
+   0.05212149423954519,
+   0.0036064054752331463,
+   0.00021658984551132244,
+   -0.0002634939445924892,
+   0.022317083370106724,
+   -0.07501950884297204,
+   0.0023313345831323822,
+   -0.007334611453305335,
+   -0.000446883236192671,
+   -0.0023135909634504075,
+   -0.02591660614906783,
+   -0.02757404332361175,
+   0.002734947378297453,
+   0.7745365898592076
+  ],
+  [
+   -0.15702047209439418,
+   -0.17530824507968656,
+   0.010887224664025962,
+   0.0450030977643257,
+   0.030832444400608824,
+   0.041979667806437346,
+   0.18501297294602168,
+   0.3429333196443398,
+   0.3327139145284377,
+   0.34293331964433993,
+   0.17334391021473117,
+   0.056907094462850215,
+   -0.09379645019451344,
+   -0.11121405284176873,
+   -0.08819083272837706,
+   0.15625903969300128,
+   -0.3912029543360066,
+   -0.3818620362064711,
+   -0.02711730315428258,
+   0.030221991109601266,
+   -0.11197669830993592,
+   0.15702047209439426,
+   0.1508967751427589,
+   -0.09699968985065727,
+   -0.2999592886645052
+  ],
+  [
+   0.093040215937129,
+   0.36069882374814094,
+   -0.06537363141924438,
+   0.1611727109558798,
+   0.15488977573454932,
+   0.15991807982996334,
+   -0.03169609758315862,
+   -0.14377912274704607,
+   -0.011866793590513517,
+   -0.14377912274704618,
+   0.04989081951630575,
+   0.05277255701232369,
+   0.2256416054459858,
+   0.2414262685869388,
+   0.201389239112782,
+   -0.09163577939097875,
+   -0.0793857647897676,
+   -0.05034031966736767,
+   -0.5820307089387076,
+   -0.4132742691933204,
+   -0.30090581577989295,
+   -0.09304021593712873,
+   0.019229015928765972,
+   0.2275859197575166,
+   -0.08142743388996954
+  ],
+  [
+   0.086318029036181,
+   0.22742726846109199,
+   -0.0040284461559344144,
+   0.16437331078456924,
+   0.030091409972345957,
+   0.1667004465373041,
+   -0.03672566576513393,
+   -0.00805131792217175,
+   -0.03359924445707986,
+   -0.008051317922171697,
+   0.013133506916763352,
+   0.06865004362000057,
+   0.18212347921127955,
+   0.19292227061856795,
+   0.15973290829672782,
+   -0.0456543444821467,
+   0.41551155757954894,
+   -0.029043323656670634,
+   0.24538499209610673,
+   -0.2466287395162543,
+   -0.1807997005741127,
+   -0.08631802903618126,
+   0.002726826786007917,
+   0.18316370894700923,
+   0.3386505739025999
+  ],
+  [
+   -0.08108469861966382,
+   -0.07975543996829532,
+   -0.0068429059626168584,
+   0.11632266360366067,
+   0.048936781790590106,
+   0.11414199949036893,
+   0.20748395236245826,
+   0.21357962316354556,
+   0.23693289331680717,
+   0.21357962316354573,
+   0.21638044996905687,
+   0.04816626338336572,
+   0.06376267109506475,
+   0.06175644015553484,
+   0.08632623436739163,
+   0.2696037217974964,
+   -0.09507328290543797,
+   0.31221799956023505,
+   0.06570153837748424,
+   -0.06440380746276299,
+   0.0,
+   0.08108469861966368,
+   0.15146762550388176,
+   0.06448960307077492,
+   -0.03429378212161527
+  ],
+  [
+   0.2269354159875652,
+   0.0025156041855666504,
+   0.004786124233070498,
+   -0.001996504061687508,
+   -0.00505471521122836,
+   -0.0017587259720417455,
+   -0.001434287939580269,
+   -5.479948652182355e-05,
+   0.002391824533893044,
+   -5.479948652174191e-05,
+   0.002399139613354117,
+   -0.006208694699665624,
+   -0.016172532287415123,
+   -0.012983615153064938,
+   -0.0007663063526239379,
+   0.0009793026072975961,
+   -0.0001961159271167984,
+   -6.574734674801129e-05,
+   0.0002781055834140002,
+   -0.0002543670226515313,
+   -0.00012847901398273858,
+   0.0,
+   -0.0023917123091612615,
+   -0.014764437563806227,
+   -2.1283804750461768e-07
+  ],
+  [
+   -0.611590190012079,
+   -0.8379423538272234,
+   -0.4562856801700838,
+   0.49686521179628257,
+   -0.10503709520454947,
+   0.48381210761994675,
+   -0.2926475658479742,
+   0.5140259359731775,
+   -0.19447495427591385,
+   0.5140259359731775,
+   -0.38541199012997235,
+   0.1508726286017671,
+   0.10845994546923156,
+   0.0953141004437501,
+   -0.021035337336277733,
+   0.07802790622980547,
+   -0.009221808583928197,
+   -0.00031698958051503323,
+   -0.0031966235764251927,
+   0.002775121090685356,
+   0.0009763201131199019,
+   0.6115901900120788,
+   -0.14682298426850482,
+   0.09935601232385974,
+   0.005319810551693966
+  ],
+  [
+   -0.05209670851754208,
+   -0.023902348344972922,
+   -0.4460319974220461,
+   0.21200677679630975,
+   0.0821773670645308,
+   0.20225732141923006,
+   0.07720476487174652,
+   0.043235305642263806,
+   0.006780189488173024,
+   0.04323530564226384,
+   -0.0038416490763524833,
+   -0.056009319672376746,
+   -0.10809994799300118,
+   -0.028020852451199913,
+   -0.011989032494349624,
+   -0.01657580812185343,
+   0.0083225281922849,
+   0.0003608806918771998,
+   -1.5715636760846007e-05,
+   -0.00011216624616229852,
+   0.00022983371504694083,
+   0.05209670851754151,
+   0.027697276742924232,
+   -0.0872785831097086,
+   0.004172805473261884
+  ],
+  [
+   0.032042273117005776,
+   0.031237904963232227,
+   -0.014222634254094507,
+   -0.014036701744039365,
+   -0.17060321566635056,
+   -0.007908780798258247,
+   -0.04322337082293672,
+   -0.023235934779465825,
+   -0.04120858995432473,
+   -0.023235934779465773,
+   -0.01761819945916628,
+   0.04538733707569294,
+   0.012398519393389741,
+   0.010505956868372269,
+   0.005634635318066546,
+   -0.00037139212435236994,
+   -0.07718818329653462,
+   0.0020364224773060328,
+   0.00033536061352534743,
+   0.0003038901477282495,
+   -2.7429517133718397e-05,
+   -0.03204227311700583,
+   -0.03107020482480629,
+   0.011681812684620336,
+   -0.06438538476783695
+  ]
+ ]
+}
