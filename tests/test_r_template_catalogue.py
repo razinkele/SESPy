@@ -278,7 +278,7 @@ def test_shipped_project_metadata(fname):
     raw = RAW[fname]
     assert md["name"] == raw["template_name"] + " (MarineSABRES)"
     assert md["modified_at"] == md["created_at"] == raw["metadata"]["created_date"]
-    assert md["min_sespy_version"] == "1.16.0"        # schema floor, not the running version
+    assert md["min_sespy_version"] == "1.22.0"        # schema floor, not the running version
     assert md["reference_data"] == {}
     assert md["origin"] == "r_template"
     assert md["ecosystem_type"] == ""
@@ -750,11 +750,11 @@ def test_committed_tree_has_no_drift_as_crlf(tmp_path):
     assert res.code == 0, res.lines
 
 
-def test_shipped_templates_are_schema_9():
+def test_shipped_templates_are_schema_10():
     # K1: every shipped template is re-stamped by the sync.
     for fname in C.TEMPLATE_FILES:
         md = json.loads((SHIPPED / fname).read_bytes().decode("utf-8-sig"))["metadata"]
-        assert (md["schema_version"], md["min_sespy_version"]) == (9, "1.16.0"), fname
+        assert (md["schema_version"], md["min_sespy_version"]) == (10, "1.22.0"), fname
         assert md["reference_data"] == {}, fname
 
 
