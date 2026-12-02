@@ -190,7 +190,7 @@ class IsaData:
 def load_sample(path: Path | str) -> IsaData:
     """Load an ISA dataset from a JSON file shaped like the R app's exports."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
-    return _isa_from_dict(raw)
+    return _isa_from_dict(raw, schema=_file_schema(raw))
 
 
 def _file_schema(raw: dict[str, Any]) -> int:
@@ -256,7 +256,10 @@ def _isa_from_dict(raw: dict[str, Any],
         if isinstance(weight, bool) or not isinstance(weight, (int, float)):
             weight = None                   # v10 field: absent or not a number
         else:
-            weight = float(weight)
+            try:
+                weight = float(weight)
+            except OverflowError:           # int too large for a float
+                weight = None
         connections.append(Connection(
             ratings=ratings, description=desc, weight=weight, **conn_fields))
     return IsaData(elements=elements, connections=connections)

@@ -18,7 +18,9 @@ Optional numeric connection weights, and the analyses that use them.
   (`W[i, j] = sign * weight`, parallel links summed). Every connection must
   carry a weight; unweighted links are listed in the error.
 - `network.loop_strengths`: strength of each feedback loop as the product of
-  its signed weights, with both directions of travel reported.
+  its signed weights, with both directions of travel reported. Loops are
+  reported up to length 3 by default and at most `MAX_LOOP_LENGTH` = 4, so
+  longer loops are omitted.
 - `dynamics.press_intervention(isa, source, *, change=0.1)`: linear long-run
   effect of a sustained press, `pinv(I - W) - I`, with direct, total and
   indirect effects, the scaled effect and its sign per element, and

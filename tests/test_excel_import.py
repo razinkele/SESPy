@@ -406,6 +406,20 @@ def test_bool_magnitude_reported(tmp_path):
                for e in res.errors), res.errors
 
 
+def test_mixed_bool_and_number_magnitude_column(tmp_path):
+    # pandas would coerce TRUE to 1.0 in a column mixing it with 0.5.
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", "magnitude": True},
+        {"source": "A001", "target": "P001", "magnitude": 1.0},
+        {"source": "D001", "target": "P001", "magnitude": 0.5},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert [e for e in res.errors if "invalid magnitude" in e] == [
+        e for e in res.errors if e.startswith("Connections row 2: invalid magnitude")
+    ] and len(res.errors) == 1, res.errors
+
+
 @pytest.mark.parametrize("bad", [-2, "abc"])
 def test_bad_magnitude_reported(tmp_path, bad):
     f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[

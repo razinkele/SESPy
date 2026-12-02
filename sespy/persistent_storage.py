@@ -133,14 +133,19 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
             # Schema v10. Honoured only in files stamped >= 10; an older
             # file's "weight" key is ignored by _isa_from_dict, so not checked.
             w = c.get("weight")
-            if file_schema >= 10 and w is not None and not (
-                isinstance(w, (int, float)) and not isinstance(w, bool)
-                and math.isfinite(w) and w >= 0
-            ):
-                errors.append(
-                    f"connection[{i}] has invalid weight {w!r} "
-                    f"(expected a finite number >= 0)"
-                )
+            if file_schema >= 10 and w is not None:
+                try:
+                    w_ok = (
+                        isinstance(w, (int, float)) and not isinstance(w, bool)
+                        and math.isfinite(w) and w >= 0
+                    )
+                except OverflowError:       # int too large for a float
+                    w_ok = False
+                if not w_ok:
+                    errors.append(
+                        f"connection[{i}] has invalid weight "
+                        f"{w!r} (expected a finite number >= 0)"
+                    )
             if len(errors) >= 10:
                 break
 

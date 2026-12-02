@@ -199,7 +199,12 @@ def parse_excel(path: Path | str) -> ValidationResult:
         return ValidationResult(False, errors)
 
     elements_df = pd.read_excel(workbook, sheet_name=elements_sheet)
-    connections_df = pd.read_excel(workbook, sheet_name=connections_sheet)
+    # Magnitude columns keep their cell types: pandas would turn a column
+    # mixing TRUE and 0.5 into 1.0/0.5 and so accept TRUE as 1.0.
+    connections_df = pd.read_excel(
+        workbook, sheet_name=connections_sheet,
+        dtype={c: object for c in CONN_MAGNITUDE_COLS},
+    )
 
     elements: list[Element] = []
     for i, row in elements_df.iterrows():

@@ -8,6 +8,8 @@ from sespy.data_structure import (
     Element,
     IsaData,
     Project,
+    _isa_from_dict,
+    load_sample,
 )
 from sespy.persistent_storage import validate_project_payload
 
@@ -92,3 +94,37 @@ def test_invalid_weight_fails_validation():
     for bad in (-1, float("nan"), float("inf"), "x", True):
         res = validate_project_payload(_payload_with_connection_weight(bad))
         assert not res.valid and "connection[0] has invalid weight" in res.errors[0]
+
+
+def test_huge_int_weight_is_a_validation_error_not_a_crash():
+    for bad in (10**400, -(10**400)):
+        res = validate_project_payload(_payload_with_connection_weight(bad))
+        assert not res.valid and "connection[0] has invalid weight" in res.errors[0]
+
+
+def test_loader_treats_overflowing_int_weight_as_none():
+    for bad in (10**400, -(10**400)):
+        raw = _payload_with_connection_weight(bad)["isa_data"]
+        assert _isa_from_dict(raw, schema=10).connections[0].weight is None
+
+
+def _sample_json(tmp_path, weight, schema=None):
+    import json
+    conn = {"source": "a", "target": "b", "polarity": "+", "weight": weight}
+    raw = {"elements": [{"id": "a", "label": "A", "type": "Drivers"},
+                        {"id": "b", "label": "B", "type": "Pressures"}],
+           "connections": [conn]}
+    if schema is not None:
+        raw["metadata"] = {"schema_version": schema}
+    p = tmp_path / "sample.json"
+    p.write_text(json.dumps(raw), encoding="utf-8")
+    return p
+
+
+def test_load_sample_ignores_weight_in_unstamped_file(tmp_path):
+    assert load_sample(_sample_json(tmp_path, 0.5)).connections[0].weight is None
+    assert load_sample(_sample_json(tmp_path, 0.5, 9)).connections[0].weight is None
+
+
+def test_load_sample_keeps_weight_in_schema_10_file(tmp_path):
+    assert load_sample(_sample_json(tmp_path, 0.5, 10)).connections[0].weight == 0.5
