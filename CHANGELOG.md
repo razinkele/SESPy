@@ -6,9 +6,7 @@ All notable changes to SESPy.
 
 ## [1.22.0] — 2026-12-02
 
-Optional numeric connection weights, and the analyses that use them. Every
-existing analysis is unchanged: it still reads polarity and strength (option
-A), and a map without weights behaves as before.
+Optional numeric connection weights, and the analyses that use them.
 
 ### Added
 - `Connection.weight`: an optional non-negative number, the magnitude of a
@@ -22,10 +20,22 @@ A), and a map without weights behaves as before.
 - `dynamics.press_intervention(isa, source, *, change=0.1)`: linear long-run
   effect of a sustained press, `pinv(I - W) - I`, with direct, total and
   indirect effects, the scaled effect and its sign per element, and
-  diagnostics (spectral radius, condition number, rank deficiency). A unit
+  diagnostics (spectral radius, condition number, rank deficiency). `sign`
+  follows `scaled_effect` (the actual direction of the requested change),
+  while `direct`, `total` and `indirect` are unit-press values summed over the
+  sources. A unit
   press reproduces an independent reference matrix to within
   `1e-13 * condition_number * max|reference|` (test fixture
   `tests/fixtures/press_reference_reco.json`).
+
+### Unchanged
+- Every existing analysis still reads polarity and strength (option A); a map
+  without weights behaves as before.
+
+### Changed
+- The 7 shipped templates are restamped to schema 10.
+- A weight is honoured only in files stamped schema 10 or later; a `weight`
+  key in an older file is ignored and not validated.
 
 ### Note
 - Files saved by 1.22 are stamped schema 10, so older SESPy builds flag them
