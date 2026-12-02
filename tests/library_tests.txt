@@ -39,7 +39,7 @@ tests/test_response_register.py
 tests/test_schema_read_ahead.py
 tests/test_schema_v7.py
 tests/test_schema_v8.py
-tests/test_schema_v10.py
+tests/test_schema_v11.py
 tests/test_schema_v9.py
 tests/test_split_manifest.py
 tests/test_stakeholder_reports.py

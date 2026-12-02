@@ -130,10 +130,10 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
                     f"connection[{i}] has invalid description {desc!r} "
                     f"(expected a string)"
                 )
-            # Schema v10. Honoured only in files stamped >= 10; an older
+            # Schema v11. Honoured only in files stamped >= 11; an older
             # file's "weight" key is ignored by _isa_from_dict, so not checked.
             w = c.get("weight")
-            if file_schema >= 10 and w is not None:
+            if file_schema >= 11 and w is not None:
                 try:
                     w_ok = (
                         isinstance(w, (int, float)) and not isinstance(w, bool)

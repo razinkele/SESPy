@@ -19,17 +19,21 @@ from typing import Any, Iterable, Literal
 
 _log = logging.getLogger(__name__)
 
-PROJECT_SCHEMA_VERSION = 10
+PROJECT_SCHEMA_VERSION = 11
 
 # Oldest SESPy release that reads each schema without dropping data.
 # Project.to_dict() stamps metadata.min_sespy_version from this table, so a
 # schema bump must add an entry (guarded by tests/test_schema_v7.py).
 SCHEMA_MIN_READER: dict[int, str] = {
-    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0"}
+    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0", 11: "1.23.0"}
 
 # Schema 10 (food web) is written only when a model uses a food-web field;
 # every other project is still written as schema 9 (see Project.to_dict).
 UNMARKED_SCHEMA_VERSION = 9
+# Schema 10 = food-web marks; schema 11 = numeric connection weights. Each is
+# written only when the model uses it (the highest one in use wins).
+FOOD_WEB_SCHEMA_VERSION = 10
+WEIGHT_SCHEMA_VERSION = 11
 
 # Allowed Connection.feeding values ("" = not a feeding link).
 FEEDING_VALUES: tuple[str, ...] = ("target_eats_source", "source_eats_target")
@@ -175,7 +179,7 @@ class Connection:
     # Optional numeric magnitude (>= 0; the sign stays in `polarity`),
     # independent of `strength`: nothing derives one from the other, so a
     # weighted connection without a strength keeps "medium". Used only by
-    # loop_strengths and press_intervention. Serialised only when set (v10);
+    # loop_strengths and press_intervention. Serialised only when set (v11);
     # 0.0 is a value, not absence.
     weight: float | None = field(default=None, kw_only=True)
     # Schema v10 food web: "" | "target_eats_source" | "source_eats_target".
@@ -199,6 +203,11 @@ class IsaData:
         for el in self.elements:
             out.setdefault(el.type, []).append(el)
         return out
+
+
+def has_weights(isa: IsaData) -> bool:
+    """True when at least one connection carries a numeric weight (schema 11)."""
+    return any(c.weight is not None for c in isa.connections)
 
 
 def has_food_web_marks(isa: IsaData) -> bool:
@@ -279,9 +288,9 @@ def _isa_from_dict(raw: dict[str, Any],
             desc = ""
         elif not isinstance(desc, str):
             desc = str(desc)
-        weight = c.get("weight") if schema >= 10 else None
+        weight = c.get("weight") if schema >= 11 else None
         if isinstance(weight, bool) or not isinstance(weight, (int, float)):
-            weight = None                   # v10 field: absent or not a number
+            weight = None                   # v11 field: absent or not a number
         else:
             try:
                 weight = float(weight)
@@ -638,8 +647,12 @@ class Project:
             meta["reference_data"] = copy.deepcopy(reference_data)
         # Schema 10 only when a food-web field is used: an unmarked project
         # must not look newer to older readers (spec, Data model).
-        out_schema = (PROJECT_SCHEMA_VERSION if has_food_web_marks(self.isa_data)
-                      else UNMARKED_SCHEMA_VERSION)
+        if has_weights(self.isa_data):
+            out_schema = WEIGHT_SCHEMA_VERSION
+        elif has_food_web_marks(self.isa_data):
+            out_schema = FOOD_WEB_SCHEMA_VERSION
+        else:
+            out_schema = UNMARKED_SCHEMA_VERSION
         meta["schema_version"] = out_schema
         meta["min_sespy_version"] = _min_reader_stamp(
             self.metadata.min_sespy_version, newer_build=bool(self.newer_build),

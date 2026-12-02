@@ -1,4 +1,4 @@
-"""Schema v10: optional numeric Connection.weight."""
+"""Schema v11: optional numeric Connection.weight."""
 from __future__ import annotations
 
 from sespy.data_structure import (
@@ -36,8 +36,9 @@ def _payload_with_connection_weight(weight, schema=PROJECT_SCHEMA_VERSION):
     }
 
 
-def test_schema_10_and_floor():
-    assert PROJECT_SCHEMA_VERSION == 10
+def test_schema_11_and_floor():
+    assert PROJECT_SCHEMA_VERSION == 11
+    assert SCHEMA_MIN_READER[11] == "1.23.0"
     assert SCHEMA_MIN_READER[10] == "1.22.0"
 
 
@@ -68,14 +69,15 @@ def test_v9_connections_round_trip_unchanged():
     assert Project.from_dict(raw).isa_data.connections[0].weight is None
 
 
-def test_weight_in_pre_v10_file_ignored():
-    # a schema-9 payload whose connection carries a foreign "weight" loads with
+def test_weight_in_pre_v11_file_ignored():
+    # a schema-9 or schema-10 payload whose connection carries a foreign "weight" loads with
     # weight None, and validation does not reject it
-    for foreign in (-3, "strong", 0.5):
-        raw = _payload_with_connection_weight(foreign, schema=9)
-        res = validate_project_payload(raw)
-        assert res.valid, res.errors
-        assert Project.from_dict(raw).isa_data.connections[0].weight is None
+    for schema in (9, 10):
+        for foreign in (-3, "strong", 0.5):
+            raw = _payload_with_connection_weight(foreign, schema=schema)
+            res = validate_project_payload(raw)
+            assert res.valid, res.errors
+            assert Project.from_dict(raw).isa_data.connections[0].weight is None
 
 
 def test_missing_schema_stamp_ignores_weight():
@@ -105,7 +107,7 @@ def test_huge_int_weight_is_a_validation_error_not_a_crash():
 def test_loader_treats_overflowing_int_weight_as_none():
     for bad in (10**400, -(10**400)):
         raw = _payload_with_connection_weight(bad)["isa_data"]
-        assert _isa_from_dict(raw, schema=10).connections[0].weight is None
+        assert _isa_from_dict(raw, schema=11).connections[0].weight is None
 
 
 def _sample_json(tmp_path, weight, schema=None):
@@ -124,7 +126,53 @@ def _sample_json(tmp_path, weight, schema=None):
 def test_load_sample_ignores_weight_in_unstamped_file(tmp_path):
     assert load_sample(_sample_json(tmp_path, 0.5)).connections[0].weight is None
     assert load_sample(_sample_json(tmp_path, 0.5, 9)).connections[0].weight is None
+    assert load_sample(_sample_json(tmp_path, 0.5, 10)).connections[0].weight is None
 
 
-def test_load_sample_keeps_weight_in_schema_10_file(tmp_path):
-    assert load_sample(_sample_json(tmp_path, 0.5, 10)).connections[0].weight == 0.5
+def test_load_sample_keeps_weight_in_schema_11_file(tmp_path):
+    assert load_sample(_sample_json(tmp_path, 0.5, 11)).connections[0].weight == 0.5
+
+
+def _stamp(isa):
+    meta = Project.from_isa(isa).to_dict()["metadata"]
+    return meta["schema_version"], meta["min_sespy_version"]
+
+
+def _food_web_isa(**conn_kw):
+    return IsaData(
+        elements=[Element("a", "A", "Marine Processes & Functioning", food_web=True),
+                  Element("b", "B", "Marine Processes & Functioning", food_web=True)],
+        connections=[Connection("a", "b", feeding="target_eats_source", **conn_kw)],
+    )
+
+
+def test_weighted_model_writes_schema_11():
+    assert _stamp(_isa(weight=0.5)) == (11, "1.23.0")
+    assert _stamp(_food_web_isa(weight=0.5)) == (11, "1.23.0")
+
+
+def test_food_web_marks_only_write_schema_10():
+    assert _stamp(_food_web_isa()) == (10, "1.22.0")
+
+
+def test_neither_writes_schema_9():
+    assert _stamp(_isa()) == (9, "1.16.0")
+
+
+def test_clearing_weights_drops_the_stamp():
+    p = Project.from_dict(Project.from_isa(_isa(weight=0.5)).to_dict())
+    assert p.to_dict()["metadata"]["schema_version"] == 11
+    p.isa_data.connections[0].weight = None
+    meta = p.to_dict()["metadata"]
+    assert (meta["schema_version"], meta["min_sespy_version"]) == (9, "1.16.0")
+    fw = Project.from_dict(Project.from_isa(_food_web_isa(weight=0.5)).to_dict())
+    fw.isa_data.connections[0].weight = None
+    meta = fw.to_dict()["metadata"]
+    assert (meta["schema_version"], meta["min_sespy_version"]) == (10, "1.22.0")
+
+
+def test_v10_file_with_weight_key_ignores_it():
+    raw = _payload_with_connection_weight(0.5, schema=10)
+    p = Project.from_dict(raw)
+    assert p.isa_data.connections[0].weight is None
+    assert "weight" not in p.to_dict()["isa_data"]["connections"][0]

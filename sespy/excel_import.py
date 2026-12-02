@@ -276,7 +276,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
         "metadata": {
             "name": path.stem,
             "description": f"Imported from {path.name}",
-            # Stamped current: from schema 10 a connection's weight is honoured.
+            # Stamped current: from schema 11 a connection's weight is honoured.
             "schema_version": PROJECT_SCHEMA_VERSION,
         },
         "isa_data": {
