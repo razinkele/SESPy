@@ -162,8 +162,11 @@ def press_intervention(
     -------
     PressResult
         ``rows`` for every element in element order (sources included) with
-        ``sign`` ``"+"``, ``"-"`` or ``"0"`` (``"0"`` when
-        ``abs(total) <= 1e-12 * max(abs(total))``, i.e. round-off), and
+        ``sign`` ``"+"``, ``"-"`` or ``"0"``. ``direct``, ``total`` and
+        ``indirect`` are unit-press values summed over the sources;
+        ``scaled_effect`` is for the requested changes, and ``sign`` is its
+        direction (``"0"`` when ``abs(scaled_effect) <= 1e-12 *
+        max(abs(scaled_effect))`` over the rows, i.e. round-off), and
         ``diagnostics`` with ``spectral_radius``, ``condition_number``,
         ``rank_deficient`` (``I - W`` is singular, so the pseudo-inverse is
         used and the effects are only the minimum-norm solution) and ``rcond``.
@@ -195,10 +198,11 @@ def press_intervention(
     direct = unit @ W
     total = unit @ T
     scaled = amount @ T
-    cut = 1e-12 * float(np.max(np.abs(total))) if n else 0.0
+    cut = 1e-12 * float(np.max(np.abs(scaled))) if n else 0.0
     rows: list[PressRow] = []
     for i, nid in enumerate(ids):
         t = float(total[i])
+        sc = float(scaled[i])
         rows.append(
             {
                 "id": nid,
@@ -206,8 +210,8 @@ def press_intervention(
                 "direct": float(direct[i]),
                 "total": t,
                 "indirect": t - float(direct[i]),
-                "scaled_effect": float(scaled[i]),
-                "sign": "0" if abs(t) <= cut else ("+" if t > 0 else "-"),
+                "scaled_effect": sc,
+                "sign": "0" if abs(sc) <= cut else ("+" if sc > 0 else "-"),
             }
         )
     return {

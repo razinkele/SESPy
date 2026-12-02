@@ -81,3 +81,13 @@ def test_singular_system_flagged():
 @pytest.mark.skip(reason="fixture added in Task 5")
 def test_matches_reference_impacts():
     raise NotImplementedError
+
+
+def test_sign_follows_scaled_effect():
+    isa = _isa([("a", "b", "+", 0.5), ("b", "a", "-", 0.4)])
+    pos = press_intervention(isa, "a", change=0.1)
+    neg = press_intervention(isa, "a", change=-0.1)
+    flip = {"+": "-", "-": "+", "0": "0"}
+    for rp, rn in zip(pos["rows"], neg["rows"]):
+        assert rn["sign"] == flip[rp["sign"]]
+    assert any(r["sign"] != "0" for r in pos["rows"])
