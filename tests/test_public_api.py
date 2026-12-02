@@ -35,6 +35,7 @@ CONSUMER_API = {
         "boolean_attractors_core", "boolean_attractors_sampled", "BOOLEAN_MAX_CORE",
         "BOOLEAN_BASIN_BUDGET", "BOOLEAN_MAX_NODES_TOTAL", "BOOLEAN_MAX_ATTRACTORS",
         "signed_propagation", "propagation_sensitivity", "isa_to_weighted_matrix",
+        "press_intervention", "PressRow", "PressResult",
     ],
     "regional_seas": ["get_regional_seas"],
     "autosave": ["token_key", "valid_token"],

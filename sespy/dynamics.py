@@ -116,6 +116,111 @@ def isa_to_weighted_matrix(isa: IsaData) -> tuple[np.ndarray, list[str]]:
     return W, node_ids
 
 
+class PressRow(TypedDict):
+    id: str
+    is_source: bool
+    direct: float
+    total: float
+    indirect: float
+    scaled_effect: float
+    sign: str
+
+
+class PressResult(TypedDict):
+    rows: list[PressRow]
+    diagnostics: dict[str, Any]
+
+
+def press_intervention(
+    isa: IsaData,
+    source: str | dict[str, float],
+    *,
+    change: float = 0.1,
+) -> PressResult:
+    """Linear, long-run screening of direct and indirect effects of a press.
+
+    With ``W`` the signed weight matrix (``isa_to_weighted_matrix``), the total
+    effect of a unit press on element ``s`` on every element is row ``s`` of
+    ``T = pinv(I - W) - I``; the direct effect is row ``s`` of ``W`` and the
+    indirect effect is ``total - direct``. This is a linear screening of the
+    system's long-run response, not a forecast. Its numbers read as relative
+    changes only when the weights are relative effects. Paths are not listed:
+    the series ``W + W^2 + ...`` diverges when the spectral radius is >= 1,
+    which is common.
+
+    Parameters
+    ----------
+    source : str or dict
+        An element id (pressed by ``change``) or ``{id: change}`` for several
+        simultaneous presses. ``direct``, ``total`` and ``indirect`` are
+        summed over the sources for a unit press on each; ``scaled_effect`` is
+        the effect of the actual changes (``sum(change_s * total_s)``).
+    change : float
+        Size of the press when ``source`` is a single id.
+
+    Returns
+    -------
+    PressResult
+        ``rows`` for every element in element order (sources included) with
+        ``sign`` ``"+"``, ``"-"`` or ``"0"`` (``"0"`` when
+        ``abs(total) <= 1e-12 * max(abs(total))``, i.e. round-off), and
+        ``diagnostics`` with ``spectral_radius``, ``condition_number``,
+        ``rank_deficient`` (``I - W`` is singular, so the pseudo-inverse is
+        used and the effects are only the minimum-norm solution) and ``rcond``.
+
+    Raises
+    ------
+    ValueError
+        On an unknown source, or what ``isa_to_weighted_matrix`` raises
+        (unweighted connections, invalid weights).
+    """
+    W, ids = isa_to_weighted_matrix(isa)
+    presses = {source: change} if isinstance(source, str) else dict(source)
+    unknown = [s for s in presses if s not in ids]
+    if unknown:
+        raise ValueError(f"unknown source element: {', '.join(map(repr, unknown))}")
+    n = len(ids)
+    eye = np.eye(n)
+    rcond = math.sqrt(np.finfo(float).eps)
+    A = eye - W
+    T = np.linalg.pinv(A, rcond=rcond) - eye
+    sv_max = float(np.linalg.svd(A, compute_uv=False)[0])
+    rank = int(np.linalg.matrix_rank(A, tol=rcond * sv_max))
+    idx = {nid: i for i, nid in enumerate(ids)}
+    unit = np.zeros(n)
+    amount = np.zeros(n)
+    for s, v in presses.items():
+        unit[idx[s]] = 1.0
+        amount[idx[s]] = float(v)
+    direct = unit @ W
+    total = unit @ T
+    scaled = amount @ T
+    cut = 1e-12 * float(np.max(np.abs(total))) if n else 0.0
+    rows: list[PressRow] = []
+    for i, nid in enumerate(ids):
+        t = float(total[i])
+        rows.append(
+            {
+                "id": nid,
+                "is_source": nid in presses,
+                "direct": float(direct[i]),
+                "total": t,
+                "indirect": t - float(direct[i]),
+                "scaled_effect": float(scaled[i]),
+                "sign": "0" if abs(t) <= cut else ("+" if t > 0 else "-"),
+            }
+        )
+    return {
+        "rows": rows,
+        "diagnostics": {
+            "spectral_radius": float(np.max(np.abs(np.linalg.eigvals(W)))),
+            "condition_number": float(np.linalg.cond(A)),
+            "rank_deficient": rank < n,
+            "rcond": rcond,
+        },
+    }
+
+
 def isa_to_dynamics_matrix(isa: IsaData) -> tuple[np.ndarray, list[str]]:
     """Build the matrix used for state iteration (``x_{t+1} = A @ x_t``).
 
