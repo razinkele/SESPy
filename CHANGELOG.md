@@ -4,6 +4,16 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+## [1.21.1] — 2026-12-02
+
+### Fixed
+- **The connection scorer's per-name caches no longer grow without limit**
+  (#40). `r_connection_kb` memoised lookups for every distinct element name
+  for the life of the process; each cache is now cleared once it reaches
+  50,000 entries. Scores are unchanged (a cache only saves work). The
+  scoring functions now document that the knowledge-base dict must not be
+  changed after its first use.
+
 ## [1.21.0] — 2026-11-24
 
 Weighted signed propagation (development note "Causal Pathways and Dynamic
