@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -11,10 +14,7 @@ from sespy.dynamics import press_intervention
 
 def _isa(edges, ids="ab", weighted=True) -> IsaData:
     els = [Element(id=i, label=i, type="Drivers") for i in ids]
-    conns = [
-        Connection(source=s, target=t, polarity=p, weight=w if weighted else None)
-        for s, t, p, w in edges
-    ]
+    conns = [Connection(source=s, target=t, polarity=p, weight=w if weighted else None) for s, t, p, w in edges]
     return IsaData(elements=els, connections=conns)
 
 
@@ -52,9 +52,7 @@ def test_combined_source_is_linear_sum():
     for rid in "ab":
         assert _row(both, rid)["is_source"] is True
         for key in ("direct", "total", "indirect", "scaled_effect"):
-            assert _row(both, rid)[key] == pytest.approx(
-                _row(pa, rid)[key] + _row(pb, rid)[key], abs=1e-12
-            )
+            assert _row(both, rid)[key] == pytest.approx(_row(pa, rid)[key] + _row(pb, rid)[key], abs=1e-12)
 
 
 def test_unknown_source_raises():
@@ -78,9 +76,33 @@ def test_singular_system_flagged():
     assert all(np.isfinite(r["total"]) for r in res["rows"])
 
 
-@pytest.mark.skip(reason="fixture added in Task 5")
 def test_matches_reference_impacts():
-    raise NotImplementedError
+    """A sustained unit press equals PyPath's mixed trophic impacts.
+
+    The fixture holds the direct matrix of Rpath's REco model, with one
+    connection per non-zero entry, and the matrix PyPath computes from it
+    (``reference[i][j]``: impact of i on j). PyPath sets each detritus
+    group's own entry to 0; ``press_intervention`` does not, so those
+    entries are skipped.
+    """
+    path = Path(__file__).parent / "fixtures" / "press_reference_reco.json"
+    fx = json.loads(path.read_text())
+    ids = [e["id"] for e in fx["elements"]]
+    isa = IsaData(
+        elements=[Element(id=i, label=i, type=e["type"]) for i, e in zip(ids, fx["elements"])],
+        connections=[Connection(**c) for c in fx["connections"]],
+    )
+    ref = np.asarray(fx["reference"])
+    atol = 1e-13 * fx["condition_number"] * np.abs(ref).max()
+    detritus = set(fx["detritus_ids"])
+    for si, s in enumerate(ids):
+        res = press_intervention(isa, s, change=1.0)
+        got = np.array([r["total"] for r in res["rows"]])
+        assert [r["id"] for r in res["rows"]] == ids
+        for ti, t in enumerate(ids):
+            if s == t and s in detritus:
+                continue
+            assert abs(got[ti] - ref[si, ti]) <= atol, (s, t)
 
 
 def test_sign_follows_scaled_effect():
