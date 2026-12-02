@@ -3,7 +3,9 @@ name fallback constants from constants.R (FROM_COL_NAMES / TO_COL_NAMES).
 
 Accepts an .xlsx with two sheets:
   * `Elements` (or `elements`) — columns: id, label, type, [description, confidence]
-  * `Connections` (or `connections`) — columns: source/from, target/to, [polarity, strength, confidence]
+  * `Connections` (or `connections`) — columns: source/from, target/to, [polarity, strength, confidence, magnitude]
+    (`magnitude`, also `numeric_weight`: optional non-negative number stored as
+    Connection.weight; the legacy `weight` column stays a signed FCM weight)
 
 Returns a `Project` ready to feed `project_data.set(...)`. Validation reuses
 the same `validate_project_payload` the load_project handler uses, so
@@ -19,7 +21,12 @@ from typing import Any, Sequence
 import pandas as pd
 
 from .constants import DAPSIWRM_ELEMENTS, normalize_delay
-from .data_structure import Connection, Element, indicator_text
+from .data_structure import (
+    PROJECT_SCHEMA_VERSION,
+    Connection,
+    Element,
+    indicator_text,
+)
 from .persistent_storage import ValidationResult, validate_project_payload
 
 # Column-name fallbacks (case-insensitive, port of constants.R)
@@ -45,6 +52,9 @@ CONN_TARGET_COLS   = ("target", "to", "to_node", "node2", "end",
 CONN_POLARITY_COLS = ("polarity", "Polarity", "sign", "Sign")
 CONN_STRENGTH_COLS = ("strength", "Strength", "weight", "Weight")
 CONN_CONF_COLS     = ("confidence", "Confidence")
+# Optional non-negative magnitude -> Connection.weight. A distinct header:
+# `weight`/`Weight` already means a signed FCM weight here (polarity+strength).
+CONN_MAGNITUDE_COLS = ("magnitude", "Magnitude", "numeric_weight", "Numeric weight")
 CONN_DELAY_COLS    = ("delay", "Delay", "lag", "Lag")
 CONN_DESC_COLS     = ("description", "Description", "rationale", "Rationale")
 # Kumu's edge Label: decides polarity only when the row has neither a numeric
@@ -225,6 +235,17 @@ def parse_excel(path: Path | str) -> ValidationResult:
         else:                                     # polarity column, else Kumu Label
             polarity = _row_polarity(row)
             strength = str(raw_strength) or "medium"
+        raw_mag = _pick(row, CONN_MAGNITUDE_COLS, default="")
+        weight: float | None = None
+        if str(raw_mag).strip() != "":
+            mag = _try_float(raw_mag)
+            if mag is not None and mag >= 0:
+                weight = mag
+            else:
+                errors.append(
+                    f"Connections row {i + 2}: invalid magnitude {raw_mag!r} "
+                    "(expected a finite number >= 0)"
+                )
         conn_conf = _pick(row, CONN_CONF_COLS, default=3)
         connections.append(Connection(
             source=str(src),
@@ -236,6 +257,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
             # An empty/NaN cell is "" (as for element descriptions), so one
             # numeric cell never fails a whole workbook.
             description=str(_pick(row, CONN_DESC_COLS, default="")),
+            weight=weight,
         ))
 
     if errors:
@@ -248,6 +270,8 @@ def parse_excel(path: Path | str) -> ValidationResult:
         "metadata": {
             "name": path.stem,
             "description": f"Imported from {path.name}",
+            # Stamped current: from schema 10 a connection's weight is honoured.
+            "schema_version": PROJECT_SCHEMA_VERSION,
         },
         "isa_data": {
             "elements":    [e.__dict__ for e in elements],
