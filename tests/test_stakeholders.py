@@ -317,7 +317,7 @@ def test_migrated_v3_saves_as_current_schema_on_disk(tmp_path):
     p = tmp_path / "old.json"
     save_project_atomic(old, p)
     raw = json.loads(p.read_text(encoding="utf-8"))
-    assert raw["metadata"]["schema_version"] == PROJECT_SCHEMA_VERSION
+    assert raw["metadata"]["schema_version"] == 9   # unmarked project
     assert raw["engagements"][0]["id"] == "ENG001"
 
 
@@ -435,7 +435,7 @@ def test_migrated_v4_saves_as_current_schema_on_disk(tmp_path):
     p = tmp_path / "old.json"
     save_project_atomic(old, p)
     raw = json.loads(p.read_text(encoding="utf-8"))
-    assert raw["metadata"]["schema_version"] == PROJECT_SCHEMA_VERSION
+    assert raw["metadata"]["schema_version"] == 9   # unmarked project
     assert raw["communications"][0]["id"] == "COMM001"
 
 

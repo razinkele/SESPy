@@ -20,7 +20,9 @@ from sespy.data_structure import (
 )
 from sespy.persistent_storage import project_to_bytes, validate_project_payload
 
-FLOOR = SCHEMA_MIN_READER[PROJECT_SCHEMA_VERSION]
+# Floor of an unmarked project, which is still written as schema 9 (food-web
+# marks, schema 10, are covered by test_schema_v10.py).
+FLOOR = SCHEMA_MIN_READER[9]
 
 
 def _isa() -> IsaData:
@@ -117,7 +119,7 @@ def test_empty_description_and_r_extra_are_omitted():
 def test_new_metadata_fields_always_serialised():
     meta = Project(ProjectMetadata(), IsaData()).to_dict()["metadata"]
     assert meta["origin"] == "" and meta["r_template_version"] == ""
-    assert meta["schema_version"] == PROJECT_SCHEMA_VERSION
+    assert meta["schema_version"] == 9   # unmarked: no food-web fields
 
 
 def test_v6_file_loads():

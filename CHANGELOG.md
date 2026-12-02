@@ -4,6 +4,46 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+## [1.22.0] — 2026-12-02
+
+Food web: trophic levels and keystone species. Nothing changes for a model
+without food-web marks.
+
+### Added
+- **Marking a food web.** Users mark which "Marine Processes & Functioning"
+  elements form the food web (`Element.food_web`) and which links are feeding
+  links, "A eats B" (`Connection.feeding`: `target_eats_source` or
+  `source_eats_target`). A feeding mark counts only when both ends are food-web
+  members; marks on other links are ignored and kept in the file.
+- **Suggested feeding links.** `food_web.suggest_feeding_links` proposes likely
+  feeding links from opposite two-way links between members. Suggestions are
+  never applied silently.
+- **Trophic level** (`food_web.trophic_levels`): prey-averaged and weighted by
+  link strength (weak 1, medium 2, strong 3, normalised per predator;
+  a pair marked twice uses the stronger). Cannibalism counts in the diet and
+  feeding loops are handled. A species with no feeding path to a basal species
+  gets no level, and a predator with no prey marked is flagged "Basal (no prey
+  marked)" instead of passing as a producer.
+- **Keystone index K** (Jordan), bottom-up plus top-down
+  (`food_web.keystone_index`); feeding loops are broken deterministically and
+  the result carries a note saying how many links were removed.
+- **Topological importance** over 3 steps (`food_web.topological_importance`).
+- **Impact score** (`food_web.impact`): signed propagation on the trophic
+  interaction graph (prey to predator "+", predator to prey "-"); mutual
+  predation combines into a net effect.
+- `food_web.members`, `feeding_pairs`, `roles`, `food_web_summary`, and
+  `data_structure.has_food_web_marks`.
+- The report gets a "Food web" section when the model has feeding links.
+- Translation keys for the food web in all nine languages (English text in
+  every language until translated).
+
+### Changed
+- **Saved files use schema 10 only when they carry food-web marks.** A marked
+  file is written as schema 10 with `min_sespy_version` 1.22.0, so an older
+  version warns before a re-save could lose the marks. An unmarked model is
+  saved exactly as before (schema 9, stamp 1.16.0) and stays readable by older
+  versions; a model whose marks were cleared goes back to that form.
+
 ## [1.21.1] — 2026-12-02
 
 ### Fixed
