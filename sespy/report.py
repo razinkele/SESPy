@@ -14,12 +14,16 @@ Jinja2 + WeasyPrint runs synchronously in the worker thread.
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from jinja2 import BaseLoader, Environment, select_autoescape
 
+from . import food_web as food_web_mod
 from . import network as net_analysis
 from .data_structure import Project
 from .kb_report import CATEGORY_LABELS, HEADINGS, RegionalContext, build_regional_context
@@ -223,6 +227,25 @@ _TEMPLATE = """\
   {% endfor %}
   </tbody>
 </table>
+{%- if food_web %}
+
+<h2>Food web</h2>
+<p class="meta">{{ food_web.definition }}</p>
+<table>
+  <thead><tr>
+  {% for h in food_web.headers %}
+    <th{% if not loop.first and loop.index != 3 %} style="text-align:right"{% endif %}>{{ h }}</th>
+  {% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for r in food_web.rows %}
+    <tr><td>{{ r[0] }}</td><td style="text-align:right">{{ r[1] }}</td><td>{{ r[2] }}</td>
+    {% for c in r[3:] %}<td style="text-align:right">{{ c }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% for n in food_web.notes %}<p class="meta">{{ n }}</p>{% endfor %}
+{%- endif %}
 
 <footer>
   MarineSABRES SES Toolbox &nbsp;·&nbsp; Horizon Europe Project
@@ -231,6 +254,53 @@ _TEMPLATE = """\
 </body>
 </html>
 """
+
+
+FOOD_WEB_DEFINITION = (
+    "Trophic level: 1 for basal species, otherwise 1 + the strength-weighted mean "
+    "level of their prey. K: Jordán's keystone index (bottom-up + top-down). "
+    "Impact: expected number of other members reached by signed propagation."
+)
+_FW_COLS = ("food_web.col_element", "food_web.col_level", "food_web.col_role",
+            "food_web.col_k", "food_web.col_k_bu", "food_web.col_k_td", "food_web.col_ti",
+            "food_web.col_impact", "food_web.col_negative")
+
+
+@lru_cache(maxsize=1)
+def _core_translations() -> dict[str, Any]:
+    path = Path(__file__).parent / "translations" / "core.json"
+    return json.loads(path.read_text(encoding="utf-8"))["translation"]
+
+
+def _en(key: str) -> str:
+    """English text of a translation key (the report has no translator)."""
+    return _core_translations()[key]["en"]
+
+
+def _food_web_context(isa) -> dict[str, Any] | None:
+    summary = food_web_mod.food_web_summary(isa)
+    if not summary["has_web"]:
+        return None
+
+    def num(v):
+        return f"{v:.2f}"
+
+    rows = [
+        (
+            r["label"],
+            "—" if r["trophic_level"] is None else num(r["trophic_level"]),
+            _en(f"food_web.role_{r['role']}"),
+            num(r["K"]), num(r["K_bu"]), num(r["K_td"]), num(r["TI3"]),
+            num(r["impact"]), f"{r['negative_share'] * 100:.0f}%",
+        )
+        for r in summary["rows"]
+    ]
+    return {
+        "definition": FOOD_WEB_DEFINITION,
+        "headers": [_en(k) for k in _FW_COLS],
+        "rows": rows,
+        "notes": [_en(key).format(**params) for key, params in summary["notes"]],
+    }
 
 
 def _build_context(project: Project) -> dict[str, Any]:
@@ -284,6 +354,7 @@ def _build_context(project: Project) -> dict[str, Any]:
         "loops": loops,
         "top_centrality": top_centrality,
         "leverage": leverage,
+        "food_web": _food_web_context(isa),
     }
 
 
@@ -493,6 +564,21 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
         row[1].text = r["label"]
         row[2].text = r["type"]
         row[3].text = f"{r['score']:.3f}"
+
+    # ---- Food web ---------------------------------------------------------
+    fw = ctx["food_web"]
+    if fw is not None:
+        doc.add_heading("Food web", level=1)
+        doc.add_paragraph(fw["definition"]).italic = True
+        fw_table = doc.add_table(rows=1, cols=len(fw["headers"]))
+        fw_table.style = "Light Grid Accent 1"
+        for cell, text in zip(fw_table.rows[0].cells, fw["headers"]):
+            cell.text = text
+        for r in fw["rows"]:
+            for cell, text in zip(fw_table.add_row().cells, r):
+                cell.text = text
+        for note in fw["notes"]:
+            doc.add_paragraph(note)
 
     # ---- Footer-ish line --------------------------------------------------
     doc.add_paragraph()
