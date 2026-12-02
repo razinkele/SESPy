@@ -168,5 +168,9 @@ def test_no_section_without_marks(project, monkeypatch):
     pr = ds.Project.from_isa(ds.load_sample(SAMPLE), name="Sample SES")
     pr.metadata.modified_at = "2026-11-13T21:25:45+00:00"
     html = render_html(pr)
-    assert html.encode("utf-8") == (FIXTURES / "report_unmarked_1_21_1.html").read_bytes()
+    golden = (FIXTURES / "report_unmarked_1_21_1.html").read_bytes()
+    # autocrlf checkouts rewrite the fixture's line endings; the content is what is pinned
+    assert html.encode("utf-8") == golden.replace(b"
+", b"
+")
     assert "Food web" not in html
