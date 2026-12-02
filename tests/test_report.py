@@ -170,7 +170,5 @@ def test_no_section_without_marks(project, monkeypatch):
     html = render_html(pr)
     golden = (FIXTURES / "report_unmarked_1_21_1.html").read_bytes()
     # autocrlf checkouts rewrite the fixture's line endings; the content is what is pinned
-    assert html.encode("utf-8") == golden.replace(b"
-", b"
-")
+    assert html.encode("utf-8") == golden.replace(b"\r\n", b"\n")
     assert "Food web" not in html
