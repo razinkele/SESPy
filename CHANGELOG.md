@@ -4,6 +4,12 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+### Added
+- Conda packaging: `conda.recipe/` (noarch, core dependencies, tests on the
+  installed package and its data files), `scripts/conda_publish.sh` (build a
+  tag, verify, optionally upload to anaconda.org/razinka) and the
+  `conda-publish` workflow, which publishes every pushed `vX.Y.Z` tag.
+
 ## [1.23.0] — 2026-12-02
 
 Optional numeric connection weights, and the analyses that use them.

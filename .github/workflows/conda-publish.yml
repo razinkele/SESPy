@@ -1,0 +1,65 @@
+name: conda-publish
+
+# Builds the sespy conda package for a release tag and uploads it to
+# anaconda.org/razinka. Runs when a vX.Y.Z tag is pushed, or by hand for an
+# existing tag (Actions > conda-publish > Run workflow).
+#
+# Needs the repository secret ANACONDA_TOKEN (an anaconda.org API token for
+# the razinka account with upload scope):
+#   gh secret set ANACONDA_TOKEN --repo razinkele/SESPy
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, e.g. v1.23.0"
+        required: true
+
+concurrency:
+  group: conda-publish-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the script exports the tag with git archive
+
+      - name: Check the token is configured
+        env:
+          ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
+        run: |
+          if [ -z "$ANACONDA_API_TOKEN" ]; then
+            echo "::error::Repository secret ANACONDA_TOKEN is not set; see the header of this workflow."
+            exit 1
+          fi
+
+      - name: Install conda-build and anaconda-client
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          auto-update-conda: true
+          python-version: "3.12"
+          activate-environment: base
+          channels: conda-forge
+          conda-remove-defaults: "true"
+          miniforge-version: latest
+
+      # Same solver workaround as the shiny-deckgl publish workflow: Miniforge
+      # "latest" + auto-update can leave a libmamba plugin conda refuses to load.
+      - name: Tooling
+        shell: bash -l {0}
+        run: |
+          conda install -n base -y --solver classic -c conda-forge conda conda-libmamba-solver conda-build anaconda-client
+          conda config --remove-key auto_activate_base || true
+
+      - name: Build, verify and upload
+        shell: bash -l {0}
+        env:
+          ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
+          SESPY_CONDA_WORK: ${{ runner.temp }}/sespy-conda
+        run: bash scripts/conda_publish.sh "$TAG" --upload
