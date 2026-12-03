@@ -6,6 +6,7 @@ Accepts an .xlsx with two sheets:
   * `Connections` (or `connections`) — columns: source/from, target/to, [polarity, strength, confidence, magnitude]
     (`magnitude`, also `numeric_weight`: optional non-negative number stored as
     Connection.weight; the legacy `weight` column stays a signed FCM weight)
+Sheet names and column headers match in any case.
 
 Returns a `Project` ready to feed `project_data.set(...)`. Validation reuses
 the same `validate_project_payload` the load_project handler uses, so
@@ -94,16 +95,63 @@ CONNECTIONS_SHEET_NAMES = ("Connections", "connections", "Edges", "edges", "Link
 def _pick(row: pd.Series, candidates: Sequence[str], default: Any = "",
           *, skip_blank: bool = False) -> Any:
     """Return the first candidate column value found in `row`, or `default`.
+    Exact header spellings are tried first, over all candidates in order (so
+    `from` still beats a `Source` citation column); only when none gives a
+    value are headers matched in any case.
     With skip_blank, a whitespace-only string cell counts as empty, so the
-    next candidate column is tried (used for the polarity columns only)."""
-    for name in candidates:
-        if name in row.index:
-            v = row[name]
-            if pd.notna(v):
-                if skip_blank and isinstance(v, str) and not v.strip():
+    next column is tried (used for the polarity columns only)."""
+    for exact in (True, False):
+        for name in candidates:
+            wanted = name.casefold()
+            for col in row.index:
+                if (col != name) if exact else (str(col).casefold() != wanted):
                     continue
-                return v
+                v = row[col]
+                if pd.notna(v):
+                    if skip_blank and isinstance(v, str) and not v.strip():
+                        continue
+                    return v
     return default
+
+
+def _raw_magnitude_cells(workbook: pd.ExcelFile, sheet: str,
+                         df: pd.DataFrame) -> None:
+    """Replace each magnitude column of `df` with the cells exactly as stored.
+    pandas 3 hands back a TRUE cell as 1 (or a 1 as True) in a column that
+    holds both, even with dtype=object, so a boolean would pass as a number.
+    Row n of `df` is sheet row n + 2 (pandas keeps blank rows in the middle).
+    A column whose header does not line up is left as pandas read it."""
+    wanted = {m.casefold() for m in CONN_MAGNITUDE_COLS}
+    positions = [i for i, c in enumerate(df.columns) if str(c).casefold() in wanted]
+    if not positions or len(df) == 0:
+        return
+    ws = workbook.book[sheet]
+    rows = [tuple(_cell_value(c) for c in r)
+            for r in ws.iter_rows(min_row=1, max_row=len(df) + 1)]
+    header = rows[0] if rows else ()
+    body = rows[1:] + [()] * (len(df) - len(rows[1:]))
+    for i in positions:
+        if i >= len(header) or str(header[i]) != str(df.columns[i]):
+            continue
+        df[df.columns[i]] = pd.Series(
+            [r[i] if i < len(r) else None for r in body], index=df.index, dtype=object)
+
+
+# pandas' default NA strings (read_excel na_values): such a cell means "no
+# value", as it did before magnitude cells were read raw.
+_NA_STRINGS = frozenset({
+    "", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan",
+    "1.#IND", "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a",
+    "nan", "null"})
+
+
+def _cell_value(cell: Any) -> Any:
+    """A cell's stored value, with an Excel error cell (#DIV/0!) or a pandas
+    NA string read as None, as pandas reads them."""
+    if getattr(cell, "data_type", None) == "e":
+        return None
+    v = getattr(cell, "value", None)
+    return None if isinstance(v, str) and v in _NA_STRINGS else v
 
 
 def _pick_casefold(row: pd.Series, name: str, default: Any = "") -> Any:
@@ -201,10 +249,9 @@ def parse_excel(path: Path | str) -> ValidationResult:
     elements_df = pd.read_excel(workbook, sheet_name=elements_sheet)
     # Magnitude columns keep their cell types: pandas would turn a column
     # mixing TRUE and 0.5 into 1.0/0.5 and so accept TRUE as 1.0.
-    connections_df = pd.read_excel(
-        workbook, sheet_name=connections_sheet,
-        dtype={c: object for c in CONN_MAGNITUDE_COLS},
-    )
+    assert connections_sheet is not None          # an error above returned otherwise
+    connections_df = pd.read_excel(workbook, sheet_name=connections_sheet)
+    _raw_magnitude_cells(workbook, connections_sheet, connections_df)
 
     elements: list[Element] = []
     for i, row in elements_df.iterrows():

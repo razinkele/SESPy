@@ -442,3 +442,120 @@ def test_replace_keeps_weight():
                    confidence=3, delay="immediate", weight=0.3)
     assert network.recompute_consensus(c).weight == 0.3
     assert replace(c, polarity="-").weight == 0.3
+
+
+# ---------------------------------------------------------------------------
+# Column headers match in any case (the fallback lists name the spellings;
+# "SOURCE" or "MAGNITUDE" must not be dropped silently)
+# ---------------------------------------------------------------------------
+
+def test_connection_headers_any_case(tmp_path):
+    c = _one_conn(tmp_path, {
+        "SOURCE": "D001", "TARGET": "A001", "POLARITY": "-", "STRENGTH": "strong",
+        "CONFIDENCE": 5, "DELAY": "delayed", "DESCRIPTION": "why", "MAGNITUDE": 0.7})
+    assert (c.source, c.target, c.polarity, c.strength) == ("D001", "A001", "-", "strong")
+    assert (c.confidence, c.delay, c.description, c.weight) == (5, "short", "why", 0.7)  # "delayed" normalises to "short"
+
+
+@pytest.mark.parametrize("header", ["NUMERIC WEIGHT", "Numeric_Weight", "mAgNiTuDe"])
+def test_magnitude_header_any_case(tmp_path, header):
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", header: 0.3})
+    assert c.weight == 0.3
+
+
+def test_kumu_label_header_any_case(tmp_path):
+    assert _one_conn(tmp_path, {**BASE, "LABEL": "-"}).polarity == "-"
+
+
+def test_element_headers_any_case(tmp_path):
+    res = parse_excel(_write_workbook(tmp_path, elements=[
+        {"ID": "D1", "LABEL": "Demand", "TYPE": "Drivers", "DESCRIPTION": "d", "CONFIDENCE": 4},
+        {"ID": "A1", "LABEL": "Boating", "TYPE": "Activities"},
+    ], connections=[{"source": "D1", "target": "A1"}]))
+    assert res.valid, res.errors
+    d1 = res.project.isa_data.elements[0]
+    assert (d1.id, d1.label, d1.type, d1.description, d1.confidence) == \
+        ("D1", "Demand", "Drivers", "d", 4)
+
+
+def test_uppercase_magnitude_column_keeps_cell_types(tmp_path):
+    # As test_mixed_bool_and_number_magnitude_column: TRUE must not become 1.0.
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", "MAGNITUDE": True},
+        {"source": "A001", "target": "P001", "MAGNITUDE": 1.0},
+        {"source": "D001", "target": "P001", "MAGNITUDE": 0.5},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert len(res.errors) == 1 and res.errors[0].startswith(
+        "Connections row 2: invalid magnitude"), res.errors
+
+
+def test_exact_spelling_beats_other_case(tmp_path):
+    c = _one_conn(tmp_path, {"source": "D001", "SOURCE": "A001", "target": "A001",
+                             "TARGET": "D001"})
+    assert (c.source, c.target) == ("D001", "A001")
+
+
+@pytest.mark.parametrize("header", ["magnitude", "MAGNITUDE"])
+def test_true_after_one_in_magnitude_column_reported(tmp_path, header):
+    # pandas 3 reads TRUE as 1 when a 1 comes first in the column.
+    f = _write_workbook(tmp_path, elements=VALID_ELEMENTS, connections=[
+        {"source": "D001", "target": "A001", header: 1.0},
+        {"source": "A001", "target": "P001", header: True},
+    ])
+    res = parse_excel(f)
+    assert not res.valid
+    assert len(res.errors) == 1 and res.errors[0].startswith(
+        "Connections row 3: invalid magnitude"), res.errors
+
+
+def test_magnitude_cells_line_up_past_a_blank_row(tmp_path):
+    import openpyxl
+    out = tmp_path / "blank.xlsx"
+    wb = openpyxl.Workbook()
+    el = wb.active
+    el.title = "Elements"
+    for r in [["id", "label", "type"], ["D001", "d", "Drivers"],
+              ["A001", "a", "Activities"], ["P001", "p", "Pressures"]]:
+        el.append(r)
+    cn = wb.create_sheet("Connections")
+    for r in [["source", "target", "Magnitude"], ["D001", "A001", 1.0],
+              ["A001", "P001", 0.25], [None, None, None], ["D001", "P001", True]]:
+        cn.append(r)
+    wb.save(out)
+    res = parse_excel(out)
+    assert any(e.startswith("Connections row 5: invalid magnitude True") for e in res.errors), \
+        res.errors
+    assert not any("row 2: invalid" in e or "row 3: invalid" in e for e in res.errors), res.errors
+
+
+@pytest.mark.parametrize("cell", ["N/A", "NA", "null", "#N/A", "nan", "None"])
+def test_na_text_in_magnitude_means_no_weight(tmp_path, cell):
+    # As pandas' default NA strings did in 1.23.0, before cells were read raw.
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "magnitude": cell})
+    assert c.weight is None
+
+
+def test_error_cell_in_magnitude_means_no_weight(tmp_path):
+    import openpyxl
+    out = tmp_path / "err.xlsx"
+    wb = openpyxl.Workbook()
+    el = wb.active
+    el.title = "Elements"
+    for r in [["id", "label", "type"], ["D001", "d", "Drivers"], ["A001", "a", "Activities"]]:
+        el.append(r)
+    cn = wb.create_sheet("Connections")
+    cn.append(["source", "target", "magnitude"])
+    cn.append(["D001", "A001", "#DIV/0!"])
+    assert cn["C2"].data_type == "e"
+    wb.save(out)
+    res = parse_excel(out)
+    assert res.valid, res.errors
+    assert res.project.isa_data.connections[0].weight is None
+
+
+def test_exact_header_beats_other_case_of_an_earlier_candidate(tmp_path):
+    # 1.23.0 took `from`; a `Source` column holding a citation must not win.
+    c = _one_conn(tmp_path, {"from": "D001", "Source": "Smith 2020", "to": "A001"})
+    assert (c.source, c.target) == ("D001", "A001")

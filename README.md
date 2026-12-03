@@ -16,7 +16,7 @@ in this repository moved to [razinkele/sespy-app](https://github.com/razinkele/s
 ## Install
 
 ```bash
-pip install "sespy @ git+https://github.com/razinkele/SESPy@v1.23.0"
+pip install "sespy @ git+https://github.com/razinkele/SESPy@v1.23.1"
 ```
 
 Optional extras: `sespy[pdf]` (WeasyPrint PDF report export; needs native
@@ -41,8 +41,8 @@ the package from the tag, tests the installed package and uploads it to
 tag by hand, run the workflow from the Actions tab, or locally:
 
 ```bash
-scripts/conda_publish.sh v1.23.0            # build and verify only
-scripts/conda_publish.sh v1.23.0 --upload   # then upload (ANACONDA_API_TOKEN or `anaconda login`)
+scripts/conda_publish.sh v1.23.1            # build and verify only
+scripts/conda_publish.sh v1.23.1 --upload   # then upload (ANACONDA_API_TOKEN or `anaconda login`)
 ```
 
 A version already on the channel is skipped, never overwritten.
