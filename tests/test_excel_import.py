@@ -528,3 +528,34 @@ def test_magnitude_cells_line_up_past_a_blank_row(tmp_path):
     assert any(e.startswith("Connections row 5: invalid magnitude True") for e in res.errors), \
         res.errors
     assert not any("row 2: invalid" in e or "row 3: invalid" in e for e in res.errors), res.errors
+
+
+@pytest.mark.parametrize("cell", ["N/A", "NA", "null", "#N/A", "nan", "None"])
+def test_na_text_in_magnitude_means_no_weight(tmp_path, cell):
+    # As pandas' default NA strings did in 1.23.0, before cells were read raw.
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "magnitude": cell})
+    assert c.weight is None
+
+
+def test_error_cell_in_magnitude_means_no_weight(tmp_path):
+    import openpyxl
+    out = tmp_path / "err.xlsx"
+    wb = openpyxl.Workbook()
+    el = wb.active
+    el.title = "Elements"
+    for r in [["id", "label", "type"], ["D001", "d", "Drivers"], ["A001", "a", "Activities"]]:
+        el.append(r)
+    cn = wb.create_sheet("Connections")
+    cn.append(["source", "target", "magnitude"])
+    cn.append(["D001", "A001", "#DIV/0!"])
+    assert cn["C2"].data_type == "e"
+    wb.save(out)
+    res = parse_excel(out)
+    assert res.valid, res.errors
+    assert res.project.isa_data.connections[0].weight is None
+
+
+def test_exact_header_beats_other_case_of_an_earlier_candidate(tmp_path):
+    # 1.23.0 took `from`; a `Source` column holding a citation must not win.
+    c = _one_conn(tmp_path, {"from": "D001", "Source": "Smith 2020", "to": "A001"})
+    assert (c.source, c.target) == ("D001", "A001")

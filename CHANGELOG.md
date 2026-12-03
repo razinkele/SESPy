@@ -11,13 +11,15 @@ Excel import fixes.
 ### Fixed
 - **Excel column headers match in any case**, as the column lists always
   intended: `SOURCE`, `POLARITY`, `MAGNITUDE`, `NUMERIC WEIGHT`, `LABEL` and
-  the Elements headers (`ID`, `TYPE`, ...) were silently ignored before. For
-  each accepted name the exact spelling is still preferred when a sheet holds
-  two casings of it.
-- **A boolean in a magnitude column is rejected under pandas 3.** pandas 3
-  reads a TRUE cell as 1 (or a 1 as TRUE) when a column holds both, so a TRUE
-  after a 1 was imported as a weight of 1. Magnitude cells are now read
-  exactly as stored in the workbook.
+  the Elements headers (`ID`, `TYPE`, ...) were silently ignored before.
+  Exact spellings are still tried first, so any column 1.23.0 picked is still
+  picked (a sheet with `from` and a `Source` citation column keeps `from`).
+- **A boolean in a magnitude column is rejected with pandas 3.0.** pandas
+  3.0.x (seen with 3.0.6; 3.1.2 is fine) reads a TRUE cell as 1, or a 1 as
+  TRUE, when a column holds both, so a TRUE after a 1 was imported as a
+  weight of 1. Magnitude cells are now read as stored in the workbook; an
+  Excel error cell or a pandas NA string (`N/A`, `NA`, `null`, ...) still
+  means no weight, as before.
 
 ### Added
 - Conda packaging: `conda.recipe/` (noarch, core dependencies, tests on the

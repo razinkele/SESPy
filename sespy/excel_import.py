@@ -95,27 +95,23 @@ CONNECTIONS_SHEET_NAMES = ("Connections", "connections", "Edges", "edges", "Link
 def _pick(row: pd.Series, candidates: Sequence[str], default: Any = "",
           *, skip_blank: bool = False) -> Any:
     """Return the first candidate column value found in `row`, or `default`.
-    Headers match a candidate in any case; for each candidate the exact
-    spelling is tried before other casings, and candidates keep their order.
+    Exact header spellings are tried first, over all candidates in order (so
+    `from` still beats a `Source` citation column); only when none gives a
+    value are headers matched in any case.
     With skip_blank, a whitespace-only string cell counts as empty, so the
     next column is tried (used for the polarity columns only)."""
-    for name in candidates:
-        for col in _columns_matching(row.index, name):
-            v = row[col]
-            if pd.notna(v):
-                if skip_blank and isinstance(v, str) and not v.strip():
+    for exact in (True, False):
+        for name in candidates:
+            wanted = name.casefold()
+            for col in row.index:
+                if (col != name) if exact else (str(col).casefold() != wanted):
                     continue
-                return v
+                v = row[col]
+                if pd.notna(v):
+                    if skip_blank and isinstance(v, str) and not v.strip():
+                        continue
+                    return v
     return default
-
-
-def _columns_matching(columns: Sequence[Any], name: str) -> list[Any]:
-    """Headers equal to `name` in any case: the exact spelling first, then
-    the others in sheet order."""
-    wanted = name.casefold()
-    exact = [c for c in columns if c == name]
-    return exact + [c for c in columns
-                    if c != name and str(c).casefold() == wanted]
 
 
 def _raw_magnitude_cells(workbook: pd.ExcelFile, sheet: str,
@@ -130,7 +126,8 @@ def _raw_magnitude_cells(workbook: pd.ExcelFile, sheet: str,
     if not positions or len(df) == 0:
         return
     ws = workbook.book[sheet]
-    rows = list(ws.iter_rows(min_row=1, max_row=len(df) + 1, values_only=True))
+    rows = [tuple(_cell_value(c) for c in r)
+            for r in ws.iter_rows(min_row=1, max_row=len(df) + 1)]
     header = rows[0] if rows else ()
     body = rows[1:] + [()] * (len(df) - len(rows[1:]))
     for i in positions:
@@ -138,6 +135,23 @@ def _raw_magnitude_cells(workbook: pd.ExcelFile, sheet: str,
             continue
         df[df.columns[i]] = pd.Series(
             [r[i] if i < len(r) else None for r in body], index=df.index, dtype=object)
+
+
+# pandas' default NA strings (read_excel na_values): such a cell means "no
+# value", as it did before magnitude cells were read raw.
+_NA_STRINGS = frozenset({
+    "", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan",
+    "1.#IND", "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a",
+    "nan", "null"})
+
+
+def _cell_value(cell: Any) -> Any:
+    """A cell's stored value, with an Excel error cell (#DIV/0!) or a pandas
+    NA string read as None, as pandas reads them."""
+    if getattr(cell, "data_type", None) == "e":
+        return None
+    v = getattr(cell, "value", None)
+    return None if isinstance(v, str) and v in _NA_STRINGS else v
 
 
 def _pick_casefold(row: pd.Series, name: str, default: Any = "") -> Any:
