@@ -4,6 +4,21 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+## [1.23.1] — 2026-12-03
+
+Excel import fixes.
+
+### Fixed
+- **Excel column headers match in any case**, as the column lists always
+  intended: `SOURCE`, `POLARITY`, `MAGNITUDE`, `NUMERIC WEIGHT`, `LABEL` and
+  the Elements headers (`ID`, `TYPE`, ...) were silently ignored before. For
+  each accepted name the exact spelling is still preferred when a sheet holds
+  two casings of it.
+- **A boolean in a magnitude column is rejected under pandas 3.** pandas 3
+  reads a TRUE cell as 1 (or a 1 as TRUE) when a column holds both, so a TRUE
+  after a 1 was imported as a weight of 1. Magnitude cells are now read
+  exactly as stored in the workbook.
+
 ### Added
 - Conda packaging: `conda.recipe/` (noarch, core dependencies, tests on the
   installed package and its data files), `scripts/conda_publish.sh` (build a
