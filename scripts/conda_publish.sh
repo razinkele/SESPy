@@ -46,6 +46,8 @@ if [ "$CODE" = "200" ]; then
 fi
 
 WORK="${SESPY_CONDA_WORK:-$(mktemp -d)}"
+mkdir -p "$WORK"
+WORK="$(cd "$WORK" && pwd)"   # absolute: the import check below runs from inside it
 SRC="$WORK/src-$VERSION"
 OUT="$WORK/out"
 ENV="$WORK/env-$VERSION"
