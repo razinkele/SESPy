@@ -1,0 +1,74 @@
+{% set name = "sespy" %}
+# The version comes from pyproject.toml, the single source of truth.
+{% set data = load_file_regex(load_file="pyproject.toml", regex_pattern='(?m)^version = "(?P<version>[^"]+)"') %}
+{% set version = data.version %}
+
+package:
+  name: {{ name }}
+  version: "{{ version }}"
+
+source:
+  path: ..
+
+build:
+  noarch: python
+  number: 0
+  script: "{{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv"
+
+# Core dependencies only, the same set as [project] dependencies in
+# pyproject.toml (keep the two in step). The pip extras are left out:
+#   pdf   - conda-forge's tinycss2 1.5.1 packages 1.4.0 code, so weasyprint>=67
+#           fails at import; install `weasyprint=66` yourself if you need PDF.
+#   bayes - `conda install -c conda-forge pgmpy` (optional; the app shows an
+#           install hint without it).
+#   prod  - `conda install -c conda-forge python-igraph`.
+requirements:
+  host:
+    - python >=3.11
+    - pip
+    - setuptools >=77
+  run:
+    - python >=3.11
+    - networkx >=3.1
+    - scipy >=1.10
+    - pandas >=2.0
+    - packaging >=20.9
+    - numpy >=1.24
+    - matplotlib-base >=3.7
+    - jinja2 >=3.1
+    - openpyxl >=3.1
+    - python-docx >=1.1
+    - reportlab >=4.0
+    - anthropic >=0.50,<3
+
+# Checks run on the installed package, not the source tree. Missing package
+# data does not fail an import, so it is checked file by file.
+test:
+  imports:
+    - sespy
+    - sespy.data_structure
+    - sespy.food_web
+    - sespy.report
+  requires:
+    - pip
+  commands:
+    - python -c "import sespy; assert sespy.__version__ == '{{ version }}', sespy.__version__"
+    - python -c "from importlib.resources import files; r = files('sespy'); missing = [p for p in ('translations/core.json', 'data/r_kb/manifest.json', 'data/r_kb/ses_connection_db.json', 'templates/minimal_demo.json') if not (r / p).is_file()]; assert not missing, missing"
+    - python -c "from importlib.resources import files; from sespy import i18n; t = i18n.load_translations(files('sespy') / 'translations'); assert 'nav.food_web' in t and len(t) > 500, len(t)"
+    - pip check
+
+about:
+  home: https://github.com/razinkele/SESPy
+  license: MIT
+  license_file: LICENSE
+  summary: "DAPSI(W)R(M) social-ecological system modelling and analysis (Horizon Europe Marine-SABRES)"
+  description: |
+    SESPy is a Python library for building, analysing and reporting
+    DAPSI(W)R(M) social-ecological system models: causal loop diagrams,
+    feedback loops, network metrics, signed propagation, food webs,
+    and HTML/Word/PDF reports, with parity to the R SES Toolbox.
+  dev_url: https://github.com/razinkele/SESPy
+
+extra:
+  recipe-maintainers:
+    - razinka

@@ -23,6 +23,30 @@ Optional extras: `sespy[pdf]` (WeasyPrint PDF report export; needs native
 cairo/pango libraries), `sespy[bayes]` (pgmpy belief networks), `sespy[prod]`
 (python-igraph), `sespy[test]`, `sespy[lint]`.
 
+With conda (the [razinka](https://anaconda.org/razinka/sespy) channel, from 1.22.0):
+
+```bash
+conda install -c razinka -c conda-forge sespy
+```
+
+The conda package carries the core dependencies only. Add the extras from
+conda-forge as needed: `pgmpy` (bayes), `python-igraph` (prod) and, for PDF,
+`weasyprint=66` (conda-forge's tinycss2 breaks WeasyPrint 67+).
+
+### Publishing a release to anaconda.org
+
+Pushing a `vX.Y.Z` tag runs `.github/workflows/conda-publish.yml`, which builds
+the package from the tag, tests the installed package and uploads it to
+`razinka` (repository secret `ANACONDA_TOKEN` required). To publish an existing
+tag by hand, run the workflow from the Actions tab, or locally:
+
+```bash
+scripts/conda_publish.sh v1.23.0            # build and verify only
+scripts/conda_publish.sh v1.23.0 --upload   # then upload (ANACONDA_API_TOKEN or `anaconda login`)
+```
+
+A version already on the channel is skipped, never overwritten.
+
 ## Module map
 
 | Module | Purpose |
