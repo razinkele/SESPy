@@ -1,6 +1,9 @@
 """Food-web structure, trophic levels and feeding-link suggestions."""
 from __future__ import annotations
 
+import dataclasses
+import math
+
 import pytest
 
 from sespy import food_web as fw
@@ -131,7 +134,8 @@ def test_self_pair_only_prey_is_not_prey():
 
 def test_self_pair_only_web_has_no_section():
     isa = _web([("F", "F")])
-    assert fw.food_web_summary(isa) == {"rows": [], "notes": [], "has_web": False}
+    assert fw.food_web_summary(isa) == {"rows": [], "notes": [], "has_web": False,
+                                       "show_biomass": False}
 
 
 def _shuffled(isa, conns):
@@ -238,7 +242,8 @@ def test_cycle_is_handled_with_note():
 def test_summary_without_web():
     isa = IsaData(
         elements=[Element(id="A", label="A", type=MPF, food_web=True)], connections=[])
-    assert fw.food_web_summary(isa) == {"rows": [], "notes": [], "has_web": False}
+    assert fw.food_web_summary(isa) == {"rows": [], "notes": [], "has_web": False,
+                                       "show_biomass": False}
 
 
 def test_summary_rows_and_unreached_note():
@@ -250,4 +255,90 @@ def test_summary_rows_and_unreached_note():
     s2 = fw.food_web_summary(_web([("A", "B"), ("B", "A")]))
     assert ("food_web.note_unreached", {"n": 2}) in s2["notes"]
     assert set(s["rows"][0]) == {"id", "label", "trophic_level", "role", "K", "K_bu", "K_td",
-                                 "K_dir", "K_indir", "TI3", "impact", "negative_share"}
+                                 "K_dir", "K_indir", "TI3", "impact", "negative_share",
+                                 "biomass", "biomass_share", "keystoneness", "non_living"}
+
+
+def _bio(isa, **b):
+    """A new IsaData with biomass set by element id; the input is untouched."""
+    return dataclasses.replace(isa, elements=[
+        dataclasses.replace(e, biomass=b[e.id]) if e.id in b else e for e in isa.elements])
+
+
+def _nl(isa, *ids):
+    """A new IsaData with `non_living` set on `ids`; the input is untouched."""
+    return dataclasses.replace(isa, elements=[
+        dataclasses.replace(e, non_living=True) if e.id in ids else e for e in isa.elements])
+
+
+def test_helpers_leave_input_untouched():
+    isa = _web(EDGES)
+    assert _bio(isa, P=1.0) is not isa and _nl(isa, "P") is not isa
+    assert all(e.biomass is None and not e.non_living for e in isa.elements)
+
+
+def test_keystoneness_exact_from_stub_impact():
+    out = fw.keystoneness({"A": 2.0, "B": 1.0, "C": 0.0}, {"A": 1.0, "B": 3.0, "C": 4.0}, set())
+    assert out["A"] == pytest.approx((0.125, math.log10(2.0 * 0.875)))
+    assert out["B"] == pytest.approx((0.375, math.log10(1.0 * 0.625)))
+    assert out["C"][0] == pytest.approx(0.5) and out["C"][1] is None   # Impact 0
+
+
+def test_keystoneness_missing_and_non_living_excluded():
+    out = fw.keystoneness({"A": 2.0, "B": 1.0, "D": 3.0, "N": 1.0},
+                          {"A": 1.0, "B": 1.0, "D": None, "N": 5.0}, {"N"})
+    assert out["A"][0] == pytest.approx(0.5)          # N not in the denominator
+    assert out["D"] == (None, None) and out["N"] == (None, None)
+
+
+def test_keystoneness_needs_two_measured_living():
+    out = fw.keystoneness({"A": 2.0, "B": 1.0}, {"A": 1.0, "B": None}, set())
+    assert out == {"A": (None, None), "B": (None, None)}
+
+
+def test_zero_total_biomass_counts_as_too_few():
+    out = fw.keystoneness({"A": 2.0, "B": 1.0}, {"A": 0.0, "B": 0.0}, set())
+    assert out == {"A": (None, None), "B": (None, None)}
+    s = fw.food_web_summary(_bio(_web(EDGES), P=0.0, Z=0.0))
+    assert s["show_biomass"] and ("food_web.note_biomass_too_few", {}) in s["notes"]
+
+
+def test_share_one_gives_no_ks():
+    out = fw.keystoneness({"A": 2.0, "B": 1.0}, {"A": 5.0, "B": 0.0}, set())
+    assert out["A"] == (1.0, None)
+
+
+def test_non_living_not_a_target_but_still_a_source():
+    isa = _web(EDGES)
+    base = fw.impact(isa)
+    marked = fw.impact(_nl(isa, "P"))
+    assert marked["Z"][0] < base["Z"][0]                 # P no longer counted as reached
+    assert marked["P"][0] == pytest.approx(base["P"][0]) # P's own row unchanged
+    assert fw.trophic_levels(_nl(isa, "P"))["P"] == 1.0
+    assert fw.keystone_index(_nl(isa, "P"))[0] == fw.keystone_index(isa)[0]
+
+
+def test_summary_without_biomass_is_unchanged():
+    s = fw.food_web_summary(_web(EDGES))
+    assert s["show_biomass"] is False
+    assert [n[0] for n in s["notes"]] == []      # no biomass notes
+    assert all(r["keystoneness"] is None and r["biomass"] is None for r in s["rows"])
+
+
+def test_summary_notes_name_unmeasured_members():
+    s = fw.food_web_summary(_bio(_web(EDGES), P=10.0, Z=5.0, F=1.0))
+    keys = [k for k, _ in s["notes"]]
+    assert keys[-2:] == ["food_web.note_ks_definition", "food_web.note_biomass_missing"]
+    assert s["notes"][-1][1] == {"names": "S"}
+
+
+def test_summary_ks_ranking_on_real_impact():
+    # Unweighted impacts on EDGES: S is the member with the highest Impact.
+    s = fw.food_web_summary(_bio(_web(EDGES), S=100.0, P=5.0, Z=2.0, F=1.0))
+    ks = {r["id"]: r["keystoneness"] for r in s["rows"]}
+    assert all(v is not None for v in ks.values())
+    imp = {r["id"]: r["impact"] for r in s["rows"]}
+    assert max(imp, key=imp.get) == "S"
+    # S holds ~93 % of the biomass: biomass demotes it below the member with the next-highest Impact.
+    assert ks["S"] < max(v for k, v in ks.items() if k != "S")
+    assert imp == pytest.approx({r["id"]: r["impact"] for r in fw.food_web_summary(_web(EDGES))["rows"]})
