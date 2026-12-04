@@ -37,7 +37,6 @@ def _payload_with_connection_weight(weight, schema=PROJECT_SCHEMA_VERSION):
 
 
 def test_schema_11_and_floor():
-    assert PROJECT_SCHEMA_VERSION == 11
     assert SCHEMA_MIN_READER[11] == "1.23.0"
     assert SCHEMA_MIN_READER[10] == "1.22.0"
 

@@ -19,21 +19,24 @@ from typing import Any, Iterable, Literal
 
 _log = logging.getLogger(__name__)
 
-PROJECT_SCHEMA_VERSION = 11
+PROJECT_SCHEMA_VERSION = 12
 
 # Oldest SESPy release that reads each schema without dropping data.
 # Project.to_dict() stamps metadata.min_sespy_version from this table, so a
 # schema bump must add an entry (guarded by tests/test_schema_v7.py).
 SCHEMA_MIN_READER: dict[int, str] = {
-    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0", 11: "1.23.0"}
+    7: "1.13.0", 8: "1.15.0", 9: "1.16.0", 10: "1.22.0", 11: "1.23.0",
+    12: "1.24.0"}
 
 # Schema 10 (food web) is written only when a model uses a food-web field;
 # every other project is still written as schema 9 (see Project.to_dict).
 UNMARKED_SCHEMA_VERSION = 9
-# Schema 10 = food-web marks; schema 11 = numeric connection weights. Each is
-# written only when the model uses it (the highest one in use wins).
+# Schema 10 = food-web marks; schema 11 = numeric connection weights;
+# schema 12 = element biomass / non-living marks. Each is written only when
+# the model uses it (the highest one in use wins).
 FOOD_WEB_SCHEMA_VERSION = 10
 WEIGHT_SCHEMA_VERSION = 11
+BIOMASS_SCHEMA_VERSION = 12
 
 # Allowed Connection.feeding values ("" = not a feeding link).
 FEEDING_VALUES: tuple[str, ...] = ("target_eats_source", "source_eats_target")
@@ -151,6 +154,11 @@ class Element:
     # Schema v10 food web: member of the food web (only MPF elements count).
     # Serialised only when True.
     food_web: bool = field(default=False, kw_only=True)
+    # Schema v12: standing stock (>= 0, unitless here; 0.0 is a value, not
+    # absence) and a non-living mark (detritus, nutrients). Serialised only
+    # when set (biomass not None, non_living True).
+    biomass: float | None = field(default=None, kw_only=True)
+    non_living: bool = field(default=False, kw_only=True)
 
 
 @dataclass
@@ -210,6 +218,11 @@ def has_weights(isa: IsaData) -> bool:
     return any(c.weight is not None for c in isa.connections)
 
 
+def has_biomass(isa: IsaData) -> bool:
+    """True when any element has a biomass or is marked non-living (schema 12)."""
+    return any(e.biomass is not None or e.non_living for e in isa.elements)
+
+
 def has_food_web_marks(isa: IsaData) -> bool:
     """True if any element has `food_web` or any connection a non-empty `feeding`."""
     return (any(e.food_web for e in isa.elements)
@@ -253,6 +266,20 @@ def _isa_from_dict(raw: dict[str, Any],
             _log.warning("element %r: food_web is %r, not a boolean; stored as False",
                          e.get("id"), fw)
             el_fields["food_web"] = False
+        # Schema v12 fields: read only from files stamped >= 12 (an older
+        # file's keys are dropped silently). Absent or null: default, no log.
+        # A bad value is logged and stored as the default, never fatal.
+        biomass = el_fields.pop("biomass", None)
+        non_living = el_fields.pop("non_living", None)
+        if schema >= BIOMASS_SCHEMA_VERSION:
+            if biomass is not None:
+                el_fields["biomass"] = _load_biomass(e.get("id"), biomass)
+            if non_living is not None:
+                if isinstance(non_living, bool):
+                    el_fields["non_living"] = non_living
+                else:
+                    _log.warning("element %r: non_living is %r, not a boolean; "
+                                 "stored as False", e.get("id"), non_living)
         r_extra = e.get("r_extra")
         if r_extra is None:                 # absent or null: silently {}
             r_extra = {}
@@ -309,6 +336,23 @@ def _isa_from_dict(raw: dict[str, Any],
     return IsaData(elements=elements, connections=connections)
 
 
+def _load_biomass(el_id: Any, v: Any) -> float | None:
+    """A loaded biomass as a float >= 0, or None (logged) when it is a bool,
+    not a number, too large for a float, non-finite or negative."""
+    out: float | None = None
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        try:
+            f = float(v)
+        except OverflowError:           # int too large for a float
+            f = math.nan
+        if math.isfinite(f) and f >= 0:
+            out = f
+    if out is None:
+        _log.warning("element %r: biomass is %r, not a number >= 0; stored as None",
+                     el_id, v)
+    return out
+
+
 def _element_to_dict(e: Element) -> dict[str, Any]:
     d: dict[str, Any] = {
         "id": e.id, "label": e.label, "type": e.type,
@@ -320,6 +364,10 @@ def _element_to_dict(e: Element) -> dict[str, Any]:
             d[f] = v
     if e.food_web:                      # omitted when False: pre-v10 element shape
         d["food_web"] = True
+    if e.biomass is not None:           # omitted when unset: pre-v12 element shape
+        d["biomass"] = e.biomass
+    if e.non_living:                    # omitted when False: pre-v12 element shape
+        d["non_living"] = True
     if e.r_extra:                       # omitted when empty: v6 element shape
         d["r_extra"] = copy.deepcopy(e.r_extra)
     return d
@@ -647,7 +695,9 @@ class Project:
             meta["reference_data"] = copy.deepcopy(reference_data)
         # Schema 10 only when a food-web field is used: an unmarked project
         # must not look newer to older readers (spec, Data model).
-        if has_weights(self.isa_data):
+        if has_biomass(self.isa_data):
+            out_schema = BIOMASS_SCHEMA_VERSION
+        elif has_weights(self.isa_data):
             out_schema = WEIGHT_SCHEMA_VERSION
         elif has_food_web_marks(self.isa_data):
             out_schema = FOOD_WEB_SCHEMA_VERSION
