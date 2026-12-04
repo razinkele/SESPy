@@ -11,7 +11,7 @@ import json
 import math
 import os
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +35,8 @@ class ValidationResult:
     valid: bool
     errors: list[str]
     project: Project | None = None
+    # Non-fatal notes (e.g. an Excel cell that was ignored); the import is valid.
+    warnings: list[str] = field(default_factory=list)
 
 
 def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
