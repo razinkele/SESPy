@@ -52,7 +52,7 @@ EN = {
     "food_web.col_share": "Biomass share",
     "food_web.col_ks": "Keystoneness (Libralato-style)",
     "food_web.note_biomass_missing": "No biomass for: {names}. Biomass shares and keystoneness use only the measured members.",
-    "food_web.note_biomass_too_few": "Keystoneness needs a biomass above zero for at least two living members.",
+    "food_web.note_biomass_too_few": "Keystoneness needs a biomass for at least two living members, with a total above zero.",
     "food_web.note_ks_definition": "Keystoneness (Libralato-style) = log10(Impact × (1 − biomass share)); uses SESPy's Impact, not Ecopath's mixed trophic impact.",
     "food_web.paste_title": "Paste biomass",
     "food_web.paste_hint": "One line per element: its id or label, then the biomass, separated by a tab, semicolon or comma. An empty biomass clears it.",
