@@ -217,6 +217,33 @@ def test_topological_importance_matches_hand_values():
     assert ti == pytest.approx(exp, abs=1e-6)
 
 
+def test_topological_importance_matches_jordan_2003_example():
+    """Hypothetical web of Jordan, Liu & van Veen (2003), Community Ecology
+    4:79-88, doi:10.1556/comec.4.2003.1.12.
+
+    Graph on p. 80: parasitoids A-D on hosts E and F (links A-E, B-E, C-E,
+    B-F, C-F, D-F). Direct-effect and 2-step matrices on p. 81 (row = effect
+    of that species on the column species). The paper prints no TI^3 for this
+    example, so the test checks the 1-step and 2-step row sums, which are the
+    terms of TI^n: TI^1 is the direct row sum and 2*TI^2 - TI^1 the 2-step row
+    sum. The 2-step sums of B (4/3) and A (2/3) are printed in the p. 81 text;
+    the others are sums of the printed matrix cells. Values are exact
+    fractions, so the tolerance is tight.
+    """
+    isa = _web([("E", "A"), ("E", "B"), ("E", "C"),
+                ("F", "B"), ("F", "C"), ("F", "D")])
+    ti1 = fw.topological_importance(isa, 1)
+    ti2 = fw.topological_importance(isa, 2)
+    # p. 81 direct matrix, row sums: A 1/3; B, C 1/3 + 1/3; D 1/3;
+    # E 1 + 1/2 + 1/2; F 1/2 + 1/2 + 1.
+    direct = {"A": 1 / 3, "B": 2 / 3, "C": 2 / 3, "D": 1 / 3, "E": 2, "F": 2}
+    # p. 81 2-step matrix, row sums: A 1/3 + 1/6 + 1/6; B, C 4 * 1/3;
+    # D 1/6 + 1/6 + 1/3; E, F 2/3 + 1/3.
+    two_step = {"A": 2 / 3, "B": 4 / 3, "C": 4 / 3, "D": 2 / 3, "E": 1, "F": 1}
+    assert ti1 == pytest.approx(direct, abs=1e-12)
+    assert {m: 2 * ti2[m] - ti1[m] for m in ti1} == pytest.approx(two_step, abs=1e-12)
+
+
 def test_impact_uses_derived_graph():
     a = _web(EDGES)
     b = _web(EDGES)
