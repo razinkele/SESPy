@@ -625,3 +625,30 @@ def test_no_biomass_column_unchanged(tmp_path):
     assert res.valid, res.errors
     assert res.warnings == []
     assert res.project.to_dict()["metadata"]["schema_version"] == 9
+
+
+def test_biomass_exact_spelling_beats_other_case(tmp_path):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Elements"
+    ws.append(["id", "label", "type", "Biomass", "biomass"])
+    ws.append(["E1", "El 1", "Drivers", 1.0, 2.0])
+    ws.append(["E2", "El 2", "Drivers", 3.0, 4.0])
+    cs = wb.create_sheet("Connections")
+    cs.append(["source", "target"])
+    cs.append(["E1", "E2"])
+    out = tmp_path / "two.xlsx"
+    wb.save(out)
+    res = parse_excel(out)
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [2.0, 4.0]
+
+
+def test_biomass_text_number_ok_comma_and_inf_warn(tmp_path):
+    res = parse_excel(_biomass_workbook(
+        tmp_path, "biomass", ["1,5", "inf", "7"]))
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [None, None, 7.0]
+    assert len(res.warnings) == 1
+    assert "row 2 ('1,5')" in res.warnings[0] and "row 3 ('inf')" in res.warnings[0]

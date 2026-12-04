@@ -272,7 +272,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
         # Resolved before the payload is built: validation would reject
         # "driver" or "Measure".
         el_type, r_extra = _resolve_type(_pick(row, ELEMENT_TYPE_COLS, default=""))
-        raw_bio = _pick_casefold(row, "biomass", default=None)
+        raw_bio = _pick(row, ELEMENT_BIOMASS_COLS, default=None)
         biomass: float | None = None
         if raw_bio is not None and str(raw_bio).strip() != "":
             val = (None if isinstance(raw_bio, (bool, np.bool_))
