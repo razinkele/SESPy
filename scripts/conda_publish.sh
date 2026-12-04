@@ -16,8 +16,8 @@
 # Environment overrides:
 #   SESPY_CONDA_CHANNEL  anaconda.org user/channel   (default razinka)
 #   SESPY_CONDA_WORK     scratch directory           (default: a new temp dir)
-#   CONDA                conda executable            (default: conda)
-#   ANACONDA             anaconda-client executable  (default: anaconda)
+#   SESPY_CONDA_EXE      conda executable            (default: conda)
+#   SESPY_ANACONDA_EXE   anaconda-client executable  (default: anaconda)
 set -euo pipefail
 
 TAG="${1:-}"
@@ -29,8 +29,10 @@ case "$TAG" in
 esac
 VERSION="${TAG#v}"
 CHANNEL="${SESPY_CONDA_CHANNEL:-razinka}"
-CONDA="${CONDA:-conda}"
-ANACONDA="${ANACONDA:-anaconda}"
+# Not $CONDA: setup-miniconda exports CONDA as its install directory, and
+# conda reads it, so leave it alone.
+CONDA_BIN="${SESPY_CONDA_EXE:-conda}"
+ANACONDA_BIN="${SESPY_ANACONDA_EXE:-anaconda}"
 REPO="$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)"
 
 git -C "$REPO" rev-parse -q --verify "refs/tags/$TAG^{commit}" >/dev/null \
@@ -62,27 +64,27 @@ if [ ! -f "$SRC/conda.recipe/meta.yaml" ]; then
 fi
 
 echo "==> building (recipe tests run on the installed package)"
-"$CONDA" build "$SRC/conda.recipe" -c conda-forge --override-channels \
+"$CONDA_BIN" build "$SRC/conda.recipe" -c conda-forge --override-channels \
   --output-folder "$OUT" --no-anaconda-upload
-PKG=$("$CONDA" build "$SRC/conda.recipe" -c conda-forge --override-channels \
+PKG=$("$CONDA_BIN" build "$SRC/conda.recipe" -c conda-forge --override-channels \
   --output-folder "$OUT" --output | tail -1)
 [ -f "$PKG" ] || { echo "!! built package not found: $PKG" >&2; exit 1; }
 echo "==> built $PKG"
 
 echo "==> installing into a scratch env and importing"
-"$CONDA" create -y -q -p "$ENV" -c "$OUT" -c conda-forge --override-channels \
+"$CONDA_BIN" create -y -q -p "$ENV" -c "$OUT" -c conda-forge --override-channels \
   "sespy=$VERSION" "python=3.12" >/dev/null
 # -I and a neutral working directory: a sespy source tree in the current
 # directory (or on PYTHONPATH) must not shadow the installed package.
-(cd "$WORK" && "$CONDA" run -p "$ENV" python -I -c \
+(cd "$WORK" && "$CONDA_BIN" run -p "$ENV" python -I -c \
   "import sespy, sespy.food_web, sespy.report; assert sespy.__version__ == '$VERSION', (sespy.__version__, sespy.__file__); assert 'site-packages' in sespy.__file__, sespy.__file__; print('import ok', sespy.__version__, sespy.__file__)")
 rm -rf "$ENV" "$SRC"
 
 if [ "$UPLOAD" = 1 ]; then
   echo "==> uploading to anaconda.org/$CHANNEL (label main)"
-  "$ANACONDA" upload "$PKG" --user "$CHANNEL" --label main
+  "$ANACONDA_BIN" upload "$PKG" --user "$CHANNEL" --label main
   echo "==> done: conda install -c $CHANNEL -c conda-forge sespy=$VERSION"
 else
   echo "==> verified, not uploaded. To publish:"
-  echo "    $ANACONDA upload \"$PKG\" --user $CHANNEL --label main"
+  echo "    $ANACONDA_BIN upload \"$PKG\" --user $CHANNEL --label main"
 fi

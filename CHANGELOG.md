@@ -4,6 +4,12 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+### Fixed
+- `scripts/conda_publish.sh` failed in the conda-publish workflow ("Is a
+  directory"): it took the conda command from `$CONDA`, which
+  setup-miniconda sets to its install directory. The overrides are now
+  `SESPY_CONDA_EXE` and `SESPY_ANACONDA_EXE`.
+
 ## [1.23.1] — 2026-12-03
 
 Excel import fixes.
