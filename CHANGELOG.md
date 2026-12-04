@@ -31,6 +31,10 @@ Food-web biomass and keystoneness.
 - 19 translation keys `food_web.*` (panel, paste box, report notes) in all
   nine languages (English text in every language until translated).
 
+- A golden test checks topological importance (TI¹ and the 2-step term)
+  against the worked example in Jordán, Liu & van Veen (2003), *Community
+  Ecology* 4:79–88, pp. 80–81.
+
 ### Changed
 - **Impact changes for models that mark members non-living**, because those
   members are no longer counted as reached (they still pass effects on).
