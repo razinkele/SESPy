@@ -231,6 +231,7 @@ _TEMPLATE = """\
 
 <h2>Food web</h2>
 <p class="meta">{{ food_web.definition }}</p>
+{% if food_web.meaning %}<p class="meta">{{ food_web.meaning }}</p>{% endif %}
 <table>
   <thead><tr>
   {% for h in food_web.headers %}
@@ -261,9 +262,15 @@ FOOD_WEB_DEFINITION = (
     "level of their prey. K: Jordán's keystone index (bottom-up + top-down). "
     "Impact: expected number of other members reached by signed propagation."
 )
+FOOD_WEB_KS_MEANING = (
+    "Keystoneness ranks members within this model only: its values are not comparable "
+    "with Ecopath keystoneness, and the ranking mostly follows Impact, with biomass "
+    "demoting the groups that hold most of the biomass."
+)
 _FW_COLS = ("food_web.col_element", "food_web.col_level", "food_web.col_role",
             "food_web.col_k", "food_web.col_k_bu", "food_web.col_k_td", "food_web.col_ti",
             "food_web.col_impact", "food_web.col_negative")
+_FW_BIOMASS_COLS = ("food_web.col_biomass", "food_web.col_share", "food_web.col_ks")
 
 
 @lru_cache(maxsize=1)
@@ -285,6 +292,16 @@ def _food_web_context(isa) -> dict[str, Any] | None:
     def num(v):
         return f"{v:.2f}"
 
+    show_biomass = summary["show_biomass"]
+
+    def biomass_cells(r):
+        b, p, ks = r["biomass"], r["biomass_share"], r["keystoneness"]
+        return (
+            "—" if b is None else f"{b:g}",
+            "—" if p is None else f"{p:.1%}",
+            "—" if ks is None else num(ks),
+        )
+
     rows = [
         (
             r["label"],
@@ -292,12 +309,14 @@ def _food_web_context(isa) -> dict[str, Any] | None:
             _en(f"food_web.role_{r['role']}"),
             num(r["K"]), num(r["K_bu"]), num(r["K_td"]), num(r["TI3"]),
             num(r["impact"]), f"{r['negative_share'] * 100:.0f}%",
+            *(biomass_cells(r) if show_biomass else ()),
         )
         for r in summary["rows"]
     ]
     return {
         "definition": FOOD_WEB_DEFINITION,
-        "headers": [_en(k) for k in _FW_COLS],
+        "meaning": FOOD_WEB_KS_MEANING if show_biomass else None,
+        "headers": [_en(k) for k in _FW_COLS + (_FW_BIOMASS_COLS if show_biomass else ())],
         "rows": rows,
         "notes": [_en(key).format(**params) for key, params in summary["notes"]],
     }
@@ -570,6 +589,8 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
     if fw is not None:
         doc.add_heading("Food web", level=1)
         doc.add_paragraph().add_run(fw["definition"]).italic = True
+        if fw["meaning"]:
+            doc.add_paragraph().add_run(fw["meaning"]).italic = True
         fw_table = doc.add_table(rows=1, cols=len(fw["headers"]))
         fw_table.style = "Light Grid Accent 1"
         for cell, text in zip(fw_table.rows[0].cells, fw["headers"]):

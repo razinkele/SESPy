@@ -184,3 +184,64 @@ def test_no_section_without_marks(project, monkeypatch):
     # autocrlf checkouts rewrite the fixture's line endings; the content is what is pinned
     assert html.encode("utf-8") == golden.replace(b"\r\n", b"\n")
     assert "Food web" not in html
+
+
+def _fw_unbiased_context():
+    from sespy.report import _food_web_context
+
+    return _food_web_context(_web_project().isa_data)
+
+
+def test_report_food_web_without_biomass_unchanged():
+    from sespy.report import _FW_COLS, _en
+
+    ctx = _fw_unbiased_context()
+    assert ctx["headers"] == [_en(k) for k in _FW_COLS]
+    assert len(ctx["headers"]) == 9
+    assert ctx["meaning"] is None
+    assert all(len(r) == 9 for r in ctx["rows"])
+    from sespy.report import FOOD_WEB_KS_MEANING
+
+    assert FOOD_WEB_KS_MEANING not in render_html(_web_project())
+
+
+def _biomass_project():
+    pr = _web_project()
+    for el, b in zip(pr.isa_data.elements, [10.0, 5.0, 1.0, None]):
+        el.biomass = b
+    return pr
+
+
+def test_report_food_web_biomass_columns_and_notes():
+    import html as htmllib
+    from io import BytesIO
+
+    from docx import Document  # type: ignore
+
+    from sespy.food_web import food_web_summary
+    from sespy.report import FOOD_WEB_KS_MEANING, _en, _food_web_context, render_docx
+
+    pr = _biomass_project()
+    ctx = _food_web_context(pr.isa_data)
+    assert len(ctx["headers"]) == 12
+    assert ctx["headers"][-3:] == [_en("food_web.col_biomass"), _en("food_web.col_share"),
+                                   _en("food_web.col_ks")]
+    assert ctx["meaning"] == FOOD_WEB_KS_MEANING
+    summ = {r["label"]: r for r in food_web_summary(pr.isa_data)["rows"]}
+    for row in ctx["rows"]:
+        s = summ[row[0]]
+        b, p, ks = s["biomass"], s["biomass_share"], s["keystoneness"]
+        assert row[9:] == ("—" if b is None else f"{b:g}",
+                           "—" if p is None else f"{p:.1%}",
+                           "—" if ks is None else f"{ks:.2f}")
+    assert ctx["rows"][0][9:][0] == "10"
+    assert ctx["rows"][-1][9:] == ("—", "—", "—")
+    assert _en("food_web.note_ks_definition") in ctx["notes"]
+    assert any("No biomass for: LblS" in n for n in ctx["notes"])
+    assert FOOD_WEB_KS_MEANING in htmllib.unescape(render_html(pr))
+
+    doc = Document(BytesIO(render_docx(pr)))
+    table = next(t for t in doc.tables if len(t.columns) == 12)
+    assert table.rows[0].cells[-1].text == _en("food_web.col_ks")
+    para = next(p for p in doc.paragraphs if p.text == FOOD_WEB_KS_MEANING)
+    assert para.runs[0].italic is True
