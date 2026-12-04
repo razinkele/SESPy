@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -231,7 +232,8 @@ _TEMPLATE = """\
 
 <h2>Food web</h2>
 <p class="meta">{{ food_web.definition }}</p>
-{% if food_web.meaning %}<p class="meta">{{ food_web.meaning }}</p>{% endif %}
+{% if food_web.meaning %}<p class="meta">{{ food_web.meaning }}</p>
+{% endif -%}
 <table>
   <thead><tr>
   {% for h in food_web.headers %}
@@ -262,6 +264,7 @@ FOOD_WEB_DEFINITION = (
     "level of their prey. K: Jordán's keystone index (bottom-up + top-down). "
     "Impact: expected number of other members reached by signed propagation."
 )
+FOOD_WEB_NON_LIVING_NOTE = " Non-living members are not counted."
 FOOD_WEB_KS_MEANING = (
     "Keystoneness ranks members within this model only: its values are not comparable "
     "with Ecopath keystoneness, and the ranking mostly follows Impact, with biomass "
@@ -284,6 +287,16 @@ def _en(key: str) -> str:
     return _core_translations()[key]["en"]
 
 
+def _fmt_biomass(b: float) -> str:
+    """Plain positional notation, trailing zeros trimmed, for 1e-4 <= b < 1e15."""
+    if b == 0:
+        return "0"
+    if not 1e-4 <= abs(b) < 1e15:
+        return f"{b:g}"
+    text = format(Decimal(repr(float(b))), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def _food_web_context(isa) -> dict[str, Any] | None:
     summary = food_web_mod.food_web_summary(isa)
     if not summary["has_web"]:
@@ -293,11 +306,12 @@ def _food_web_context(isa) -> dict[str, Any] | None:
         return f"{v:.2f}"
 
     show_biomass = summary["show_biomass"]
+    any_non_living = any(r["non_living"] for r in summary["rows"])
 
     def biomass_cells(r):
         b, p, ks = r["biomass"], r["biomass_share"], r["keystoneness"]
         return (
-            "—" if b is None else f"{b:g}",
+            "—" if b is None else _fmt_biomass(b),
             "—" if p is None else f"{p:.1%}",
             "—" if ks is None else num(ks),
         )
@@ -314,7 +328,7 @@ def _food_web_context(isa) -> dict[str, Any] | None:
         for r in summary["rows"]
     ]
     return {
-        "definition": FOOD_WEB_DEFINITION,
+        "definition": FOOD_WEB_DEFINITION + (FOOD_WEB_NON_LIVING_NOTE if any_non_living else ""),
         "meaning": FOOD_WEB_KS_MEANING if show_biomass else None,
         "headers": [_en(k) for k in _FW_COLS + (_FW_BIOMASS_COLS if show_biomass else ())],
         "rows": rows,

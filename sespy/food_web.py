@@ -299,13 +299,13 @@ def keystoneness(
     trophic impact). Both are None for a non-living member or one without a
     biomass (no imputation); KS is None when Impact_i * (1 - p_i) is not
     positive (Impact 0 or p_i = 1). Every member is None when fewer than two
-    living members have a biomass or their total is 0.
+    living members have a biomass or their total is 0 or overflows.
     """
     measured = {m: b for m in impacts
                 if m not in non_living and (b := biomass.get(m)) is not None}
     total = sum(measured.values())
     out: dict[str, tuple[float | None, float | None]] = {m: (None, None) for m in impacts}
-    if len(measured) < 2 or total <= 0:
+    if len(measured) < 2 or not math.isfinite(total) or total <= 0:
         return out
     for m, b in measured.items():
         share = b / total
@@ -354,7 +354,8 @@ def food_web_summary(isa: IsaData) -> dict:
     measured = [m for m in living if bio[m] is not None]
     show_biomass = bool(measured)
     if show_biomass:
-        if len(measured) < 2 or sum(bio[m] for m in measured) <= 0:
+        total = sum(bio[m] for m in measured)
+        if len(measured) < 2 or not math.isfinite(total) or total <= 0:
             notes.append(("food_web.note_biomass_too_few", {}))
         else:
             notes.append(("food_web.note_ks_definition", {}))

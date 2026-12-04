@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Web — SES Report</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+    :root {
+      --ocean-deep: #0f2744; --ocean-mid: #1a3a5c; --ocean-shallow: #2d5a7b;
+      --ocean-surface: #4a90b8; --bio-cyan: #00d4aa; --kelp-green: #52b788;
+      --foam: #f8fbfd; --mist: #e8f1f8; --slate: #3d5a73;
+      --text: #0a1628; --muted: #506a80;
+    }
+    body {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 11pt; line-height: 1.5; color: var(--text);
+      margin: 0; background: white;
+    }
+    h1, h2, h3 { font-family: 'DM Sans', system-ui, sans-serif;
+                 color: var(--ocean-deep); font-weight: 600;
+                 letter-spacing: -0.01em; }
+    h1 { font-size: 24pt; margin-bottom: 4pt; }
+    h2 { font-size: 16pt; margin-top: 24pt;
+         border-bottom: 1px solid var(--mist); padding-bottom: 4pt; }
+    h3 { font-size: 13pt; margin-top: 16pt; color: var(--ocean-shallow); }
+    h4 { font-size: 11.5pt; margin-top: 12pt; color: var(--ocean-shallow); }
+    h5 { font-size: 10.5pt; margin-top: 10pt; color: var(--slate); }
+    .meta { color: var(--muted); font-size: 10pt; margin-bottom: 16pt; }
+    .summary {
+      display: flex; gap: 12pt; margin: 12pt 0 18pt 0;
+    }
+    .stat {
+      background: var(--mist); padding: 8pt 14pt; border-radius: 6pt;
+      flex: 1;
+    }
+    .stat .num {
+      display: block; font-family: 'DM Sans'; font-size: 18pt;
+      font-weight: 600; color: var(--ocean-deep);
+    }
+    .stat .label {
+      font-size: 9pt; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 10pt; margin: 8pt 0;
+    }
+    th {
+      background: linear-gradient(135deg, var(--ocean-mid), var(--ocean-shallow));
+      color: white; text-align: left; padding: 6pt 8pt;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    td { padding: 4pt 8pt; border-bottom: 1px solid var(--mist); }
+    tr:nth-child(even) td { background: rgba(232, 241, 248, 0.4); }
+    .pill {
+      display: inline-block; padding: 1pt 8pt; border-radius: 12pt;
+      font-size: 9pt; font-weight: 600; color: white;
+    }
+    .pill-reinforcing { background: var(--ocean-surface); }
+    .pill-balancing { background: #dc131e; }
+    footer {
+      margin-top: 32pt; padding-top: 8pt;
+      border-top: 1px solid var(--mist);
+      font-size: 9pt; color: var(--muted); text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Web</h1>
+<p class="meta">
+  SES Toolbox Report &nbsp;·&nbsp;
+  Generated 2026-01-02 03:04
+  
+    &nbsp;·&nbsp; Last modified 2026-11-13T21:25:45+00:00
+  
+</p>
+
+<h2>Summary</h2>
+<div class="summary">
+  <div class="stat"><span class="num">4</span>
+    <span class="label">Elements</span></div>
+  <div class="stat"><span class="num">4</span>
+    <span class="label">Connections</span></div>
+  <div class="stat"><span class="num">0</span>
+    <span class="label">Feedback loops</span></div>
+  <div class="stat"><span class="num">0.3333</span>
+    <span class="label">Density</span></div>
+</div>
+
+<h3>Element types</h3>
+<table>
+  <thead><tr><th>DAPSIWRM type</th><th style="text-align:right">Count</th></tr></thead>
+  <tbody>
+  
+    <tr><td>Marine Processes &amp; Functioning</td><td style="text-align:right">4</td></tr>
+  
+  </tbody>
+</table>
+
+
+
+<h2>Top centrality</h2>
+
+<h3>Degree</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">3.0000</td></tr>
+  
+    <tr><td>2</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">2.0000</td></tr>
+  
+    <tr><td>3</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">2.0000</td></tr>
+  
+    <tr><td>4</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">1.0000</td></tr>
+  
+  </tbody>
+</table>
+
+<h3>Indegree</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">2.0000</td></tr>
+  
+    <tr><td>2</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">1.0000</td></tr>
+  
+    <tr><td>3</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">1.0000</td></tr>
+  
+    <tr><td>4</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+  </tbody>
+</table>
+
+<h3>Outdegree</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">2.0000</td></tr>
+  
+    <tr><td>2</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">1.0000</td></tr>
+  
+    <tr><td>3</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">1.0000</td></tr>
+  
+    <tr><td>4</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+  </tbody>
+</table>
+
+<h3>Betweenness</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.3333</td></tr>
+  
+    <tr><td>2</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+    <tr><td>3</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+    <tr><td>4</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+  </tbody>
+</table>
+
+<h3>Closeness</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.6667</td></tr>
+  
+    <tr><td>2</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.6000</td></tr>
+  
+    <tr><td>3</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.3333</td></tr>
+  
+    <tr><td>4</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+  </tbody>
+</table>
+
+<h3>Eigenvector</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+    <tr><td>2</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+    <tr><td>3</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+    <tr><td>4</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.0000</td></tr>
+  
+  </tbody>
+</table>
+
+<h3>Pagerank</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.3904</td></tr>
+  
+    <tr><td>2</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.3175</td></tr>
+  
+    <tr><td>3</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.1716</td></tr>
+  
+    <tr><td>4</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.1205</td></tr>
+  
+  </tbody>
+</table>
+
+
+<h2>Leverage points</h2>
+<p class="meta">Composite score = standardised betweenness + eigenvector + PageRank.</p>
+<table>
+  <thead><tr><th>Rank</th><th>Element</th><th>Type</th>
+    <th style="text-align:right">Score</th></tr></thead>
+  <tbody>
+  
+    <tr><td>1</td><td>LblF</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">2.354</td></tr>
+  
+    <tr><td>2</td><td>LblS</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">0.715</td></tr>
+  
+    <tr><td>3</td><td>LblZ</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">-1.299</td></tr>
+  
+    <tr><td>4</td><td>LblP</td><td>Marine Processes &amp; Functioning</td>
+        <td style="text-align:right">-1.770</td></tr>
+  
+  </tbody>
+</table>
+
+<h2>Food web</h2>
+<p class="meta">Trophic level: 1 for basal species, otherwise 1 + the strength-weighted mean level of their prey. K: Jordán&#39;s keystone index (bottom-up + top-down). Impact: expected number of other members reached by signed propagation.</p>
+<table>
+  <thead><tr>
+  
+    <th>Element</th>
+  
+    <th style="text-align:right">Trophic level</th>
+  
+    <th>Role</th>
+  
+    <th style="text-align:right">Keystone index K</th>
+  
+    <th style="text-align:right">K bottom-up</th>
+  
+    <th style="text-align:right">K top-down</th>
+  
+    <th style="text-align:right">Topological importance (3 steps)</th>
+  
+    <th style="text-align:right">Impact (members reached)</th>
+  
+    <th style="text-align:right">Negative share</th>
+  
+  </tr></thead>
+  <tbody>
+  
+    <tr><td>LblP</td><td style="text-align:right">1.00</td><td>Basal (no prey marked)</td>
+    <td style="text-align:right">3.00</td><td style="text-align:right">3.00</td><td style="text-align:right">0.00</td><td style="text-align:right">0.95</td><td style="text-align:right">2.01</td><td style="text-align:right">0%</td></tr>
+  
+    <tr><td>LblZ</td><td style="text-align:right">2.00</td><td>Consumer</td>
+    <td style="text-align:right">1.50</td><td style="text-align:right">1.00</td><td style="text-align:right">0.50</td><td style="text-align:right">0.95</td><td style="text-align:right">2.01</td><td style="text-align:right">33%</td></tr>
+  
+    <tr><td>LblF</td><td style="text-align:right">2.50</td><td>Consumer</td>
+    <td style="text-align:right">3.00</td><td style="text-align:right">1.00</td><td style="text-align:right">2.00</td><td style="text-align:right">1.64</td><td style="text-align:right">1.96</td><td style="text-align:right">67%</td></tr>
+  
+    <tr><td>LblS</td><td style="text-align:right">3.50</td><td>Consumer</td>
+    <td style="text-align:right">3.00</td><td style="text-align:right">0.00</td><td style="text-align:right">3.00</td><td style="text-align:right">0.46</td><td style="text-align:right">2.20</td><td style="text-align:right">33%</td></tr>
+  
+  </tbody>
+</table>
+
+
+<footer>
+  MarineSABRES SES Toolbox &nbsp;·&nbsp; Horizon Europe Project
+</footer>
+
+</body>
+</html>

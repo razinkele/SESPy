@@ -303,6 +303,14 @@ def test_zero_total_biomass_counts_as_too_few():
     assert s["show_biomass"] and ("food_web.note_biomass_too_few", {}) in s["notes"]
 
 
+def test_overflowing_total_counts_as_too_few():
+    out = fw.keystoneness({"A": 2.0, "B": 1.0}, {"A": 1e308, "B": 1e308}, set())
+    assert out == {"A": (None, None), "B": (None, None)}
+    s = fw.food_web_summary(_bio(_web(EDGES), P=1e308, Z=1e308))
+    assert s["show_biomass"] and ("food_web.note_biomass_too_few", {}) in s["notes"]
+    assert all(r["keystoneness"] is None and r["biomass_share"] is None for r in s["rows"])
+
+
 def test_share_one_gives_no_ks():
     out = fw.keystoneness({"A": 2.0, "B": 1.0}, {"A": 5.0, "B": 0.0}, set())
     assert out["A"] == (1.0, None)

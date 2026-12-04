@@ -186,6 +186,36 @@ def test_no_section_without_marks(project, monkeypatch):
     assert "Food web" not in html
 
 
+def test_food_web_report_without_biomass_is_byte_identical_to_1_23_1(monkeypatch):
+    """Golden rendered by the 1.23.1 code (59ebf09) for the same model."""
+    _pin_clock(monkeypatch)
+    pr = _web_project()
+    pr.metadata.modified_at = "2026-11-13T21:25:45+00:00"
+    pr.metadata.created_at = "2026-11-13T21:25:45+00:00"
+    golden = (FIXTURES / "report_food_web_1_23_1.html").read_bytes()
+    assert render_html(pr).encode("utf-8") == golden.replace(b"\r\n", b"\n")
+
+
+def test_biomass_cell_format():
+    from sespy.report import _fmt_biomass
+
+    cases = {1234567: "1234567", 1500000.0: "1500000", 0.25: "0.25", 10.0: "10", 0.0: "0",
+             0.0001: "0.0001", 123456789012345.0: "123456789012345", 0.1234567: "0.1234567"}
+    for b, want in cases.items():
+        assert _fmt_biomass(b) == want
+    assert "e" in _fmt_biomass(1e15) and "e" in _fmt_biomass(1e-5)
+
+
+def test_definition_notes_non_living_only_when_marked():
+    import html as htmllib
+
+    note = " Non-living members are not counted."
+    assert note not in htmllib.unescape(render_html(_web_project()))
+    pr = _web_project()
+    pr.isa_data.elements[0].non_living = True
+    assert FW_DEF + note in htmllib.unescape(render_html(pr))
+
+
 def _fw_unbiased_context():
     from sespy.report import _food_web_context
 
