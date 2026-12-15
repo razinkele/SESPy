@@ -16,7 +16,7 @@
 
 **Tech Stack:** Python 3.12, Shiny for Python (1.10.1 in the `sespy` env here, 1.9.0 in CI), pytest, Playwright (standalone e2e scripts), R (capture scripts only).
 
-**Spec:** `docs/superpowers/specs/2026-11-19-evidenced-polarity-design.md`, approved 2026-12-16 (rev 3). Read it with this plan. Where they differ, the spec wins, with one deliberate exception: the spec's "full app e2e" and "MosaicSES full e2e" gates run in CI (or on a machine that can hold them), never as a whole suite on these laptops, which run out of memory. Locally only single e2e files run (see Global Constraints). The spec's "one manual run through each entry point" is A10 Step 2b. Below, "spec L5" means the spec's library item L5 and "spec A3" its app item A3. The plan's own tasks are numbered L0-L13 and A1-A9 and do not match the spec's numbers.
+**Spec:** `docs/superpowers/specs/2026-11-19-evidenced-polarity-design.md`, approved 2026-12-16 (rev 3). Read it with this plan. Where they differ, the spec wins, with one deliberate exception: the spec's "full app e2e" and "MosaicSES full e2e" gates run in CI (or on a machine that can hold them), never as a whole suite on these laptops, which run out of memory. Locally only single e2e files run (see Global Constraints). The spec's "one manual run through each entry point" is A10 Step 2b. Below, "spec L5" means the spec's library item L5 and "spec A3" its app item A3. The plan's own tasks are numbered L0-L13 and A1-A10 and do not match the spec's numbers.
 
 **Versions:**
 - **sespy 1.25.0**: the next minor after #53's 1.24.0. No other branch claims 1.25.0.
