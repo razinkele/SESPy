@@ -65,7 +65,7 @@ One fix the reviewer suggested was wrong for QSEM: keying the re-map by (source,
 
 ### 6. Consensus ties depended on history (fixed)
 **Resolution (L8).**
-- A count tie is broken by the summed confidence per sign, the weighting `bayesian_consensus` uses.
+- A count tie is broken by the summed confidence per sign (`_rating_weight`, the weighting `polarity_posterior` uses).
 - Only an exact tie in both keeps the stored sign. That sign is itself a chosen or evidenced one, and the connection already shows as contested, so the facilitator settles it.
 - `tests/test_bayes_consensus.py` L145-152 ("UNWEIGHTED majority (tie -> '+')") is added to the Update list.
 

@@ -468,7 +468,8 @@ every connection in the 11 shipped templates (`sespy/templates/*.json` 4,
   `null` rating is a `-` vote. With no valid rating the connection keeps its
   sign.
 - A tie in the count is broken by the raters' summed confidence per sign
-  (the same weighting `bayesian_consensus` uses), not by `+` and not by
+  (`_rating_weight`, L1832, the weighting `polarity_posterior` uses), not by
+  `+` and not by
   the connection's history.
 - Only an exact tie in both keeps the stored sign. That sign is itself a
   chosen or evidenced one, and the connection is already shown as
