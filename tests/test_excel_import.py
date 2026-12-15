@@ -652,3 +652,11 @@ def test_biomass_text_number_ok_comma_and_inf_warn(tmp_path):
     assert _biomass_of(res) == [None, None, 7.0]
     assert len(res.warnings) == 1
     assert "row 2 ('1,5')" in res.warnings[0] and "row 3 ('inf')" in res.warnings[0]
+
+
+def test_try_float_oversized_int_is_not_numeric():
+    """openpyxl reads a decimal-free integer cell as a Python int; one past
+    the float range must not crash the import (OverflowError) but read as
+    non-numeric, so a biomass cell takes the warning path."""
+    assert _try_float(10**400) is None
+    assert _try_float(-(10**400)) is None

@@ -217,7 +217,7 @@ def _try_float(value) -> float | None:
     (empty/text/None/NaN/inf). Used to detect an FCM weight cell."""
     try:
         f = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return f if math.isfinite(f) else None
 
