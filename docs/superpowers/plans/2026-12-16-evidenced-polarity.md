@@ -1,5 +1,7 @@
 # Evidenced Polarity (R parity, issue #41) Implementation Plan
 
+**Plan status:** approved by the user 2026-12-16. Execution starts at L0 once PR #53 is merged and `v1.24.0` is tagged.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** SESPy never puts a sign on a connection unless there is evidence for it or the user chose it. Every entry point offers a translated sign picker with nothing preselected. R's pin moves to v1.37.16.
@@ -173,7 +175,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - Before starting, the user chooses one of:
   - (a) install R system-wide here, plus jsonlite;
   - (b) run Steps 2-4 on a machine that has R (unverified on DELL). Transport: there, check out `feat/evidenced-polarity` (pushed from here first), commit the regenerated files, push; here, `git fetch` and fast-forward;
-  - (c) a conda R env, no system install: `micromamba create -n rcap -c conda-forge r-base r-jsonlite`, then `micromamba run -n rcap Rscript …` in Step 3. A dry run on 2026-12-16 solved on win-64 (r-base 4.6.2, r-jsonlite 2.0.0); repeat `micromamba create -n rcap --dry-run -c conda-forge r-base r-jsonlite` first.
+  - (c) a conda R env, no system install: `micromamba create -n rcap -c conda-forge r-base r-jsonlite`, then `micromamba run -n rcap Rscript …` in Step 3. **Verified 2026-12-16:** env `rcap` exists on this laptop (R 4.6.2, jsonlite 2.0.0). Run against a separate clone at the current pin v1.35.6, all three capture scripts regenerated the 8 fixtures and the KB export byte-identical to the committed files. Use (c). A dry run on 2026-12-16 solved on win-64 (r-base 4.6.2, r-jsonlite 2.0.0); repeat `micromamba create -n rcap --dry-run -c conda-forge r-base r-jsonlite` first.
 - Hand-editing `r_tag`/`r_commit` in a fixture is **not** allowed. `sync()` treats the fixtures as captured provenance.
 - **Fallback:** if no R is available by the time L6 is next, **stop**. L6, A8 and L13 are blocked until L1 is done; never hand-edit the fixtures to get past it.
 
