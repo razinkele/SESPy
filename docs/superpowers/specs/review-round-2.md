@@ -23,7 +23,7 @@ not an independent review.
   spec (tables at the end).
 
 **Verdict: ready for the user's decisions after these fixes.** No blocking
-item is left open; six open questions (Q1-Q6) need the user.
+item is left open; seven open questions (Q1-Q7) need the user.
 
 ---
 
@@ -126,7 +126,12 @@ imported, and nothing is imported silently. Q4 keeps the stricter
 alternative: Commit disabled until every row is signed or removed.
 
 ### R2-15. Entry-point sweep: no further paths found (checked, no change)
-The app writes `project_data` in these places:
+An unfiltered grep of `sespy_app/` and `app.py` for `project_data.set`,
+`Connection(`, `IsaData(`, `_replace(`, `_persist(` and `connections=`
+finds connections written only by the entry points in the spec. The wizard's
+Next (L1012, L1018, L1081-1086) writes metadata and elements and keeps or
+prunes existing connections; PIMS, stakeholders and the Response Register
+write other project parts. In detail:
 - `ai_isa_wizard.py` Finish
 - `isa_data_entry.py` Add and edit; the edit panel saves the description only
 - `rate_connections.py`
@@ -143,6 +148,60 @@ writer of `Connection(` exists besides those in the table.
 ### R2-16. Short R file names in the spec (Minor, fixed)
 `common/choices.json`, `common/labels.json` and `SESPY_SCORER_NOTES.md` now
 carry their full paths.
+
+### R2-17. Rules v1.2 renumbered the framework rules (Important, fixed)
+At v1.35.6, `DAPSIWRM_FRAMEWORK_RULES.md` numbered R → R as rule 14; at
+v1.36.0 (rules v1.2) it is rule 13. Rules 6/7 were merged into rule 6, and the
+later rules moved down by one. SESPy's `RuleTarget.rule_id` strings come from
+the old numbering. `rule_id` is not shown in the app, but the re-pin makes
+the comment and the table wrong.
+**Resolution:** L4 lists the renumbering, and `tests/test_link_rules.py`
+follows it. R still carries `target_polarities` at v1.37.16: v1.36.0
+removed only the helpers that read them (`get_rule_default_polarity`,
+`default_polarity_for_matrix`, `infer_connection_polarity`). So
+`test_r_rules_parity.py` and `RuleTarget.polarity` stay valid.
+
+### R2-18. A new library can meet an old app outside the server (Important, fixed)
+MosaicSES declares `sespy>=1.13.0` and resolves the UI through
+`multises_app/sespy_ui.py`. A dev environment can therefore pair sespy
+1.25.0 with an older `sespy_app`. A deprecation shim would let the old wizard
+start and turn every `None` sign into `-`.
+**Resolution:** Release explains the pairing. New Q7 recommends removing the
+names, so a mismatched pair fails loudly at import.
+
+### R2-19. Q1's "R saves no citation" was too strong (Minor, fixed)
+R keeps no citation on accepted connections (matrix cells). It does save
+the AI assistant's pending suggestions, `polarity_source` included, for
+session recovery (`modules/ai_isa/data_persistence.R:22-33, 558-562`).
+**Resolution:** the Schema paragraph and Q1 say exactly that. SESPy has no
+saved wizard review state, so the recommendation stands.
+
+### R2-20. R wording reuse was inconsistent (Minor, fixed)
+`polarity.sign_dialog_title` was listed as verbatim, while "import step
+title" was listed as SESPy-only. R strings that exist but are not reused
+were not explained.
+**Resolution:** the import step title is `polarity.sign_dialog_title`. The
+spec lists the R keys it does not reuse (`needs_sign_count`,
+`left_out_unsigned`, `approve_blocked`, `direct_import_blocked`,
+`model_*_unsigned`, `export_left_out_unsigned`, `closes_loop`, `unset`),
+with the reason: each names an R control or feature SESPy lacks.
+
+### R2-21. The import step would mix languages (Minor, fixed)
+"Load into project", the preview strings and the "Imported N elements…"
+summary are hard-coded English (`import_data.py` L151-155, L160-190,
+L265-269). A translated Commit label would sit next to them.
+**Resolution:** they become keys in the same release.
+
+### R2-22. QSEM re-map key checked (no change)
+`qsem_to_isa` numbers elements by position (`N001`…, `qsem_import.py`
+L129-131), independent of the assigned type. So signs keyed by mapped
+(source, target) survive the re-map. The spec now says so.
+
+### R2-23. Version targets assumed the next numbers (Minor, fixed)
+The app may need a release pinning sespy 1.24.0 before this one.
+**Resolution:** the targets read "first library minor after 1.24.0"
+and "first app minor after the one pinning 1.24.0", expected 1.25.0 and
+1.5.0.
 
 ---
 

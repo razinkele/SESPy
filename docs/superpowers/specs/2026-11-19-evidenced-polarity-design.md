@@ -22,8 +22,10 @@ v1.17.0, schema 9, R pin v1.35.6) and corrected by review round 1
 - R `razinkele/SESTool` (`MarineSABRES_SES_Shiny/`): evidenced polarity shipped
   in **v1.36.0** (`a2d4ea7`); latest release **v1.37.16** (`eb7c33d`).
 
-**Targets.** Library **sespy 1.25.0** (first release after 1.24.0), then
-**sespy-app 1.5.0** pinning it (or the next app minor if 1.5.0 is used first).
+**Targets.** Library: the first minor after #53's 1.24.0, expected
+**sespy 1.25.0**. App: the first app minor after the release that pins
+sespy 1.24.0 (if any), expected **sespy-app 1.5.0**, pinning the library
+release. The numbers below assume 1.25.0 / 1.5.0.
 R pin **v1.37.16** (see "R pin"). No schema bump under the recommended option;
 schema **13** only if the user chooses to persist the citation (Open question Q1).
 
@@ -73,6 +75,9 @@ no counterpart, this document says so.
   `unsigned_on_load`, the unsigned rationale display, a defined
   old-project regression corpus, the whole Claude sign section, and how the
   "blocks direct import" acceptance item is met.
+- **Rules v1.2 numbering**: the `RuleTarget.rule_id` strings follow R's
+  renumbered rules (L4).
+- **Q7**: a newer library meeting an older app fails at import, by design.
 
 ## Why
 
@@ -257,9 +262,12 @@ appended last so positional construction in `lookup_knowledge_base` is the
 only change). Both are in-memory only.
 
 **Schema.** None of the above is serialised, so there is **no schema bump**
-(recommended; R does not persist `polarity_source` either: its save path,
-`modules/ai_isa/data_persistence.R:325-360`, refuses an unsigned connection and writes signs into adjacency-matrix cells
-only). If Q1 decides to keep the citation on saved connections, it becomes
+(recommended). R keeps no citation on an accepted connection: its matrix
+writer (`modules/ai_isa/data_persistence.R:325-360`) refuses an unsigned
+connection and writes only `+strong:4`-style cells. R does save the AI
+assistant's pending review state, suggestions with their `polarity_source`
+included, for session recovery (`data_persistence.R:22-33, 558-562`); SESPy's
+wizard has no saved review state, so there is nothing to port there. If Q1 decides to keep the citation on saved connections, it becomes
 `Connection.polarity_source: str` (kw_only, default `""`) at **schema 13**, in
 the repo's pattern: serialised only when non-empty; read only from files
 stamped `>= 13` (`_isa_from_dict` gate, as `weight` at L291); validated as a
@@ -327,14 +335,28 @@ for R's wording in its 9 languages):
 | `polarity.remove_link` | `common.polarity.remove_link` (new in 1.37.5) | Remove this link |
 | `polarity.sign_dialog_title` | `common.polarity.sign_dialog_title` | Choose the sign for new connections |
 
+`polarity.sign_dialog_title` is the import Choose-signs step's title.
+R keys **not** reused, because their text names R controls SESPy lacks:
+`common.polarity.needs_sign_count` ("…before they can be approved"),
+`left_out_unsigned` ("Pick a sign for them in Review"), `approve_blocked`
+(per-card approve), `direct_import_blocked` (R's Direct import),
+`model_*_unsigned` and `export_left_out_unsigned` (no SESPy counterpart),
+`closes_loop` (graphical creator) and `unset` (SESPy shows the
+"Choose a sign" prompt instead).
+
 SESPy-only keys (wording left to the builder, 9 languages, no R test):
 Standard Entry Add refused without a sign; the three Standard Entry
 notifications now hard-coded in English (`isa_data_entry.py` L480, L484,
 L491); Rate Connections save refused without a sign; wizard Finish refused
-("N connections need a sign before you can finish"); import step title,
-Commit label "Import, leaving out N links without a sign", "no connection
-was signed, only the elements were imported"; load warning "N connections
-without a sign were left out". R's own non-English strings still await
+("N connections need a sign before you can finish"); the import Commit
+labels ("Import, leaving out N links without a sign" and today's hard-coded
+"Load into project", `import_data.py` L151-155), "no connection was
+signed, only the elements were imported", and the import strings next to
+the new step that are hard-coded English today ("No file uploaded yet.",
+"Preview", "Errors" and the preview list, L160-190; "Imported N elements
+and N connections.", L265-269), so the step does not mix languages; load
+warning "N connections without a sign were left out" (saying the links are
+gone once the project is saved). R's own non-English strings still await
 native-speaker review; say so in the CHANGELOG.
 
 ### Library part (sespy 1.25.0)
@@ -368,10 +390,17 @@ JSON examples (L214-219) are removed or reworded; the JSON schema drops `polarit
 **L4. Link rules** (`link_rules.py`, `constants.py`). `default_polarity` and
 `seed_polarity` are deleted (R removed `default_polarity_for_matrix` and
 `get_rule_default_polarity`). `classify`, `rule_id`, `note_for` and the
-off-rule note stay. The module docstring (L1-2) and the `constants.py`
+off-rule note stay. Rules v1.2 (R v1.36.0) renumbered the rules, so the
+`RuleTarget.rule_id` strings, copied from the v1.35.6 numbering, follow R's
+new numbers: "6-7"→"6", "8"→"7", "9"→"8", "10"→"9", "11"→"10",
+"12"→"11", "14"→"13" (R→R), "16"→"15", "17"→"16", "18"→"17"; "1"-"5"
+and "ExUP" stay (`tests/test_link_rules.py` follows). `rule_id` is not shown
+in the app (no caller outside the library and its tests). The module docstring (L1-2) and the `constants.py`
 comment (L203-213) say the rule table decides only which transitions are
 valid. `RuleTarget.polarity` stays because `tests/parity/test_r_rules_parity.py`
-pins the table to R; nothing reads it to seed a sign.
+pins the table to R, and R still carries `target_polarities` at v1.37.16
+(v1.36.0 removed only the helpers that read them); nothing reads it to seed
+a sign.
 
 **L5. Excel/Kumu import** (`excel_import.py`). Per row:
 - A numeric, non-zero FCM Strength cell gives its sign (today's rule, before
@@ -496,7 +525,9 @@ The docstring (L1741) follows. *(Our call.)*
 - **QSEM re-map:** with "Assign DAPSIWRM types" ticked, Commit rebuilds the
   connections (`build_project` again, L245-249). Chosen signs and removals
   are keyed by (source id, target id) after id mapping and applied after the
-  re-map build; the re-map does not reopen the step.
+  re-map build; the re-map does not reopen the step. The ids survive the
+  re-map because `qsem_to_isa` numbers elements by position (`N001`…,
+  `qsem_import.py` L129-131), not by type.
 - Import warnings (`ValidationResult.warnings`, from #53, including L5's
   non-sign polarity cells) are listed in the preview.
 
@@ -572,7 +603,8 @@ R changes after v1.36.0 and their fate in this port:
 | 1.36.1 | CLD delete leaves Standard Entry stale | no counterpart (no CLD editor) |
 | 1.36.2 | template reload showed the edited CLD | no counterpart; SESPy's CLD re-renders from the project |
 | 1.36.3 | SES Models library reports unplaced signed rows; CLD positions | no counterpart |
-| 1.37.2 | review Back keeps the review; reverse-named matrix links | no counterpart |
+| 1.37.2 | review Back keeps the review; stale approvals cleared when the elements change; reverse-named matrix links | Back and matrix links: no counterpart; stale approvals: covered by the keyed review state (A3) |
+| 1.36.0 (rules v1.2) | rules renumbered in `DAPSIWRM_FRAMEWORK_RULES.md` | `RuleTarget.rule_id` follows (L4) |
 | 1.37.5 | **"Remove this link" in the sign dialog** | **ported** (A1, A5; key `polarity.remove_link`) |
 | 1.37.5 | last Approve/Reject replayed onto the row now at that index | ported as the keyed review state (A3) |
 | 1.37.6 | regenerating keeps approved connections by name | no counterpart (wizard commits on Finish) |
@@ -720,13 +752,22 @@ Order (each step merged and tagged before the next):
 4. Re-check MosaicSES on the server. Close #41; open the MosaicSES follow-up
    and the rating-validation follow-up.
 
-A library release alone is never deployed: the app pins an exact tag, so the
-app at 1.4.x keeps running sespy 1.23.1 until 1.5.0 ships.
+A library release alone is never deployed: the app pins an exact tag and
+`deploy/deploy.sh` vendors it, so the server keeps sespy 1.23.1 under app
+1.4.x until 1.5.0 ships. Outside the server a new library can meet an older
+app, for example in a MosaicSES dev environment, which declares
+`sespy>=1.13.0` and loads the app's modules through `sespy_ui.py`. With the
+names removed (Q7), such a pair fails at import (`seed_polarity`,
+`CONNECTION_POLARITY_LABELS`) instead of silently turning a `None` sign into
+`-` in the old wizard. The library CHANGELOG says "requires sespy-app ≥ 1.5.0
+for the UI".
 
 ## Open questions for the user
 
-- **Q1. Persist the citation?** Recommended: **no** (R parity; R shows
-  "from:" only during review and saves no citation; no schema bump). If yes:
+- **Q1. Persist the citation?** Recommended: **no** (R parity for accepted
+  connections: R shows "from:" during review and keeps no citation on an
+  accepted link; it saves citations only inside its assistant's recovery
+  state, which SESPy lacks; no schema bump). If yes:
   `Connection.polarity_source` at schema 13, min reader 1.25.0, as described
   under "Schema", and the CLD/edit panel could show it later.
 - **Q2. A file with `polarity: null` on load.** Recommended: leave those
@@ -748,6 +789,12 @@ app at 1.4.x keeps running sespy 1.23.1 until 1.5.0 ships.
 - **Q6. Claude backend sign.** Recommended: drop it (schema without
   `polarity`, sign-neutral rationale). Alternative: request it but discard it
   and show the rationale as is (diverges from R5).
+- **Q7. Old app with new library.** Recommended: remove `default_polarity`,
+  `seed_polarity` and `CONNECTION_POLARITY_LABELS` in 1.25.0 with no shim,
+  so a mismatched pair fails loudly at import. A shim would let an old app
+  start and invent `-` for every unsigned wizard row. Alternative: keep them
+  one release as deprecated aliases, and add a MosaicSES dependency bump
+  (`sespy>=1.25.0` together with sespy-app ≥ 1.5.0).
 
 ## Left to the builder
 
