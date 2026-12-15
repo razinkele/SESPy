@@ -4,6 +4,21 @@ Ready-to-paste issue drafts. Review and open manually.
 
 ---
 
+## ✅ SHIPPED — LLM-assisted CLD edge suggestion (pre-population step in wizard)
+
+**Status:** ✅ Opened as razinkele/SESPy#54 (2026-12-15)
+
+**Source paper:** Van Lissa C. J., Roefs A. & Rosenbusch H. (2026). CLDassist: LLM-assisted CLD construction. *PsyArXiv* preprint. https://doi.org/10.31234/osf.io/gu9yq
+**Alert week:** 2026-12-15
+
+**Motivation.** When a user defines N variables in SESPy's CLD wizard, edge enumeration grows quadratically with variable count. `theoraizer` demonstrates that an LLM can suggest a candidate edge set from variable names and DAPSIWR types alone, reducing expert effort from O(N²) pair evaluations to a review-and-correct task. SESPy already has K1 LLM connection-scorer infrastructure (#33, #39, #48) for scoring user-specified edges; this adds the upstream *suggestion* step.
+
+**Proposal.** Add an optional "Suggest connections" button in the CLD variable-definition step that calls the K1 backend with the variable list and returns a reviewable `(source, target, polarity, rationale)` table. Accepted rows pre-populate the edge grid. Off by default; no new LLM dependency.
+
+**Effort:** Medium. **Labels:** enhancement, analysis.
+
+---
+
 ## ✅ SHIPPED — KL-divergence early-warning step for cascade vulnerability in `sespy/network.py`
 
 **Status:** ✅ Opened as razinkele/SESPy#25 (2026-09-04) · shipped in v1.7.0 (2026-09-05; table column + line, no chart exists; departure can only follow a step-1 threshold — see closing comment)
