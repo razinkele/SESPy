@@ -1,10 +1,10 @@
 # Evidenced Polarity in SESPy (R parity)
 
-**Status:** draft, **rev 3: independent review applied, awaiting final user
-approval** (2026-12-15). Revised for the library/app split; review round 2
-(`review-round-2.md`, self-review) and review round 3 (`review-round-3.md`,
-independent review of 1a2936e) are applied; the user's decisions are under
-"Decisions". Not approved for implementation.
+**Status:** **approved 2026-12-16** (rev 3). Revised for the library/app
+split; review round 2 (`review-round-2.md`, self-review) and review round 3
+(`review-round-3.md`, independent review of 1a2936e) are applied; the user's
+decisions are under "Decisions". Implementation plan:
+`docs/superpowers/plans/2026-12-16-evidenced-polarity.md`.
 **Issue:** razinkele/SESPy#41.
 **History:** rev 1 written 2026-11-19 against the monolith (`main` 0c38fbb,
 v1.17.0, schema 9, R pin v1.35.6) and corrected by review round 1
@@ -75,8 +75,8 @@ no counterpart, this document says so.
   Entry through `multises_app/sespy_ui.py`; its own sign defaults moved to
   `multises/bowtie_bridge.py:268-273, 852`.
 - **Decisions** (D1-D7) replace the open questions: D1, D2, D4, D5 decided
-  by the user on 2026-12-15; D3, D6, D7 recommended and adopted unless the
-  user objects.
+  by the user on 2026-12-15; D3, D6, D7 recommended, then approved by the
+  user with rev 3 on 2026-12-16.
 - **Review round 2** (`review-round-2.md`, 23 findings) is applied: anchor
   fixes, a 9-language R wording test, the one-load lifetime of
   `unsigned_on_load`, the unsigned rationale display, a defined
@@ -260,8 +260,7 @@ edit never repeats the warning.
   deliberate exception to Goal 1 (D3). Every scanned project, template and
   sample has the key. `_isa_from_dict` counts such connections and logs one
   line per load ("N connections had no polarity key and were loaded as +"),
-  so the exception is visible. *(D3, recommended; adopted unless the user
-  objects.)*
+  so the exception is visible. *(D3, approved.)*
 
 `ValidationResult` (`persistent_storage.py` L33-37, plus `warnings` from #53)
 gains `unsigned: list[UnsignedRow]`: the rows left out of `result.project`,
@@ -907,7 +906,9 @@ User decisions (2026-12-15):
 - **D5. R pin v1.37.16** (`eb7c33d`). Update the issue's acceptance item
   (which says v1.36.0, `a2d4ea7`) accordingly.
 
-Recommended, adopted unless the user objects (not asked separately):
+Approved by the user with rev 3 (2026-12-16), together with the behaviour
+changes of review round 3 (null ratings ignored, confidence-weighted ties,
+explicit sign beats Strength):
 
 - **D3. Absent `polarity` key on load keeps `+`.** Every SESPy writer writes
   the key, so only foreign files are affected, and old files load unchanged.
