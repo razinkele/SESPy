@@ -1,11 +1,68 @@
-# Evidenced Polarity in SESPy (R v1.36 parity)
+# Evidenced Polarity in SESPy (R parity)
 
-**Date:** 2026-11-19 (revised after review round 1). **Issue:** razinkele/SESPy#41.
-**Base:** `main` 0c38fbb (v1.17.0, schema 9, R pin v1.35.6). **Target:** SESPy v1.18.0.
-**Authority:** the R design `MarineSABRES_SES_Shiny/docs/superpowers/specs/2026-11-17-evidenced-polarity-design.md`
-(SESTool, shipped in R v1.36.0, live as v1.36.3 `31e06e5`). Where this
-document is silent, the R design decides; where SESPy has no counterpart,
-this document says so.
+**Status:** draft, **rev 2** (2026-12-15), revised for the library/app split.
+Awaiting review round 2 and user approval; not approved for implementation.
+**Issue:** razinkele/SESPy#41.
+**History:** rev 1 written 2026-11-19 against the monolith (`main` 0c38fbb,
+v1.17.0, schema 9, R pin v1.35.6) and corrected by review round 1
+(`review-round-1.md`, 24 findings). Rev 2 re-bases it on the split repos.
+
+**Bases.**
+- Library `razinkele/SESPy` (package `sespy`): `main` 15fa804, sespy
+  **1.23.1**, project schema **11**, R pin **v1.35.6** (`d1a655a`).
+  Open PR #53 (`feat/food-web-biomass`, sespy **1.24.0**) takes schema **12**
+  and adds `ValidationResult.warnings`.
+- App `razinkele/sespy-app` (package `sespy_app`): `main` eeedf68,
+  sespy-app **1.4.2**, pinned to `sespy @ …@v1.23.1` (`pyproject.toml:9`).
+- R `razinkele/SESTool` (`MarineSABRES_SES_Shiny/`): evidenced polarity shipped
+  in **v1.36.0** (`a2d4ea7`); latest release **v1.37.16** (`eb7c33d`).
+
+**Targets.** Library **sespy 1.25.0** (first release after 1.24.0), then
+**sespy-app 1.5.0** pinning it (or the next app minor if 1.5.0 is used first).
+R pin **v1.37.16** (see "R pin"). No schema bump under the recommended option;
+schema **13** only if the user chooses to persist the citation (Open question Q1).
+
+**Authority.** The R design `docs/superpowers/specs/2026-11-17-evidenced-polarity-design.md`
+(SESTool, unchanged up to v1.37.16) plus R's post-1.36 changes listed under
+"R pin". Where this document is silent, the R design decides; where SESPy has
+no counterpart, this document says so.
+
+## Changes since rev 1
+
+- **Split.** Every reference is re-located to the library (`sespy/…`, this
+  repo) or the app (`sespy_app/…`, sespy-app repo) with current line anchors
+  (table "Where SESPy invents a sign today"). The work is split into a
+  library part (L1-L10) and an app part (A1-A9). The library releases first;
+  the app pins it.
+- **Translations live in the library** (`sespy/translations/core.json`; the
+  app reads them from the installed package, `tests/_paths.py`), so all new
+  keys, in 9 languages, ship in the library release even though the app uses
+  them.
+- **Versions.** Target sespy 1.25.0 (was 1.18.0) after #53's 1.24.0;
+  sespy-app 1.5.0. Schema stays at whatever is current (12 after #53) unless
+  Q1 chooses to persist the citation, which then takes schema 13.
+- **R pin** v1.37.16 instead of v1.36.3. The polarity code is identical from
+  v1.36.0 to v1.37.16 except the 1.37.5 "Remove this link" row option, which
+  this design now ports. The pin move touches both repos (fixture copies and
+  hard-coded tags in the app).
+- **Load-side carrier.** The count of connections left out on load now has a
+  defined home (`Project.unsigned_on_load`), reachable from `load_project`,
+  `read_autosave`, `Project.from_dict` (MosaicSES) and the import parsers.
+- **New since rev 1 in SESPy:** `Connection.weight` (schema 11, Excel
+  magnitude column) must survive the choose-signs step and is never a sign;
+  the food-web derived graph and loop polarity `"0"` are listed as derived,
+  never persisted. "FCM weight" now always means the numeric Strength cell, never
+  `Connection.weight`.
+- **Templates.** `r_template_mapper` runs only at sync time; the coverage
+  test now targets the 11 shipped JSON templates (library) and the app's
+  `data/sample_ses.json` (app).
+- **Wizard review state** now also follows R 1.37.2/1.37.5: state keyed by
+  connection, never by row position, and generation-numbered ids for every
+  rebuilt row input (not only the pickers).
+- **MosaicSES** re-located (checkout 850ea39): it embeds the app's Standard
+  Entry through `multises_app/sespy_ui.py`; its own sign defaults moved to
+  `multises/bowtie_bridge.py:268-273, 852`.
+- **Open questions** are collected in one section for the user.
 
 ## Why
 
@@ -15,7 +72,7 @@ depending on the system and on how each element is phrased. Filling in a
 "typical" sign restricts modelling and quietly puts wrong loops into models.
 R now fills a sign only from evidence and otherwise makes the user choose
 before a connection is accepted. SESPy treats R as the source of truth and
-still invents signs in several places (see "SESPy today").
+still invents signs in several places (next section).
 
 ## Goals
 
@@ -24,26 +81,36 @@ still invents signs in several places (see "SESPy today").
 2. Every place that creates connections offers a clear, translated way to
    pick the sign, with nothing preselected when there is no evidence.
 3. Saved data is unchanged in format: every saved connection still has `+`
-   or `-`. No schema bump (no new serialised field).
+   or `-`. Under the recommended Q1 answer there is no new serialised field
+   and no schema bump.
+4. Existing saved projects, templates and the sample load unchanged.
 
 ## Non-goals
 
 - No third "unknown" polarity in saved projects, exports or analysis.
 - No migration: signs already saved stay as they are.
 - No change to analysis or simulation code (loops, dynamics, Bayes,
-  Monte-Carlo perturbation), which only ever sees saved `+`/`-`.
+  Monte-Carlo perturbation, food web, propagation), which only ever sees
+  saved `+`/`-`.
 - No new evidence sources beyond R's. R's only use of knowledge-base
-  `references` as evidence is in its unreachable knowledge-DB seeding branch
-  (`connection_generator.R:731-741`; its only caller passes no regional sea or
-  habitat), and SESPy has no counterpart, so the context KB's `references`
-  stay report-only.
+  `references` as evidence is its knowledge-DB seeding branch
+  (`modules/ai_isa/connection_generator.R:725-747` at v1.37.16), which the app
+  never reaches (its only caller passes no regional sea or habitat). SESPy has
+  no counterpart, so the context KB's `references` stay report-only.
 - No sign editing for existing connections in the Standard Entry edit panel
-  (it edits the description only today).
+  (it edits the description only, `sespy_app/modules/isa_data_entry.py:416-470`).
 - `Rating.polarity` validation on load (today unchecked; a `null` rating is
-  counted as `-` by `recompute_consensus`). Follow-up issue. *(Our call.)*
-- MosaicSES code changes. MosaicSES's own sign defaults (`bowtie_bridge.py:714`,
-  channel and archetype defaults) are a follow-up issue in the MosaicSES repo.
-  See "MosaicSES" below for what does change for its users.
+  counted as `-` by `recompute_consensus`, `sespy/network.py:1756-1757`).
+  Follow-up issue. *(Our call.)*
+- MosaicSES code changes. Its own sign defaults
+  (`multises/bowtie_bridge.py:268-273` `_add(..., polarity, ...)` and `:852`
+  `polarity="+"`, channel and archetype defaults) are a follow-up issue in the
+  MosaicSES repo. See "MosaicSES".
+- R's other post-1.36 review-state work (1.37.2 Back keeps the review, 1.37.6
+  regenerating keeps approved connections matched by name, 1.37.8 template
+  links shown as approved) has no SESPy counterpart: the SESPy wizard commits
+  on Finish and has no persistent review list. Only the keyed-state rule
+  below is ported.
 
 ## Anti-goals
 
@@ -53,94 +120,155 @@ still invents signs in several places (see "SESPy today").
 - "Typical: −" hints next to the picker, including signs implied by
   rationale text.
 
-## SESPy today (from a code survey of `main` 0c38fbb, verified in review)
+## Where SESPy invents a sign today
 
-| Entry point | Today with no evidence | File |
+Surveyed on library 15fa804 and app eeedf68. "lib" = `razinkele/SESPy`,
+"app" = `razinkele/sespy-app`.
+
+| Entry point / item | Today with no evidence | Repo: file and lines |
 |---|---|---|
-| Standard Entry add link | rule sign, else `+`; radio preselects `+`; re-seeds on endpoint change, overriding the user | `modules/isa_data_entry.py` L89-94, L186-193, L494-496; `link_rules.py` L55-72 |
-| SES Wizard, rule-based scorer | KB sign for exact **and** synonym matches; keyword heuristics; final `+` | `connection_scorer.py` L127-184 (port of R `detect_polarity`) |
-| SES Wizard, Claude backend | the LLM's sign | `claude_backend.py` L214-260, L395-458 |
-| SES Wizard review/Finish | boolean switch per row (cannot be unset) | `modules/ai_isa_wizard.py` L382-386, L1300-1405 |
-| Rate Connections | radio preselects `+`; `or "+"`; consensus tie → `+` | `modules/rate_connections.py` L194-196, L277; `network.py` L1315-1344 |
-| Excel/Kumu import | first polarity cell, else Label `-` → `-`, else `+`; FCM weight 0 → `+`; a non-`+`/`-` polarity cell fails the whole workbook | `excel_import.py` L120-147, L223-228 |
-| QSEM import | absent/unknown/"neutral" → `+` | `qsem_import.py` L156-160 |
-| R templates | absent sign → `+` (never fires on the 11 shipped templates) | `r_template_mapper.py` L163 |
-| Data model | `Connection.polarity` defaults to `+`; JSON `null` passes the load validator and round-trips as `None`; nothing validates on save | `data_structure.py` L152-163, L190-268; `persistent_storage.py` L104-109, L145-187 |
+| Standard Entry add link | radio preselects `+`; rule sign seeded on endpoint change, overriding the user; `or "+"` on Add | app: `sespy_app/modules/isa_data_entry.py` L23, L29 (imports), L88-93 (radio), L186-193 (`_seed_polarity`), L494-496 (`or "+"`); lib: `sespy/link_rules.py` L1-2 (docstring), L57-61 `default_polarity`, L69-74 `seed_polarity` |
+| Rule table | per-pair `RuleTarget.polarity`; R's per-source `default_polarity` was never ported (comment) | lib: `sespy/constants.py` L203-213 (comment), L216-219 `RuleTarget` |
+| Polarity labels | hard-coded English `CONNECTION_POLARITY_LABELS` | lib: `sespy/constants.py` L62-65; used by app `isa_data_entry.py` L23/L91, `rate_connections.py` L13/L195 |
+| Wizard, rule-based scorer | KB sign for exact **and** synonym matches; keyword heuristics; final `+` | lib: `sespy/connection_scorer.py` L39-116 (heuristic lists, `_analyze_polarity_phrase`), L118-124 `detect_polarity`, L127-184 `_polarity_from_match`, L187 `_select_verb`, L280-291 (use in `_generate_smart_connections`) |
+| KB match | `KBMatch` has no `source` (citation dropped) | lib: `sespy/r_connection_kb.py` L25-29, L169-197 `lookup_knowledge_base`; data `sespy/data/r_kb/ses_connection_db.json` (137 entries, all with `source`) |
+| Wizard, Claude backend | the LLM's sign | lib: `sespy/claude_backend.py` L53-57 (`DropReason` incl. `invalid_polarity`), L160-220 (prompt; rubric L169-170, examples L214-219), L255-270 (schema, `polarity` L260, required L266), L408, L430-433, L457 |
+| Wizard review / Finish | boolean switch per row (cannot be unset); positional ids | app: `sespy_app/modules/ai_isa_wizard.py` L318-336 `ROW_JS`, L339-412 `_render_suggestions_table` (label L387-388, switch L389, swap L392, accept L398, `data-pol` L404), L513 `_dedup_accepted`, L1112 (suggestions set), L1300-1312 `_apply_row_edits`, L1314-1406 `_on_finish` (dedup L1373, `Connection(...)` L1387-1389, `wizard_active.set(False)` L1401), L1440-1494 step render (reads `wizard_claude_status` L1490) |
+| Rate Connections | radio preselects `+`; `or "+"` | app: `sespy_app/modules/rate_connections.py` L194-196, L277 |
+| Consensus | majority, tie → `+`; a `null` rating counts as `-` | lib: `sespy/network.py` L1735-1765 (tie L1756-1757) |
+| Excel/Kumu import | FCM numeric Strength decides first (0 → `+`); else first polarity cell, stripped, passed through (a non-`+`/`-` value fails the whole workbook in the validator); else Label starting `-`/U+2212 → `-`, anything else `+` | lib: `sespy/excel_import.py` L178-186 `_row_polarity`, L198-206 `fcm_weight_to_fields`, L282-290 (sign decision), L291-301 (magnitude → `weight`), L303-314, L316-333 (payload → `validate_project_payload`) |
+| QSEM import | absent/unknown/`neutral` → `+` | lib: `sespy/qsem_import.py` L159; `build_project` L181-195 |
+| R template conversion (sync time only) | absent sign → `+` (never fires on the 7 R templates) | lib: `sespy/r_template_mapper.py` L163-165; imported only by `sespy/r_template_catalogue.py` L31 |
+| Data model | `Connection.polarity` and `Rating.polarity` default `+`; JSON `null` passes the validator and round-trips as `None`; nothing validates on save | lib: `sespy/data_structure.py` L157-163 (`Rating`), L168-189 (`Connection`), L232-325 `_isa_from_dict`, L328-340 `_connection_to_dict`, L639-676 `Project.to_dict`, L887-896 `ConnectionSuggestion`; `sespy/persistent_storage.py` L33-37, L106-111, L162-188, L191-199, L202-205 |
 
-KB matches already carry a literature `source` (all 137 entries of
-`data/r_kb/ses_connection_db.json`), but `KBMatch` drops it.
+Places that look like sign sources but are **evidence or derived**, and stay:
+`fcm_weight_to_fields` for a non-zero numeric Strength (file evidence);
+`recompute_consensus` majority (raters' own choices); `bayesian_consensus`
+(`network.py` L1890-1906) and `_perturbed_connections` (L1950-1965), analysis
+only; `food_web.py` L260-262 (signs of the derived trophic graph, never
+persisted); `network.py` L1058 and L1095 (loop polarity, `"0"` = ambiguous,
+analysis output).
 
-SESPy has no CLD editor and no graphical SES creator, so R entry points 3
-and 4 have no counterpart. The import UI is `modules/import_data.py`.
+**No counterpart in SESPy** (checked by grep in both trees):
+- R's CLD editor (`modules/cld_visualization_module.R`). SESPy's CLD
+  (`sespy_app/modules/cld_visualization.py`) is a read-only pyvis view: no
+  manipulation/add-edge code.
+- R's graphical SES creator (`modules/graphical_ses_creator_module.R`,
+  `graphical_ses_network_builder.R`): no SESPy module.
+- R's SES Models library (`modules/ses_models_module.R`): no SESPy module.
+- R's adjacency-matrix import and Standard Entry "Linked to" workbooks
+  (`functions/matrix_from_linked.R`): SESPy's Excel import reads a
+  Connections sheet only.
+- R's AI-assistant "Approve all": SESPy's analogue is the single Finish
+  (entry point A3).
 
 ## What counts as evidence
 
-As R (`functions/polarity_evidence.R`):
+As R (`functions/polarity_evidence.R`, `evidenced_polarity`):
 
 - the match `r_connection_kb.lookup_knowledge_base` returns (its **single
   best-scoring** match) having `match_quality == "exact"` (both regex
   patterns hit), a `+`/`-` polarity and a non-blank `source`. A higher-scoring
   synonym match means no evidence; do not search for another exact entry.
   Wherever such a sign is shown, its citation is shown as "from: <citation>";
-- a sign in a shipped template;
-- a sign in an imported file: a `+`/`-` polarity cell; a Kumu Label that,
-  stripped, starts with `+` (gives `+`) or `-`/U+2212 (gives `-`; U+2212 is a
-  SESPy extension); a non-zero FCM weight; a QSEM `positive`/`negative`;
+- a sign in a shipped template (the 11 JSON files under `sespy/templates/`)
+  or in the app's shipped sample (`data/sample_ses.json`);
+- a sign in an imported file: a polarity cell that, stripped, is `+`, `-` or
+  U+2212; a Kumu Label that, stripped, starts with `+` (gives `+`) or
+  `-`/U+2212 (gives `-`; U+2212 is a SESPy extension, R's
+  `import_label_polarity` takes ASCII only); a non-zero FCM numeric Strength;
+  a QSEM `positive`/`negative`;
 - a sign the user chose earlier, including a rater's own rating.
 
 Not evidence: synonym KB matches, the keyword/phrase heuristics, the rule
-table's signs, and signs proposed by the Claude backend. *(Our call for
-Claude, following R's treatment of ML predictions: a model's guess is not
-evidence.)*
+table's signs, signs proposed by the Claude backend *(our call, following R's
+treatment of ML predictions)*, `Connection.weight` (a magnitude, never
+signed), and an FCM Strength of 0.
 
 ## Design
 
-### Representation and persistence
+### Representation and persistence (library)
 
 A suggested-but-not-accepted connection may carry `polarity = None`. That
 state lives only in pending objects (wizard suggestion rows, import rows
-awaiting a sign, the Standard Entry form before Add). It never reaches
-`Project.isa.connections`.
+awaiting a sign, the Standard Entry form before Add, connections left out on
+load). It never reaches `Project.isa_data.connections`.
 
-Two guards, as R guards the write side:
+**Write side (as R).** `Project.to_dict` (`data_structure.py` L639-676) skips
+any connection whose polarity is not `+`/`-`, logging an error naming
+source→target. `save_project_atomic`, `project_to_bytes`, autosave
+(`sespy/autosave.py`, via `save_project_atomic`) and MosaicSES
+(`c.project.to_dict()`) all go through it, so none can write `null`. A unit
+test covers each of `to_dict`, `save_project_atomic`, `project_to_bytes`.
+The skip changes no schema stamp (`out_schema` is chosen from the remaining
+connections).
 
-- **Write side.** `_connection_to_dict` (or `Project.to_dict`) refuses a
-  connection whose polarity is not `+`/`-`: it logs an error naming
-  source→target and skips that connection. So `save_project_atomic`,
-  `project_to_bytes` and autosave can never write `null`. A unit test covers
-  each of the three paths.
-- **Load side.** `validate_project_payload` keeps accepting `null`
-  structurally (as today). The loader leaves such connections out of
-  `isa.connections` and the UI shows a translated warning with the count
-  ("N connections without a sign were left out"). No SESPy writer has ever
-  written `null`, so this only affects hand-edited or foreign files; autosave
-  recovery and recent projects keep working. An absent `polarity` key keeps
-  today's `+` default (every SESPy writer always writes the key, and old
-  files must load unchanged). *(User decision needed: the alternative is a
-  sign picker on load, as for imports. Recommended: leave out with a
-  warning.)*
+**Load side.** `validate_project_payload` keeps accepting `null` structurally
+(as today) and keeps checking a `null`-polarity row's refs, self-loop,
+strength, delay, description and weight like any row. `_isa_from_dict`
+(L232-325) leaves `polarity: null` connections out of `IsaData.connections`
+and logs a warning; `Project.from_dict` stores them in a new
+`Project.unsigned_on_load: list[Connection]` (`field(default_factory=list,
+kw_only=True, compare=False)`, never serialised, like `newer_build`). So
+`load_project`, `read_autosave`, recent projects, the template loader and
+MosaicSES's `Project.from_dict` all see the same thing. `load_sample` (returns
+`IsaData`) drops and logs.
 
-The `Connection` dataclass default stays `+` for internal and test
-construction (about 66 test constructions rely on it); no user-facing path may
-rely on it, which each entry point below enforces and the write guard backs up.
+- The app shows a translated warning with the count after any load that
+  leaves connections out (A8). *(Q2: the alternative is the Choose-signs
+  step on load. Recommended: leave out with a warning.)*
+- No SESPy writer has ever written `null`, so this only affects hand-edited
+  or foreign files. Autosave recovery and recent projects keep working (they
+  no longer face a `None` sign downstream).
+- An **absent** `polarity` key keeps today's `+` default: every SESPy writer
+  always writes the key, and old files must load unchanged. *(Q3 asks whether
+  to keep this.)*
 
-`ConnectionSuggestion` (`data_structure.py` L793-803; its `source` field is
-the element id) gets `polarity: str | None` and a new
-`polarity_source: str = ""` (the citation, R's name). `KBMatch` gets
-`source: str` (no clash there). Both are in-memory only, so there is no schema
-bump.
+`ValidationResult` (`persistent_storage.py` L33-37, plus `warnings` from #53)
+gains `unsigned: list[Connection]`: the rows left out of `result.project`,
+copied from `project.unsigned_on_load`. The validator never puts `None` into
+`project.isa_data.connections`. The importers (L5, L6) use this list.
+
+The `Connection` and `Rating` dataclass defaults stay `+` for internal and
+test construction (hundreds of `Connection(...)` calls in the library tests rely on it); no user-facing
+path may rely on them, which each entry point enforces and the write guard
+backs up.
+
+`ConnectionSuggestion` (`data_structure.py` L887-896; its `source` field is
+the element id) gets `polarity: str | None` and a new `polarity_source: str =
+""` (the citation, R's name). `KBMatch` gets `source: str` (no clash there;
+appended last so positional construction in `lookup_knowledge_base` is the
+only change). Both are in-memory only.
+
+**Schema.** None of the above is serialised, so there is **no schema bump**
+(recommended; R does not persist `polarity_source` either: its save path,
+`modules/ai_isa/data_persistence.R:325-360`, refuses an unsigned connection and writes signs into adjacency-matrix cells
+only). If Q1 decides to keep the citation on saved connections, it becomes
+`Connection.polarity_source: str` (kw_only, default `""`) at **schema 13**, in
+the repo's pattern: serialised only when non-empty; read only from files
+stamped `>= 13` (`_isa_from_dict` gate, as `weight` at L291); validated as a
+string when `file_schema >= 13`; `POLARITY_SOURCE_SCHEMA_VERSION = 13` as the
+new top branch of the `to_dict` `out_schema` chain (L650-655);
+`SCHEMA_MIN_READER[13] = "1.25.0"`; a `has_polarity_sources(isa)` helper; the
+`tests/test_schema_v7.py` guard updated. A sign the user changes or a
+Reverse clears the citation.
 
 Signatures: `connection_scorer.detect_polarity(...) -> str | None` (sign only,
-as R); `_polarity_from_match(kb) -> tuple[str | None, str]` (sign, citation).
+as R's `detect_polarity`); `_polarity_from_match(kb) -> tuple[str | None,
+str]` (sign, citation); `excel_import.fcm_weight_to_fields(w) -> tuple[str |
+None, str]` (0 → `(None, "weak")`); `excel_import._row_polarity(row) -> str |
+None`.
 
-### Shared sign picker
+### Shared sign picker (app)
 
-One small builder used at every entry point: two choices, reinforcing (+) and
-opposing (−), with **nothing selected** unless a sign is evidenced or already
-chosen, and a "Choose a sign" prompt while unset. When the sign is KB evidence
-it shows "from: <citation>" underneath; the line disappears once the user
-changes the sign. Value `"+"`, `"-"` or `None`. Read the Shiny for Python
-skill references (see CLAUDE.md) before writing it.
+One small builder in the app (for example `sespy_app/modules/_sign_picker.py`)
+used at every entry point: two choices, reinforcing (+) and opposing (−),
+with **nothing selected** unless a sign is evidenced or already chosen, and a
+"Choose a sign" prompt while unset. When the sign is KB evidence it shows
+"from: <citation>" underneath; the line disappears once the user changes the
+sign. Value `"+"`, `"-"` or `None`. Read the Shiny for Python skill references
+(see CLAUDE.md: `reactivity.md`, `modules-core.md`, `testing.md`) before
+writing it.
 
 - `ui.input_radio_buttons(selected=None)` checks the **first** choice, and
   `update_radio_buttons` drops `selected=None`. The builder must therefore use
@@ -148,216 +276,443 @@ skill references (see CLAUDE.md) before writing it.
   choice, or a radio group with a hidden empty option) and must prove with a
   `test_server` test and a Playwright test that (a) the initial render has no
   checked sign and the input reads `None`, and (b) every reset path (after
-  Standard Entry Add, after a Rate Connections row change) returns to that
-  state.
-- Stale picks: as R (`sign_choice_module.R:46-49`), put a generation number in
-  the input ids of any list of pickers that can be rebuilt (import rows,
-  wizard rows).
-- Labels are new translated keys. R's wording is hand-copied into
-  `sespy/translations` under SESPy key names (R's keys sit outside the sync's
-  `translations/modules/` subset), with a test that the English strings equal
-  R v1.36.3's (`common.choices.polarity_reinforcing/_opposing`,
-  `common.polarity.choose_sign`, `from_source`, `affects`,
-  `left_out_unsigned`), and all 9 languages present. *(Our call.)*
-- `CONNECTION_POLARITY_LABELS` (hard-coded English; users
-  `isa_data_entry.py:25,91`, `rate_connections.py:15,195`; MosaicSES does not
-  import it) is deleted.
+  Standard Entry Add, after a Rate Connections row change, a new wizard
+  suggestion set, a new upload) returns to that state.
+- Stale picks: as R (`modules/sign_choice_module.R:44-49`), put a generation
+  number in the input ids of any list of pickers that can be rebuilt (import
+  rows, wizard rows, load-side rows if Q2 chooses the picker).
+- A list of pickers that offers leaving a row out (import, load-side) adds a
+  per-row "Remove this link" checkbox (R 1.37.5, `sign_choice_module.R`
+  `_rm` ids, key `common.polarity.remove_link`). A removed row counts as
+  resolved and is left out.
+- `CONNECTION_POLARITY_LABELS` (lib `constants.py` L62-65) is deleted in the
+  library; its only users are the two app modules, which move to the new keys
+  in the same app release. No shim is needed: the server only ever runs the
+  library tag the app pins (`deploy/deploy.sh` vendors it), and MosaicSES
+  does not import it.
 
-### Entry points
+### Translations (library)
 
-1. **SES Wizard: rule-based scorer** (`connection_scorer.py`,
-   `r_connection_kb.py`).
-   - `KBMatch` carries `source`. `_polarity_from_match` returns
-     `(sign, source)` only for evidence as defined above, otherwise
-     `(None, "")`. The heuristic layers and the final `+` go.
-     `_generate_smart_connections` keeps its scoring (confidence 4 exact,
-     3 synonym), but a synonym match no longer supplies the sign.
-   - With no evidenced sign the rationale is `<from> <affects> <to>` (R
-     `common.polarity.affects`; English "affects" in the fixture path).
-     `_select_verb` is called only for a signed suggestion. A directional KB
-     rationale is kept only when signed (R rule R5,
-     `connection_generator.R:745-747`).
-2. **SES Wizard: Claude backend** (`claude_backend.py`). The prompt asks for
-   a sign-neutral rationale ("describe the mechanism, not its direction"),
-   the JSON schema drops `polarity`, and the `invalid_polarity` drop reason
-   (`DropReason`, L53-57, used L431-433) is removed along with its badge and
-   tests. Suggestions arrive with `polarity = None`. *(Our call, following
-   R5 and the anti-goal.)*
-3. **SES Wizard review and Finish** (`modules/ai_isa_wizard.py`).
-   - The per-row switch becomes the shared picker. `ROW_JS` (L313-331), the
-     `wiz-pol-label` span and `data-pol` handle three states (`+`, `-`,
-     unset); unset shows the neutral verb and no sign glyph.
-   - **Reverse:** reversing a row whose sign is still the evidenced one
-     clears it to unset and hides the "from:" line; a sign the user picked
-     survives the reverse; un-reversing does not restore the evidence (as R,
-     `connection_review_tabbed.R:1233-1258`).
-   - **Re-render:** picks, reverses and accept ticks survive a re-render of
-     step 11 (today "Generate with Claude" re-renders the whole step,
-     L1490-1494, wiping them). Keep them in a server-side dict keyed by
-     (table, source, target) and render each control from it, using the
-     isolate()-restore pattern already used for selects inside re-rendered
-     `output_ui`; or move the SP4 table into its own output. Behaviour test:
-     pick a sign on SP3 row 0, generate with Claude (stubbed), Finish keeps
-     the pick.
-   - **Finish:** the unsigned check runs first. Finish refuses while any
-     accepted row is unsigned and says "N connections need a sign before you
-     can finish", marking the first unsigned row. Dedup (L514-527) then sees
-     only signed rows and stays as today. *(Our call. R's closer analogue is
-     approve-all, which commits signed rows and reports the rest; that was
-     rejected because Finish ends the wizard, L1401-1402, so unsigned
-     accepted rows would be silently lost.)*
-4. **Standard Entry** (`modules/isa_data_entry.py`, `link_rules.py`).
-   - The `new_polarity` picker starts unset; the `_seed_polarity` effect and
-     `seed_polarity`/`default_polarity` are deleted (R removed
-     `default_polarity_for_matrix` and `get_rule_default_polarity`).
-     `link_rules.classify` and the off-rule note stay; the `link_rules.py`
-     module docstring and the `constants.py` L203-212 comment are updated.
-   - Add is refused with a translated message while no sign is chosen; the
-     `or "+"` goes. The hard-coded English notifications at L480/484/491 move
-     to translated keys.
-   - After Add, the picker resets to unset.
-   - `isa_data_entry_server`'s signature stays
-     `(project_data, event_bus, translator)` (MosaicSES pins it).
-5. **Rate Connections** (`modules/rate_connections.py`, `network.py`).
-   - A new rating's sign starts unset (an existing rating keeps its sign);
-     saving a rating without a sign is refused; the `or "+"` goes.
-   - `recompute_consensus` on a tie keeps the connection's current sign
-     instead of choosing `+` (the raters disagree evenly, so neither side is
-     evidence; the current sign was chosen earlier). *(Our call.)*
-   - `bayesian_consensus` and `_perturbed_connections` are analysis only and
-     stay.
-6. **Excel/Kumu import** (`excel_import.py`, `modules/import_data.py`).
-   - Sign rules per row: a numeric non-zero weight gives its sign (today's
-     rule, weight before polarity column); a weight of 0 gives no sign from
-     the weight, and the polarity column, then the Label, are consulted as
-     for a non-numeric strength; a polarity cell that, stripped, is `+`, `-`
-     or U+2212 gives that sign; any other polarity cell (for example
-     "positive") is **unsigned**, not a validation error (as R,
-     `excel_import_helpers.R:30-41`); the Label rule is as in "What counts as
-     evidence"; otherwise unsigned. The docstring "not stripped, as R" is
-     corrected.
-   - `parse_excel` validates the **signed** connections and returns the
-     unsigned rows separately: `ValidationResult` gains
-     `unsigned: list[Connection]` (polarity `None`, already checked for
-     references, self-loops, strength and delay). The validator never accepts
-     `None` in `connections`.
-   - **Choose-signs step:** when `result.unsigned` is non-empty, the import
-     preview card lists those rows (from → to, a picker each, generation-
-     numbered ids). Commit imports the signed rows plus every row the user
-     signed. While any row is unset, the Commit button reads "Import, leaving
-     out N links without a sign" (so its meaning is explicit, matching R's
-     "leave those out"). A file whose rows are all unsigned and none chosen
-     imports its elements and no connections, and says so. *(Our call,
-     mirroring R's sign dialog; SESPy has no import review.)*
-7. **QSEM import** (`qsem_import.py`, `modules/import_data.py`).
-   - `positive`/`negative` keep their sign; absent, unknown or `neutral`
-     give `None`. `build_project` returns unsigned links in
-     `ValidationResult.unsigned` as for Excel, and the same Choose-signs step
-     shows them.
-   - The DAPSIWRM re-map rebuilds connections on Commit
-     (`import_data.py:229-249`), so chosen signs are keyed by (source id,
-     target id) after id mapping and applied after the re-map build; the
-     re-map does not reopen the step.
-8. **Templates** (`r_template_mapper.py`). Template signs are evidence. Add a
-   test that every connection in every shipped template (7 MarineSABRES + 4
-   SESPy examples) has an explicit `+`/`-`, then make an absent sign an error
-   in the mapper instead of `+` (R removed its `%||% "+"`).
+All keys go into `sespy/translations/core.json` with all 9 languages (en, es,
+fr, de, lt, pt, it, no, el), and ship in sespy 1.25.0. R's wording is
+hand-copied under SESPy key names (R's keys sit in `translations/common/`,
+outside the sync's `translations/modules/` subsets, `r_template_catalogue.py`
+L51-69). A library test asserts that the English strings equal R v1.37.16's for
+the keys copied verbatim:
+
+| SESPy key | R key (v1.37.16) | English |
+|---|---|---|
+| `polarity.reinforcing` | `common.choices.polarity_reinforcing` (`common/choices.json`) | Reinforcing (+) |
+| `polarity.opposing` | `common.choices.polarity_opposing` | Opposing (-) |
+| `polarity.choose_sign` | `common.polarity.choose_sign` (`common/labels.json`) | Choose a sign |
+| `polarity.from_source` | `common.polarity.from_source` | from: |
+| `polarity.affects` | `common.polarity.affects` | affects |
+| `polarity.remove_link` | `common.polarity.remove_link` (new in 1.37.5) | Remove this link |
+| `polarity.sign_dialog_title` | `common.polarity.sign_dialog_title` | Choose the sign for new connections |
+
+SESPy-only keys (wording left to the builder, 9 languages, no R test):
+Standard Entry Add refused without a sign; the three Standard Entry
+notifications now hard-coded in English (`isa_data_entry.py` L480, L484,
+L491); Rate Connections save refused without a sign; wizard Finish refused
+("N connections need a sign before you can finish"); import step title,
+Commit label "Import, leaving out N links without a sign", "no connection
+was signed, only the elements were imported"; load warning "N connections
+without a sign were left out". R's own non-English strings still await
+native-speaker review; say so in the CHANGELOG.
+
+### Library part (sespy 1.25.0)
+
+**L1. Data model and persistence** (`data_structure.py`,
+`persistent_storage.py`): as "Representation and persistence".
+
+**L2. KB evidence** (`r_connection_kb.py`, `connection_scorer.py`).
+- `KBMatch` carries `source`. `_polarity_from_match` returns `(sign, source)`
+  only for evidence, otherwise `(None, "")`. The heuristic layers (L39-116,
+  the type rules in L127-184) and the final `+` go. `_analyze_polarity_phrase`
+  goes unless another caller remains (none today).
+- `_generate_smart_connections` keeps its scoring (confidence 4 exact,
+  3 synonym; strength from any match), but a synonym match no longer supplies
+  the sign.
+- With no evidenced sign the rationale is `<from> affects <to>` (R
+  `connection_generator.R:333-336`, the library writes English "affects" as R
+  does without `i18n`; the app translates on display, A3). `_select_verb`
+  is called only for a signed suggestion.
+- Module docstrings that say "port of R v1.35.6" are updated to the new tag.
+
+**L3. Claude backend** (`claude_backend.py`). The prompt asks for a
+sign-neutral rationale ("describe the mechanism, not its direction"); the
+worked examples (L214-219) and the confidence rubric's "polarity
+uncontested" (L169-170) are reworded; the JSON schema drops `polarity`; the
+`invalid_polarity` `DropReason` and its check (L430-433) are removed (the
+`drops_by_reason` invariant test follows). Suggestions arrive with
+`polarity=None`. *(Our call, following R5 and the anti-goal.)*
+
+**L4. Link rules** (`link_rules.py`, `constants.py`). `default_polarity` and
+`seed_polarity` are deleted (R removed `default_polarity_for_matrix` and
+`get_rule_default_polarity`). `classify`, `rule_id`, `note_for` and the
+off-rule note stay. The module docstring (L1-2) and the `constants.py`
+comment (L203-213) say the rule table decides only which transitions are
+valid. `RuleTarget.polarity` stays because `tests/parity/test_r_rules_parity.py`
+pins the table to R; nothing reads it to seed a sign.
+
+**L5. Excel/Kumu import** (`excel_import.py`). Per row:
+- A numeric, non-zero FCM Strength cell gives its sign (today's rule, before
+  the polarity column). A Strength of 0 gives strength `weak` and no sign;
+  the polarity column, then the Label, are consulted as for a non-numeric
+  Strength.
+- A polarity cell that, stripped, is `+`, `-` or U+2212 gives that sign. Any
+  other non-blank polarity cell (for example "positive") makes the row
+  **unsigned**, not a validation error (as R,
+  `functions/excel_import_helpers.R:30-41` `import_label_polarity`); a warning
+  in `ValidationResult.warnings` names the row and the value.
+- Otherwise the Label rule ("What counts as evidence"); otherwise unsigned.
+  The `_row_polarity` docstring "not stripped, as R" is corrected.
+- The magnitude column (`Connection.weight`, L291-301) is read as today and
+  kept on unsigned rows; it never gives a sign.
+- `parse_excel` returns the unsigned rows in `ValidationResult.unsigned`
+  (polarity `None`, with description, strength, confidence, delay and weight,
+  already checked like signed rows). The project in the result holds the
+  signed rows only.
+
+**L6. QSEM import** (`qsem_import.py`). `positive`/`negative` keep their
+sign; absent, unknown or `neutral` give `None` (L159). `build_project`
+(L181-195) and `parse_qsem` return unsigned links in
+`ValidationResult.unsigned` as for Excel.
+
+**L7. Templates.** Template signs are evidence. A library test asserts that
+every connection in the 11 shipped templates (`sespy/templates/*.json` 4,
+`sespy/templates/marinesabres/*.json` 7) carries an explicit `+`/`-`
+(all 389 do today). `r_template_mapper.py` L163 makes an absent sign a
+`ValueError` naming the template and row instead of `+` (R removed its
+`%||% "+"`); this fires only in the sync, never at runtime.
+
+**L8. Consensus** (`network.py` L1735-1765). On a tie `recompute_consensus`
+keeps the connection's current sign instead of `+` (the raters disagree
+evenly, so neither side is evidence; the current sign was chosen earlier).
+The docstring (L1741) follows. *(Our call.)*
+
+**L9. Translations**: as "Translations".
+
+**L10. R re-pin and parity fixtures**: as "R pin".
+
+### App part (sespy-app 1.5.0, pins sespy 1.25.0)
+
+**A1. Shared sign picker**: as above.
+
+**A2. Standard Entry** (`sespy_app/modules/isa_data_entry.py`).
+- The `new_polarity` radio (L88-93) becomes the shared picker, starting
+  unset. The `_seed_polarity` effect (L186-193) and the `seed_polarity`
+  import (L29) go; `note_for` stays.
+- Add (L472-499) is refused with a translated message while no sign is
+  chosen; `or "+"` (L495) goes. The notifications at L480, L484, L491 move to
+  translated keys.
+- After Add, the picker resets to unset.
+- `isa_data_entry_server`'s signature stays
+  `(id, project_data, event_bus, translator)` (MosaicSES calls it by keyword;
+  pinned by `tests/test_mosaicses_contract.py`).
+
+**A3. SES Wizard review and Finish** (`sespy_app/modules/ai_isa_wizard.py`).
+- The per-row switch (L389) becomes the shared picker. `ROW_JS` (L318-336),
+  the `wiz-pol-label` span (L387-388) and `data-pol` (L404) handle three
+  states (`+`, `-`, unset); unset shows the neutral verb (`polarity.affects`)
+  and no sign glyph. The rationale of an unsigned rule-based row, built in
+  English by the library, is shown with the translated verb.
+- An evidenced row shows "from: <citation>" (`polarity_source`) under its
+  picker; changing the sign hides it.
+- **Reverse:** reversing a row whose sign is still the evidenced one clears
+  it to unset and hides the "from:" line; a sign the user picked survives the
+  reverse; un-reversing does not restore the evidence (as R,
+  `modules/connection_review_tabbed.R:418-448, 1243, 1333-1369`).
+- **Review state keyed by connection (R 1.36.0 "Review state", 1.37.5).**
+  Picks, reverses and accept ticks are kept in a server-side dict keyed by
+  (table, source, target) for the current suggestion set, and every row input
+  id carries the set's generation number (the module already has
+  `_row_id(gen, …)`, L170). A new set (step 11 re-entered with recomputed
+  suggestions, L1112; Start over) starts empty. Today's positional ids
+  (`pol_sp3_0`, `swap_sp3_0`, `accept_sp3_0`) would let a stale pick land on a
+  different connection.
+- **Re-render:** picks, reverses and ticks survive a re-render of step 11
+  ("Generate with Claude" re-renders the whole step, L1490). Render each
+  control from the dict (the isolate()-restore pattern already used for
+  selects inside re-rendered `output_ui`), or move the SP4 table into its own
+  output. Behaviour test: pick a sign on SP3 row 0, generate with Claude
+  (stubbed), Finish keeps the pick.
+- **Finish:** the unsigned check runs first. Finish refuses while any
+  accepted row is unsigned, says "N connections need a sign before you can
+  finish" and marks the first unsigned row. Dedup (`_dedup_accepted`, L1373)
+  then sees only signed rows and stays as today. *(Our call. R's closer
+  analogue is the review panel's per-tab approve-all, which commits signed
+  rows and reports the rest; rejected because Finish ends the wizard, L1401,
+  so unsigned accepted rows would be silently lost.)*
+- `_on_finish` builds `Connection(...)` (L1387-1389) only from signed rows.
+
+**A4. Rate Connections** (`sespy_app/modules/rate_connections.py`).
+- A new rating's sign starts unset (L194-196; an existing rating keeps its
+  sign); saving a rating without a sign is refused with a translated message;
+  `or "+"` (L277) goes.
+- The consensus tie rule is the library's (L8).
+
+**A5. Excel/Kumu and QSEM import** (`sespy_app/modules/import_data.py`).
+- **Choose-signs step:** when `result.unsigned` is non-empty, the preview
+  card (`preview`, L160-191) lists those rows: from → to (labels), a picker
+  and a "Remove this link" box each, generation-numbered ids (the upload
+  counter `seq`, L122/L145, or a new one).
+- Commit (`_on_commit`, L222-276) imports the signed rows plus every row the
+  user signed, and leaves out removed and still-unset rows. While any row is
+  unset and not removed, the Commit button reads "Import, leaving out N links
+  without a sign" (so its meaning is explicit, as R's Cancel "leave those
+  out"); otherwise "Load into project". A file whose rows are all unsigned
+  and none chosen imports its elements and no connections, and says so.
+  *(Our call. R blocks its "Direct import" and requires the review dialog;
+  SESPy's preview card is its review, so the explicit leave-out label is the
+  SESPy equivalent. Q4.)*
+- **QSEM re-map:** with "Assign DAPSIWRM types" ticked, Commit rebuilds the
+  connections (`build_project` again, L245-249). Chosen signs and removals
+  are keyed by (source id, target id) after id mapping and applied after the
+  re-map build; the re-map does not reopen the step.
+- Import warnings (`ValidationResult.warnings`, from #53, including L5's
+  non-sign polarity cells) are listed in the preview.
+
+**A6. Templates** (`sespy_app/modules/templates.py` L131-150). No code change
+(the library refuses unsigned rows on load, L1). An app test asserts that
+every connection in `data/sample_ses.json` (20, loaded by `load_sample` at
+`app.py:196` and `project_io.py:477`, outside the validator) has an explicit
+sign.
+
+**A7. Wizard Claude table.** No sign in the table until the user picks one;
+the Claude rationale is shown as returned (sign-neutral by L3).
+
+**A8. Load paths.** After `load_project` (`project_io.py` L432-447),
+autosave recovery (`project_io.py` L415-419) and recent projects
+(`recent_projects.py` L173-181), a non-empty `project.unsigned_on_load`
+shows the translated "N connections without a sign were left out" warning
+(Q2: or the Choose-signs step).
+
+**A9. Manual, screenshots, fixtures**: see "Release".
 
 ### MosaicSES
 
-MosaicSES needs no code change, but its per-compartment Edit Data panel is
-SESPy's Standard Entry (`multises_app/modules/compartments.py:41,164,363`),
-so entry point 4 ships to MosaicSES users. Run the MosaicSES unit and **full**
-e2e gate against this branch before release, and re-check MosaicSES after the
-SESPy deploy. MosaicSES's own sign defaults are a follow-up issue there.
+MosaicSES (checkout 850ea39) needs no code change, but its per-compartment
+"Edit Data" panel is the app's Standard Entry
+(`multises_app/modules/compartments.py` L36, L48, L168, L367, loaded through
+`multises_app/sespy_ui.py` L55), so A2 ships to MosaicSES users. It calls
+`Project.from_dict` and `Project.to_dict` (`multises/data_structure.py`), so
+L1's load and write rules apply there too. On the server MosaicSES symlinks
+the SESPy app's `sespy/` and `sespy_app/` (app `deploy/deploy.sh` L11-19), so
+it changes when the SESPy app deploys. Run the MosaicSES unit and **full**
+e2e gate against the app branch with the library branch installed before
+release, and re-check MosaicSES after the deploy. Its own sign defaults are a
+follow-up issue there.
 
-### Left as is
+## R pin
 
-- `load_sample` (`data/sample_ses.json`, fully signed) and the template loader
-  path.
-- `link_rules.classify` and the rule table: they still decide which
-  transitions are valid. The rule table's signs stay in `constants.py` because
-  the R rules parity test pins the table to R; nothing reads them to seed a
-  sign.
+**Pin v1.37.16** (`eb7c33d`, 2026-12-08), the latest R release, instead of
+v1.36.0/v1.36.3. Why:
 
-## R pin and parity fixtures
+1. The evidenced-polarity code is the same at v1.36.0 and v1.37.16:
+   `git log v1.36.0..v1.37.16` touches none of `functions/polarity_evidence.R`,
+   `functions/dapsiwrm_connection_rules.R`, `DAPSIWRM_FRAMEWORK_RULES.md`,
+   `modules/ai_isa/connection_generator.R`,
+   `data/ses_connection_knowledge_base.R`, `functions/template_loader.R` or
+   `functions/excel_import_helpers.R`. Only
+   `modules/sign_choice_module.R` changed (334b412, "Remove this link"). So
+   the k1b fixtures are the same at either tag apart from `r_tag`/`r_commit`.
+2. R's behaviour users see includes 1.37.5's "Remove this link", which this
+   design ports. Pinning an older tag while porting a later feature would
+   misdescribe the pin.
+3. The other pinned inputs that differ between v1.36.3 and v1.37.16 are few
+   (of SESPy's 27 pinned R paths): `constants.R` (adds
+   `DSS_COMPANION_TOOLS`, not ported), `functions/report_generation.R`
+   (report introduction and the elements-section column match; outside the
+   regional-context lines `kb_report` ports, and not in the k1 `report`
+   fixture, which `scripts/capture_k1_fixtures.R` L127-155 builds from the
+   `kb_report_helpers.R` functions), `translations/modules/isa_data_entry.json`
+   (hash only: none of the 7 vendored keys changed) and
+   `translations/modules/response_measures.json` (vendored whole: 6 English
+   and translated strings change and ship). The templates, the KB and the
+   rules are unchanged.
+4. R_SYNC.md's policy is "the release laguna runs" (user decision for K1).
+   Whether laguna runs v1.37.16 was **not verified** here; check `VERSION` on
+   laguna before re-pinning, and pin the laguna release if it differs (Q5).
 
-R v1.36 changed `detect_polarity` and removed the rule-default helpers, so the
-k1b parity fixtures encode signs SESPy will no longer produce. `sync()` refuses
-to move the pin until every local pin (5 k1 + 3 k1b fixtures,
-`r_template_catalogue.py:95-98`) and `sespy/data/r_kb/ses_connection_db.json`
-already carry the new tag, so the order is:
+R changes after v1.36.0 and their fate in this port:
 
-1. Check out R at v1.36.3 (`31e06e5`) in a clean worktree (the capture
-   scripts need `git describe --tags` to equal the tag).
-2. Set `K1_TAG`/`K1B_TAG` (`scripts/capture_k1_fixtures.R:10`,
-   `scripts/capture_k1b_fixtures.R:24`) and `K1_FIXTURE_TAG`/`K1B_FIXTURE_TAG`
-   (`tests/parity/k1_fixtures.py:13`, `tests/parity/k1b_fixtures.py:13`) to
-   v1.36.3.
+| R release | Change | SESPy |
+|---|---|---|
+| 1.36.1 | CLD delete leaves Standard Entry stale | no counterpart (no CLD editor) |
+| 1.36.2 | template reload showed the edited CLD | no counterpart; SESPy's CLD re-renders from the project |
+| 1.36.3 | SES Models library reports unplaced signed rows; CLD positions | no counterpart |
+| 1.37.2 | review Back keeps the review; reverse-named matrix links | no counterpart |
+| 1.37.5 | **"Remove this link" in the sign dialog** | **ported** (A1, A5; key `polarity.remove_link`) |
+| 1.37.5 | last Approve/Reject replayed onto the row now at that index | ported as the keyed review state (A3) |
+| 1.37.6 | regenerating keeps approved connections by name | no counterpart (wizard commits on Finish) |
+| 1.37.8 | template links shown as approved | no counterpart |
+| 1.37.9 | unreachable assistant "Approve all" observer removed (c4492ae) | none; confirms the per-tab approve-all is R's analogue |
+
+### Re-pin procedure (library first, then app)
+
+`sync()` refuses to move the pin until every local pin (5 k1 + 3 k1b
+fixtures, `LOCAL_PINS`, `r_template_catalogue.py` L94-98) and
+`sespy/data/r_kb/ses_connection_db.json` already carry the new tag
+(`_local_pin_hashes` L349-366, `_generated_hashes` L369-390), so:
+
+1. Get R at v1.37.16 in a clean worktree (the capture scripts need
+   `git describe --tags` to equal the tag; never check out in the shared R
+   checkout).
+2. Set the tag in `scripts/capture_k1_fixtures.R` L10 (`K1_TAG`),
+   `scripts/capture_k1b_fixtures.R` L24 (`K1B_TAG`),
+   `scripts/export_r_connection_db.R` L11, `tests/parity/k1_fixtures.py` L13,
+   `tests/parity/k1b_fixtures.py` L13, `tests/parity/test_k1_fixture_shape.py`
+   L32 and L39, `tests/parity/test_k1b_fixture_shape.py` L21.
 3. Extend the k1b harness to source `functions/polarity_evidence.R` (R's
    `detect_polarity` and `generate_smart_connections` call
-   `evidenced_polarity()`); update `expected_worked` to R's v1.36.3 output;
-   add `polarity_source` to the connections rows and `source` to the lookup
-   `match`.
+   `evidenced_polarity()`); update `expected_worked`
+   (`capture_k1b_fixtures.R` L189-209) to R's output (synonym rows become
+   `NA`); add `polarity_source` to the connections rows and `source` to the
+   lookup `match`.
 4. Rerun `capture_k1_fixtures.R`, `capture_k1b_fixtures.R` and
    `export_r_connection_db.R`.
 5. Add `functions/polarity_evidence.R` to `K1B_R_SOURCES`
-   (`r_template_catalogue.py:76-77`).
-6. Run `python -m scripts.sync_r_templates --r-root … --rev v1.36.3`, then
+   (`r_template_catalogue.py` L78-79).
+6. Run `python -m scripts.sync_r_templates --r-root … --rev v1.37.16`, then
    `--check`.
-7. Write the v1.35.6→v1.36.3 triage table in `docs/parity/R_SYNC.md` (87
-   changed paths, per its step 2).
+7. Write the v1.35.6→v1.37.16 triage table in `docs/parity/R_SYNC.md` (197
+   changed paths under `MarineSABRES_SES_Shiny/`, per its step 2), with the
+   rows above for the pinned inputs.
 8. Update `tests/parity/test_k1b_fixture_shape.py` to allow `None` polarity
-   and the new fields, and its pinned first worked row.
+   (L35, L87), the new fields (L16, L78) and its pinned first worked row
+   (L94-96).
+9. **App:** refresh the fixture copies in `tests/parity/r_fixtures/k1/` (used
+   by `tests/test_report_regional.py`) and `tests/parity/k1_fixtures.py` L13;
+   delete or refresh `tests/parity/r_fixtures/k1b/` (no app test reads it);
+   update the tag in `tests/test_kb_wizard_e2e.py` L13 and L31 and
+   `tests/test_topbar_reference_data.py` L28 and L39 (they read the vendored
+   manifest's `r_tag`).
 
-No fixture is retired: all three k1b fixtures still map to live R functions.
-Update `docs/parity/k1b/R_SCORER_NOTES.md` and `SESPY_SCORER_NOTES.md`, which
-describe the removed heuristic layers.
+No fixture is retired: all three k1b fixtures still map to live R functions
+(`REMOVED_INPUTS` stays empty). Update `docs/parity/k1b/R_SCORER_NOTES.md`
+and `SESPY_SCORER_NOTES.md`, which describe the removed heuristic layers.
 
 ## Testing
 
-- Unit: `detect_polarity`/`_polarity_from_match` return `None` for
-  synonym-only, heuristic-only and best-match-is-synonym cases and
-  `(sign, source)` for evidence; the rationale uses "affects" when unsigned;
-  the picker renders unset and every reset path returns to unset; Standard
-  Entry Add refused without a sign; Excel/QSEM unsigned rows come back in
-  `ValidationResult.unsigned` (weight 0, "positive", plain Label); the
-  template coverage test; the write guard on all three save paths; load with
-  `polarity: null` leaves the connection out with a warning; the consensus tie
-  keeps the current sign; the R wording test.
-- Behaviour: wizard Finish refused while an accepted row is unsigned and
-  allowed once signed; the "from:" line shows for KB evidence and hides after
-  a change; Reverse clears an evidenced sign but keeps a picked one; picks
-  survive a Claude re-render; the import Choose-signs step (all signed, some
-  left out, re-map keeps chosen signs); Rate Connections refuses an unsigned
-  rating.
-- Update the tests that assert default, seeded or switch-based signs:
-  `test_link_rules.py`, `test_isa_entry_link_rules.py`,
-  `test_link_rules_e2e.py`, `test_excel_import.py`, `test_r_template_mapper.py`,
-  `test_r_template_catalogue.py`, `test_connection_scorer.py`,
-  `test_connection_polarity.py`, `test_network.py`,
-  `test_wizard_review_polarity.py`, `test_wizard_k1b.py`,
-  `test_wizard_e2e.py`, `test_kb_wizard_e2e.py`, `test_wizard_completion.py`,
-  `test_claude_backend.py`, `tests/parity/test_k1b_fixture_shape.py`,
-  `test_r_connection_kb.py`, `test_k1_sync.py`, `test_rate_connections_e2e.py`
-  (L50-57 saves a rating without choosing a sign), and check
-  `test_import_e2e.py` and `test_qsem_map_e2e.py`.
-- i18n keys-present test for the new keys; full unit suite and the **full**
-  e2e suite green (never gated on `-k "not e2e"`); the MosaicSES unit + full
-  e2e gate against this branch; one manual run through each entry point.
+**Library** (sespy repo, CI unit command and `tests/parity/`):
+- `detect_polarity`/`_polarity_from_match` return `None` for synonym-only,
+  heuristic-only and best-match-is-synonym cases and `(sign, source)` for
+  evidence; the unsigned rationale uses "affects".
+- `KBMatch.source`; `ConnectionSuggestion.polarity_source`.
+- Claude backend: schema without `polarity`, no `invalid_polarity`,
+  suggestions with `polarity=None`.
+- Excel: weight 0 + polarity cell, weight 0 alone, "positive" cell (unsigned
+  plus warning), U+2212 cell, plain Label, `+` Label with leading spaces, a
+  magnitude on an unsigned row kept; all in `ValidationResult.unsigned`, none
+  in the project. QSEM: `neutral`/absent → unsigned.
+- Write guard on `to_dict`, `save_project_atomic`, `project_to_bytes`; the
+  guard leaves the schema stamp as for the remaining connections.
+- Load with `polarity: null` leaves the row out, logs, and fills
+  `unsigned_on_load` (through `load_project`, `Project.from_dict`,
+  `read_autosave`); an absent key still gives `+`; every saved project
+  fixture under `tests/` loads unchanged (old-project regression).
+- Template coverage test (11 files); mapper refuses an absent sign.
+- Consensus tie keeps the current sign.
+- Translation keys present in 9 languages; English equals R v1.37.16 for the
+  verbatim keys.
+- Schema tests unchanged (or extended for schema 13 if Q1 = persist).
+- Update: `tests/test_link_rules.py`, `tests/test_excel_import.py`,
+  `tests/test_qsem_import.py`, `tests/test_r_template_mapper.py`,
+  `tests/test_r_template_catalogue.py`, `tests/test_connection_scorer.py`
+  (incl. the K1b golden parity block, L336ff),
+  `tests/test_connection_polarity.py`, `tests/test_network.py`,
+  `tests/test_claude_backend.py`, `tests/test_r_connection_kb.py`,
+  `tests/test_k1_sync.py`, `tests/test_persistent_storage.py`,
+  `tests/test_i18n.py`, `tests/parity/test_k1_fixture_shape.py`,
+  `tests/parity/test_k1b_fixture_shape.py`.
+
+**App** (sespy-app repo, against the library branch installed):
+- Picker: initial render unset and reads `None` (`test_server` + Playwright);
+  every reset path.
+- Standard Entry Add refused without a sign, resets after Add; no seeding on
+  endpoint change.
+- Wizard: Finish refused while an accepted row is unsigned, allowed once
+  signed; "from:" shows for KB evidence and hides after a change; Reverse
+  clears an evidenced sign but keeps a picked one; picks survive a Claude
+  re-render; a recomputed suggestion set starts with nothing picked; a pick
+  never moves to another connection.
+- Import: all signed; some left out; some removed; re-map keeps chosen signs;
+  all unsigned and none chosen imports elements only.
+- Rate Connections refuses an unsigned rating.
+- Load warning after loading a file with a `null` sign.
+- `data/sample_ses.json` fully signed.
+- Update: `tests/test_isa_entry_link_rules.py`, `tests/test_link_rules_e2e.py`,
+  `tests/test_data_entry_e2e.py`, `tests/test_wizard_review_polarity.py`,
+  `tests/test_wizard_k1b.py`, `tests/test_wizard_e2e.py`,
+  `tests/test_kb_wizard_e2e.py`, `tests/test_wizard_completion.py`,
+  `tests/test_wizard_dedup.py`, `tests/test_rate_connections_e2e.py` (saves a
+  rating without choosing a sign), `tests/test_import_data_module.py`,
+  `tests/test_import_e2e.py`, `tests/test_qsem_map_e2e.py`,
+  `tests/test_qsem_map_override_e2e.py`, `tests/test_templates_module.py`,
+  `tests/test_mosaicses_contract.py`, `tests/test_topbar_reference_data.py`,
+  `tests/test_report_regional.py` (fixture copy).
+- The **full** app unit and e2e suites green (never gated on
+  `-k "not e2e"`); the MosaicSES unit + full e2e gate; one manual run through
+  each entry point.
 
 ## Release
 
-SESPy v1.18.0 (minor: user-visible behaviour change). CHANGELOG entry citing
-the expert review, rules v1.2 and the R release; R pin v1.36.3. Update
-`docs/MANUAL.md` where it describes automatic signs (L148 polarity rules,
-L150, L160 "Polarity (+ reinforcing or − opposing)", L166 rule pre-fill,
-L190), bump its version line, and rerun `tests/make_docs_screenshots.py`
-(Standard Entry and wizard screenshots change). Close #41; open the MosaicSES
-follow-up and the rating-validation follow-up.
+Order (each step merged and tagged before the next):
+
+1. **#53 lands** (sespy 1.24.0, schema 12, `ValidationResult.warnings`). This
+   design builds on its `excel_import.py`, `data_structure.py` and
+   `persistent_storage.py`; re-anchor line numbers after rebasing.
+2. **Library: sespy 1.25.0** (minor: behaviour change). L1-L10, the re-pin,
+   the translations. CHANGELOG entry citing the expert review, rules v1.2,
+   R v1.36.0 and the pin v1.37.16, listing API changes (removed
+   `default_polarity`, `seed_polarity`, `CONNECTION_POLARITY_LABELS`;
+   `detect_polarity`, `fcm_weight_to_fields` may return `None`;
+   `ValidationResult.unsigned`; `Project.unsigned_on_load`;
+   `KBMatch.source`; `ConnectionSuggestion.polarity_source`). Tag `v1.25.0`;
+   the conda-publish workflow publishes it.
+3. **App: sespy-app 1.5.0**, `pyproject.toml` pinned to
+   `sespy @ …@v1.25.0`. A1-A9; CHANGELOG ("Library pinned to sespy 1.25.0",
+   user-visible changes per entry point); `docs/MANUAL.md` (wizard L148,
+   L150; Standard Entry L160 "Polarity (+ reinforcing or − opposing)", L166
+   "Link rules" pre-fill paragraph; Rate Connections L190; Import Data L372,
+   L376; file formats L571, L573), its version line, and
+   `tests/make_docs_screenshots.py` (Standard Entry, wizard and import
+   screenshots change). Deploy (the deploy vendors the pinned library).
+4. Re-check MosaicSES on the server. Close #41; open the MosaicSES follow-up
+   and the rating-validation follow-up.
+
+A library release alone is never deployed: the app pins an exact tag, so the
+app at 1.4.x keeps running sespy 1.23.1 until 1.5.0 ships.
+
+## Open questions for the user
+
+- **Q1. Persist the citation?** Recommended: **no** (R parity; R shows
+  "from:" only during review and saves no citation; no schema bump). If yes:
+  `Connection.polarity_source` at schema 13, min reader 1.25.0, as described
+  under "Schema", and the CLD/edit panel could show it later.
+- **Q2. A file with `polarity: null` on load.** Recommended: leave those
+  connections out with a warning (as R's write-side rule, nothing unsigned in
+  a project). Alternative: the import Choose-signs step on load.
+- **Q3. Absent `polarity` key on load.** Recommended: keep today's `+`
+  (every SESPy writer writes the key; changing it could alter old foreign
+  files). Alternative: treat absent like `null` (stricter parity with
+  "nothing unsigned", but a loaded file could lose links).
+- **Q4. Import with unsigned rows left.** Recommended: Commit allowed with
+  the explicit "Import, leaving out N links without a sign" label, plus a
+  per-row "Remove this link". Alternative (stricter R parity): Commit
+  disabled until every row is signed or removed.
+- **Q5. R pin.** Recommended: v1.37.16, if laguna runs it at implementation
+  time; otherwise the laguna release, provided it is ≥ v1.37.5 (for "Remove
+  this link"). A pin below v1.37.5 would need the remove option marked as a
+  SESPy addition.
+- **Q6. Claude backend sign.** Recommended: drop it (schema without
+  `polarity`, sign-neutral rationale). Alternative: request it but discard it
+  and show the rationale as is (diverges from R5).
 
 ## Left to the builder
 
 The picker widget (within the constraints above), the import step's exact
-layout, message wording (in 9 languages), task order, and whether the
-re-render fix keeps state in a dict or splits the SP4 output.
+layout, message wording (in 9 languages), task order inside each repo, the
+name and module of the picker builder, and whether the re-render fix keeps
+state in a dict or splits the SP4 output.
