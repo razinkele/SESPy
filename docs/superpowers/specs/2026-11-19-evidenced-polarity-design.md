@@ -70,7 +70,7 @@ no counterpart, this document says so.
   Entry through `multises_app/sespy_ui.py`; its own sign defaults moved to
   `multises/bowtie_bridge.py:268-273, 852`.
 - **Open questions** are collected in one section for the user.
-- **Review round 2** (`review-round-2.md`, 16 findings) is applied: anchor
+- **Review round 2** (`review-round-2.md`, 23 findings) is applied: anchor
   fixes, a 9-language R wording test, the one-load lifetime of
   `unsigned_on_load`, the unsigned rationale display, a defined
   old-project regression corpus, the whole Claude sign section, and how the
