@@ -1,0 +1,764 @@
+# Evidenced Polarity (R parity, issue #41) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** SESPy never puts a sign on a connection unless there is evidence for it or the user chose it. Every entry point offers a translated sign picker with nothing preselected. R's pin moves to v1.37.16.
+
+**Architecture:**
+- **Library `sespy` 1.25.0:**
+  - persistence: the write guard in `Project.to_dict`, the load-side leave-out, `Project.unsigned_on_load`, `ValidationResult.unsigned`;
+  - evidence-only signs in the scorer, the importers, consensus and the Claude backend;
+  - translation keys;
+  - the R re-pin;
+  - finally, removal of the sign-inventing helpers.
+- **App `sespy-app` 1.6.0:** pins the library, adds one shared picker, and wires it into Standard Entry, the wizard, Rate Connections, import and the load warning.
+- **No schema bump** (D1).
+
+**Tech Stack:** Python 3.12, Shiny for Python (1.10.1 in the `sespy` env here, 1.9.0 in CI), pytest, Playwright (standalone e2e scripts), R (capture scripts only).
+
+**Spec:** `docs/superpowers/specs/2026-11-19-evidenced-polarity-design.md`, approved 2026-12-16 (rev 3). Read it with this plan. Where they differ, the spec wins. Below, "spec L5" means the spec's library item L5 and "spec A3" its app item A3. The plan's own tasks are numbered L0-L13 and A1-A9 and do not match the spec's numbers.
+
+**Versions:**
+- **sespy 1.25.0**: the next minor after #53's 1.24.0. No other branch claims 1.25.0.
+- **sespy-app 1.6.0**: the biomass plan (`docs/food-web-biomass`, Task 13) claims app 1.5.0 for its sespy 1.24.0 pin, and DELL's unpushed 1.4.3 claims 1.4.3. 1.6.0 is the next free app minor.
+
+## Global Constraints
+
+- **The user does the releases.** Changes reach `main` only through PRs. Never merge, tag, publish to conda or deploy without the user's explicit go-ahead.
+  - At each stop point the controller pushes the branch and opens the PR (`gh pr create`). `gh` is at `/c/Program Files/GitHub CLI/gh.exe`, not on PATH. Alternatively, write the house hand-off scripts (`~/prNNN.sh` / `~/tagNNN.sh`, with REVIEWED pinned to the reviewed head) if the user prefers.
+  - The user merges and tags.
+- **Shared `.git`.** The SESPy and SESToolbox `.git` directories are OneDrive-synced between two laptops.
+  - Never run `git worktree prune` or `git gc --prune`.
+  - Remove a worktree only with a targeted `git worktree remove <path>`.
+  - Never check out, commit to or move `docs/evidenced-polarity` (owned by the other machine).
+- **Worktrees go outside OneDrive and are locked.**
+  - Create each one with `git -C <repo> worktree add <path> -b <branch> <base>`.
+  - Then lock it: `git -C <repo> worktree lock --reason "evidenced polarity (#41), <machine>" <path>`.
+  - Paths on this machine (rasin):
+    - library: `C:/Users/rasin/AppData/Local/sespy-lib-evpol`, branch `feat/evidenced-polarity`, from the library repo `C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/SESPy`;
+    - app: `C:/Users/rasin/AppData/Local/sespy-app-evpol`, branch `feat/evidenced-polarity`, from the app repo whose `.git` is `C:/Users/rasin/AppData/Local/sespy-app-36/.git`;
+    - R at the tag: `C:/Users/rasin/AppData/Local/sestool-v1.37.16`, a separate clone (Task L1), never a worktree of the shared R checkout.
+- **Never read `deploy/config.env`** in any app tree.
+- **Python.** Only through micromamba, env `sespy`. It has shiny 1.10.1, pytest and playwright, sespy 1.23.1 in site-packages, and `sespy_app` installed editable from `sespy-app-36`.
+  - Always run from the worktree root with `python -m`, so the worktree's own package comes first on `sys.path`.
+  - App tests also need the library branch on the path:
+    ```bash
+    export PYTHONPATH=C:/Users/rasin/AppData/Local/sespy-lib-evpol MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1
+    micromamba run -n sespy python -m pytest <files> -q
+    ```
+  - Task L0 checks with one line that `sespy.__file__` and `sespy_app.__file__` point into the two worktrees.
+  - ruff is not installed in any env. Task L0 installs it: `micromamba install -n sespy -c razinka -c conda-forge ruff`.
+  - Lint before every commit, from the worktree root:
+    - library: `micromamba run -n sespy ruff check sespy tests scripts`;
+    - app: `micromamba run -n sespy ruff check sespy_app tests app.py`.
+  - mypy is non-blocking in CI and is skipped locally.
+- **Test commands.**
+  - Library, per task: the named files, `micromamba run -n sespy python -m pytest <files> -q`.
+  - Library, full suite (release task only, as CI runs it): `micromamba run -n sespy python -m pytest tests/ -q`.
+  - App, per task: the named files with the `PYTHONPATH` above.
+  - App unit suite, as CI runs it (release tasks only):
+    ```bash
+    micromamba run -n sespy python -m pytest tests/ --ignore-glob='*e2e*' --ignore=tests/test_burger.py --ignore=tests/test_stepper.py --ignore=tests/test_stepper_click.py -q
+    ```
+    Record the baseline reds in Task L0. Anything red that is not in the baseline is a regression.
+- **Browser tests: one per entry point, one at a time.** Full local e2e gates (`tests/run_e2e.py`) have run out of memory on these laptops, so never run the whole suite locally; CI runs it on the PR. A local e2e run is:
+  1. Start the server in the background from the app worktree:
+     ```bash
+     PYTHONPATH=... MPLBACKEND=Agg micromamba run -n sespy python -m shiny run --port 8000 app.py
+     ```
+  2. Wait for `curl -s http://127.0.0.1:8000`.
+  3. Run `micromamba run -n sespy python tests/<file>_e2e.py`. It is a standalone `asyncio.run(main())` script that exits non-zero on failure, as `tests/test_import_e2e.py` does.
+  4. Stop that server by its own PID, in PowerShell:
+     ```powershell
+     Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'shiny run --port 8000' } | % { Stop-Process -Id $_.ProcessId -Force }
+     ```
+  5. Only then start the next file.
+- **Shiny.**
+  - Read the Shiny reference before any app task. It is under `C:/Users/rasin/micromamba/envs/sespy/Lib/site-packages/shiny/.agents/skills/shiny-for-python/references/` (printed by `micromamba run -n sespy shiny skills path shiny-for-python`): `reactivity.md`, `modules-core.md`, `dynamic-ui.md`, `test-server.md`, `testing.md`, `debugging.md`.
+  - Use no private Shiny internals (CI's Shiny 1.9.0 removed `ReactiveEnvironment._lock`).
+  - `ui.input_radio_buttons(selected=None)` checks the first choice, and `update_radio_buttons` ignores `selected=None`. That is why the picker needs an explicit empty choice (Task A1).
+- **App anchors are by function name, not line number.** sespy-app PR #13 (open) and DELL's unpushed 1.4.3 will move lines. Fetch the app (`git fetch -q origin`) before each app task. The spec's line numbers are for orientation only.
+- **Characterise before changing behaviour.** Before each behaviour change:
+  1. Commit a test that pins today's behaviour (`test: characterise …`).
+  2. In the change commit, flip that test to the new behaviour.
+  3. Add a CHANGELOG `### Changed` entry under `## [Unreleased]`.
+- **Translations.** Every new string is a key in the library's `sespy/translations/core.json`, in all nine languages (`en es fr de lt pt it no el`). The seven verbatim R keys use R's text in each language. SESPy-only keys copy the English into every language, as earlier keys did.
+- **Commits** end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+  - Use the git identity `-c user.name=razinkele -c user.email=arturas.razinkovas-baziukas@ku.lt` if none is configured.
+  - Message style: `feat(<area>): …`, `test: characterise …`, `fix(…)`, `release: …`.
+
+## Review Focus
+
+1. **A null sign never reaches a saved file**, whatever the entry point. This is the write guard plus every builder. Tests: L2 `test_to_dict_skips_unsigned_and_logs`, `test_save_paths_never_write_null`.
+2. **Old projects load and save byte-identically.** Templates, the sample and test fixtures are compared with goldens captured on 1.24.0. Test: L2 `test_old_projects_round_trip_unchanged`.
+3. **A sign pick stays with its connection.**
+   - Wizard: through Back/Next, a Claude re-render, Reverse, and a rebuilt suggestion set.
+   - Import: two uploads in a row, and two rows with the same pair.
+   - Tests: A4 `test_back_next_keeps_picks_when_elements_unchanged`, A4 `test_pick_survives_claude_rerender`, A6 `test_duplicate_pairs_keep_separate_picks`, A6 `test_second_upload_gets_fresh_ids`.
+4. **The picker starts unset and every reset path returns to unset.** No radio button may be checked by default. Tests: A1 `test_picker_initial_value_is_none`, plus the per-entry-point reset tests.
+5. **The three result changes the user approved:**
+   - a null rating is ignored (L3);
+   - consensus ties are broken by confidence-weighted votes (L3);
+   - an explicit sign beats a numeric Strength (L4).
+   Each has a characterisation commit before it.
+
+## Execution order and stop points
+
+1. **Task L0 (gate).** Nothing else starts until #53 is merged and `v1.24.0` is tagged.
+2. **Library `feat/evidenced-polarity`, Tasks L1-L10.** L1, the R re-pin, comes first. Then a whole-branch review. **Stop:** push and open a draft PR, "do not merge".
+3. **App `feat/evidenced-polarity`, Tasks A1-A9**, against the library branch on `PYTHONPATH`.
+   - Prefer branching after app 1.5.0 (biomass) is merged: its Task 12 also edits `import_data.py`'s preview.
+   - If 1.5.0 is not merged by then, branch from `origin/main`, do A6 last, and rebase onto 1.5.0 before A9.
+   - Whole-branch review. **Stop:** push, draft PR.
+4. **Library Tasks L11-L13:**
+   - L11 removes the old helpers, after the app has stopped importing them.
+   - L12 asks for the MosaicSES cap decision.
+   - L13 prepares the 1.25.0 release. **Stop:** the user merges and tags `v1.25.0`.
+5. **App Task A10:** re-pin to `v1.25.0` and release 1.6.0 straight after the tag. **Stop:** the user merges, tags and deploys.
+6. **After the deploy:** re-check MosaicSES, close #41 and open the follow-ups (A10, Step 6).
+
+The controller runs whole-branch reviews and stop-point actions, never a task implementer. A fix round changes the head, so the PR is opened after the last fix.
+
+---
+
+## Library tasks (sespy 1.25.0)
+
+### Task L0: Gate, worktrees, baselines
+
+**Gate:** razinkele/SESPy PR #53 ("sespy 1.24.0 — food-web biomass and keystoneness", branch `feat/food-web-biomass`; still OPEN on 2026-12-16) is merged, and tag `v1.24.0` exists (`git ls-remote --tags origin v1.24.0`). Until then, stop.
+
+**Files:** none changed. This task produces a report of anchors and baselines.
+
+- [ ] **Step 1: Create the library worktree.**
+  - Run `git -C "<library repo>" fetch origin`.
+  - Create the worktree at `C:/Users/rasin/AppData/Local/sespy-lib-evpol` with branch `feat/evidenced-polarity` from `origin/main`, then lock it.
+  - Run `git merge --no-ff origin/docs/evidenced-polarity-v2` (docs only), so the spec and this plan ship in the library PR. If the docs branch is not pushed, merge the local branch `docs/evidenced-polarity-v2`.
+- [ ] **Step 2: Set up the environment.**
+  - `micromamba install -n sespy -c razinka -c conda-forge ruff`.
+  - Check that the worktree's own `sespy` is imported:
+    ```bash
+    micromamba run -n sespy python -c "import sespy; print(sespy.__version__, sespy.__file__)"
+    ```
+    Expected: 1.24.0, a path inside `sespy-lib-evpol`.
+- [ ] **Step 3: Record the library baseline.** Run the full library suite and record the pass, skip and fail counts in the task report.
+- [ ] **Step 4: Re-anchor.** #53 moved `excel_import.py`, `data_structure.py` and `persistent_storage.py`.
+  - For every library anchor in the spec's table "Where SESPy invents a sign today" and in spec L1-L10, record the current line range of the named function or block.
+  - Write the result as a table in the task report: spec anchor → current anchor.
+  - Every later task uses the current anchors.
+- [ ] **Step 5: Check CodeRabbit's open finding on #53.**
+  - The finding: `excel_import._try_float` catches `(TypeError, ValueError)` but not `OverflowError`, so `float(10**400)` raises.
+  - Check whether the merged `_try_float` catches `OverflowError`.
+  - If it does not, Task L4 fixes it, with the test `test_try_float_overflow_returns_none`.
+- [ ] **Done when:**
+  - the gate passes;
+  - the worktree is locked;
+  - the baseline counts and the anchor table are in the report.
+
+### Task L1: Re-pin R to v1.37.16 (fixtures, DB, sync, triage)
+
+**Prerequisite: R.**
+- R is **not installed on this machine**. On 2026-12-16 there was no `Rscript` on PATH and no `C:/Program Files/R`.
+- Before starting, the user chooses one of:
+  - (a) install R here, plus the packages the capture scripts load: run each script once and install whatever it reports missing;
+  - (b) run Steps 2-4 on a machine that has R (unverified on DELL), then bring the regenerated files here.
+- Hand-editing `r_tag`/`r_commit` in a fixture is **not** allowed. `sync()` treats the fixtures as captured provenance.
+
+**Do the fixtures need regenerating?** Yes, all of them:
+- `sync()` refuses to move the pin until every local pin already carries the new tag (`_local_pin_hashes`, `_generated_hashes`). The local pins are:
+  - 5 k1 fixtures;
+  - 3 k1b fixtures;
+  - `sespy/data/r_kb/ses_connection_db.json`.
+- The k1 fixtures and the DB change only in their tag and commit fields (the R inputs are unchanged).
+- The k1b fixtures also change in content: synonym rows lose their sign, and rows gain `polarity_source`.
+
+**Files:**
+- `scripts/capture_k1_fixtures.R` (`K1_TAG`)
+- `scripts/capture_k1b_fixtures.R` (`K1B_TAG`, sources `functions/polarity_evidence.R`, `expected_worked`, `polarity_source`/`source` columns)
+- `scripts/export_r_connection_db.R` (tag)
+- `tests/parity/k1_fixtures.py`, `tests/parity/k1b_fixtures.py` (tag)
+- `tests/parity/test_k1_fixture_shape.py`, `tests/parity/test_k1b_fixture_shape.py`
+- `sespy/r_template_catalogue.py` (`K1B_R_SOURCES` += `functions/polarity_evidence.R`)
+- regenerated `tests/parity/r_fixtures/k1/*`, `tests/parity/r_fixtures/k1b/*`, `sespy/data/r_kb/ses_connection_db.json`, `tests/parity/r_sync.json`, `sespy/templates/marinesabres/*`
+- `docs/parity/R_SYNC.md`
+- `docs/parity/k1b/R_SCORER_NOTES.md`
+- `tests/test_connection_scorer.py` (strict xfails, see Step 5)
+
+- [ ] **Step 1: Write the failing tests first.** In `tests/parity/test_k1b_fixture_shape.py`, allow a `None` polarity and require `polarity_source` on the connection rows and `source` on the lookup `match`. Then run:
+  ```bash
+  micromamba run -n sespy python -m pytest tests/parity/test_k1b_fixture_shape.py -q
+  ```
+  Expected: FAIL (the old fixtures have no such fields).
+- [ ] **Step 2: Get R at the tag** with a separate clone, never a worktree or checkout in the shared repo:
+  ```bash
+  git clone --branch v1.37.16 "C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/SESToolbox" C:/Users/rasin/AppData/Local/sestool-v1.37.16
+  R_APP=C:/Users/rasin/AppData/Local/sestool-v1.37.16/MarineSABRES_SES_Shiny
+  git -C "$R_APP" describe --tags   # must print v1.37.16
+  ```
+- [ ] **Step 3: Update and rerun the capture scripts.**
+  - Set the tags in the three scripts and the two `tests/parity/*_fixtures.py` files.
+  - Extend the k1b harness to source `functions/polarity_evidence.R`.
+  - From the library worktree root, run:
+    ```bash
+    Rscript scripts/capture_k1_fixtures.R "$R_APP"
+    Rscript scripts/capture_k1b_fixtures.R "$R_APP"
+    Rscript scripts/export_r_connection_db.R "$R_APP"
+    ```
+  - Then update `expected_worked` to R's output.
+- [ ] **Step 4: Sync.**
+  - Add `functions/polarity_evidence.R` to `K1B_R_SOURCES`.
+  - Move the pin:
+    ```bash
+    micromamba run -n sespy python -m scripts.sync_r_templates --r-root "$R_APP" --rev v1.37.16
+    ```
+  - Review the `hash …: old -> new` lines.
+  - Check for drift:
+    ```bash
+    micromamba run -n sespy python -m scripts.sync_r_templates --r-root "$R_APP" --check
+    ```
+    Expected: no drift.
+  - Expected sync results:
+    - The 7 converted templates are unchanged, since all are signed.
+    - `translations/modules/response_measures.json` brings 6 changed strings.
+- [ ] **Step 5: Mark the scorer cases that L6 will fix.**
+  - Run `tests/parity/` and `tests/test_connection_scorer.py`.
+  - Each k1b golden case now red only because R no longer signs synonym rows gets `pytest.mark.xfail(strict=True, reason="evidenced polarity: Task L6")`. Task L6 removes these marks.
+  - Any other red: stop and report.
+  - `tests/parity/test_r_rules_parity.py` must stay green: R kept `target_polarities`.
+- [ ] **Step 6: Triage table.**
+  - In `docs/parity/R_SYNC.md`, add a table "R changes v1.35.6 → v1.37.16" with one row per path of:
+    ```bash
+    git -C "$R_APP" diff --name-status v1.35.6 v1.37.16 -- .
+    ```
+    That is 197 paths; give each an owner or "not relevant".
+  - Add the spec's rows for the seven pinned inputs.
+  - Record laguna's `VERSION` if it can be read; otherwise write "not verified".
+  - Update `docs/parity/k1b/R_SCORER_NOTES.md`.
+- [ ] **Step 7: Run the gate:**
+  ```bash
+  micromamba run -n sespy python -m pytest tests/parity tests/test_r_template_mapper.py tests/test_r_template_catalogue.py tests/test_templates.py tests/test_k1_sync.py tests/test_connection_scorer.py -q
+  ```
+  Expected: green, apart from the strict xfails.
+- [ ] **Step 8: Commit** `feat(parity): re-pin R to v1.37.16 (evidenced polarity fixtures, Remove-this-link release)`.
+- [ ] **Done when:**
+  - `--check` reports no drift;
+  - the gate above is green with only the listed xfails;
+  - the triage table covers all 197 paths.
+
+### Task L2: Persistence — write guard, load leave-out, `unsigned_on_load`, `ValidationResult.unsigned`
+
+**Files:**
+- `sespy/data_structure.py`: `Project.to_dict`, `_isa_from_dict`, `Project.from_dict`, `Project.replace`, `with_modified_now`, `Project.from_isa`, `load_sample`, new `UnsignedRow`
+- `sespy/persistent_storage.py`: `ValidationResult`, `validate_project_payload` unchanged in behaviour
+- Tests: new `tests/test_unsigned_persistence.py`; goldens in `tests/fixtures/golden_1_24_0/`
+
+**Interfaces produced:**
+- `Project.unsigned_on_load: list[Connection]`, declared as `field(default_factory=list, kw_only=True, compare=False)` and never serialised.
+- `_isa_from_dict(raw, schema, *, left_out: list[Connection] | None = None)`.
+- `UnsignedRow(position: int, connection: Connection)`, a frozen dataclass.
+- `ValidationResult.unsigned: list[UnsignedRow]` (default empty).
+
+- [ ] **Step 0: Capture the goldens before any change.**
+  - Use a small script under `scripts/` (not shipped), or run it inline.
+  - Inputs: each of the 11 templates, `data/sample_ses.json`, and every project JSON fixture under `tests/`.
+  - For each, write `json.dumps(Project.from_dict(d).to_dict(), sort_keys=True)` to `tests/fixtures/golden_1_24_0/<name>.json`.
+  - Commit `test: capture 1.24.0 to_dict goldens for the evidenced-polarity regression`.
+- [ ] **Step 1: Write the failing tests** in `tests/test_unsigned_persistence.py`:
+  - `test_to_dict_skips_unsigned_and_logs`: a project with one `polarity=None` connection. `to_dict` omits it, and `caplog` holds an ERROR naming `src→tgt`.
+  - `test_save_paths_never_write_null`: the same, through `save_project_atomic` and `project_to_bytes`.
+  - `test_skip_keeps_schema_stamp`: the stamp equals the stamp of the same project without the unsigned row.
+  - `test_null_polarity_left_out_on_load`: through `Project.from_dict`, `load_project` and `read_autosave`, a row with `polarity: null` is left out, logged as WARNING, and listed in `unsigned_on_load`.
+  - `test_bad_polarity_string_left_out_like_null`: `"positive"` passed directly to `Project.from_dict` is treated like null.
+  - `test_missing_key_loads_plus_and_logs_count`: two connections without the key give `+`, plus one INFO line "2 connections had no polarity key and were loaded as +".
+  - `test_load_sample_drops_null_and_logs`.
+  - `test_unsigned_on_load_is_per_load`: `replace`, `with_modified_now` and `from_isa` all give `[]`.
+  - `test_validate_payload_still_rejects_bad_non_null`: `"x"` is still a validation error.
+  - `test_saved_connection_has_no_polarity_source_key`.
+  - `test_old_projects_round_trip_unchanged`: every golden from Step 0 is equal, and `unsigned_on_load == []`.
+- [ ] **Step 2: Run** `micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py -q`. Expected: FAIL.
+- [ ] **Step 3: Implement** as spec "Representation and persistence". The write guard and the load leave-out use one rule: keep a connection only if its polarity is in `("+", "-")`.
+- [ ] **Step 4: Run** the new file together with the existing persistence and schema tests:
+  ```bash
+  micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py tests/test_persistent_storage.py tests/test_schema_v7.py tests/test_schema_v8.py tests/test_schema_v9.py tests/test_schema_v10.py tests/test_schema_v12.py tests/test_autosave.py -q
+  ```
+  Expected: PASS. Schema tests must be unchanged (no schema bump). Run whichever `test_schema_v*.py` files exist.
+- [ ] **Step 5: Commit** `feat(data): never save an unsigned connection; leave unsigned rows out on load`. Add a CHANGELOG `### Changed` entry for the leave-out on load.
+- [ ] **Done when:** the tests above pass and the goldens are byte-equal.
+
+### Task L3: Consensus — ignore null ratings, confidence-weighted ties (spec L8)
+
+**Files:**
+- `sespy/network.py`: `recompute_consensus` and its docstring
+- `tests/test_bayes_consensus.py`, the tie test near "UNWEIGHTED majority (tie -> '+')"
+- `CHANGELOG.md`
+
+- [ ] **Step 1: Characterise today's behaviour.** Add to `tests/test_bayes_consensus.py`:
+  - `test_characterise_null_rating_counts_as_minus`: ratings `+`, `None`, `None` give `-` today.
+  - `test_characterise_tie_gives_plus`: `+`(conf 1) against `-`(conf 5) gives `+` today.
+  Run:
+  ```bash
+  micromamba run -n sespy python -m pytest tests/test_bayes_consensus.py -q
+  ```
+  Expected: PASS. Commit `test: characterise consensus null-rating and tie behaviour`.
+- [ ] **Step 2: Rewrite the tests for the new rule:**
+  - `test_null_rating_is_ignored`: `+`, `None`, `None` gives `+`.
+  - `test_no_valid_rating_keeps_sign`.
+  - `test_count_tie_broken_by_confidence`: `+`(1) against `-`(5) gives `-`.
+  - `test_exact_double_tie_keeps_stored_sign`: stored `-`, with `+`(3) against `-`(3), stays `-`; stored `+` stays `+`.
+  - Update the existing tie test. Run: FAIL.
+- [ ] **Step 3: Implement.**
+  - Count only ratings whose polarity is `+` or `-`.
+  - If the counts are equal, compare the sum of `_rating_weight` per sign.
+  - Only an exact tie in both keeps `connection.polarity`.
+- [ ] **Step 4: Run** `tests/test_bayes_consensus.py tests/test_network.py -q`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(network): consensus ignores unsigned ratings; ties broken by confidence`. CHANGELOG `### Changed`: a rating without a sign no longer counts as "−"; a tied vote is decided by the raters' confidence instead of defaulting to "+".
+- [ ] **Done when:** the characterisation commit exists before the change commit, and both test files are green.
+
+### Task L4: Excel/Kumu import — explicit sign first, unsigned rows, warnings (spec L5)
+
+**Files:**
+- `sespy/excel_import.py`: `_row_polarity`, `fcm_weight_to_fields`, the per-row sign decision, `parse_excel`, and `_try_float` if L0 Step 5 found it open
+- `tests/test_excel_import.py`
+- `CHANGELOG.md`
+
+- [ ] **Step 1: Characterise today's behaviour.**
+  - `test_characterise_numeric_strength_beats_polarity_cell`: `{Strength: 2, Polarity: "-"}` gives `+` today.
+  - `test_characterise_word_polarity_fails_workbook`: `"positive"` gives `valid is False` today.
+  - `test_characterise_plain_label_gives_plus`.
+  Run `tests/test_excel_import.py`: PASS. Commit `test: characterise Excel sign precedence`.
+- [ ] **Step 2: Write the new tests.**
+  - The three characterisation tests flip to:
+    - `test_explicit_sign_beats_numeric_strength_and_warns`: `-` and one warning naming the row; strength still taken from the number.
+    - `test_word_polarity_makes_row_unsigned_with_warning`.
+    - `test_plain_label_is_unsigned`.
+  - New tests:
+    - `test_strength_zero_gives_weak_and_no_sign`.
+    - `test_strength_zero_with_polarity_cell`.
+    - `test_minus_sign_u2212_cell`.
+    - `test_label_leading_spaces_plus` (`"  +strong:4"` gives `+`).
+    - `test_magnitude_kept_on_unsigned_row`.
+    - `test_unsigned_rows_carry_positions`.
+    - `test_all_unsigned_file_is_valid`: elements present, no connections, every row in `unsigned`.
+    - `test_try_float_overflow_returns_none`, if needed.
+  - Run: FAIL.
+- [ ] **Step 3: Implement** per spec L5:
+  - The order is: polarity cell, then a signed Label, then a non-zero numeric Strength.
+  - `fcm_weight_to_fields(0)` returns `(None, "weak")`.
+  - Correct the `_row_polarity` docstring.
+- [ ] **Step 4: Run** `tests/test_excel_import.py tests/test_persistent_storage.py -q`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(excel): explicit signs win; rows without evidence come back unsigned`. CHANGELOG `### Changed`: an explicit polarity beats a numeric Strength, with a warning on conflict; unrecognised polarity text no longer fails the file; a plain Label no longer means "+".
+- [ ] **Done when:** the tests are green and the three behaviour changes each have a characterisation commit.
+
+### Task L5: QSEM import (spec L6)
+
+**Files:** `sespy/qsem_import.py` (`qsem_to_isa`, `build_project`, `parse_qsem`), `tests/test_qsem_import.py`, `CHANGELOG.md`.
+
+- [ ] **Step 1: Characterise.** `test_characterise_neutral_and_absent_give_plus`. Run `tests/test_qsem_import.py`: PASS. Commit.
+- [ ] **Step 2: Write the new tests:**
+  - `test_neutral_absent_unknown_are_unsigned` (in `ValidationResult.unsigned`, with positions);
+  - `test_duplicate_links_keep_distinct_positions`;
+  - `test_remap_build_keeps_link_order`: `build_project` with a theme map gives the same `(source, target)` sequence.
+  Run: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** `tests/test_qsem_import.py -q`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(qsem): links without positive/negative come back unsigned`, with a CHANGELOG `### Changed` entry.
+- [ ] **Done when:** the tests are green.
+
+### Task L6: KB evidence and the rule-based scorer (spec L2)
+
+**Files:**
+- `sespy/r_connection_kb.py`: `KBMatch.source` appended last, `lookup_knowledge_base`
+- `sespy/connection_scorer.py`: `detect_polarity`, `_polarity_from_match`, `_select_verb`, `_generate_smart_connections`; remove the heuristic lists, `_analyze_polarity_phrase` and the final `+`
+- `sespy/data_structure.py`: `ConnectionSuggestion.polarity: str | None`, `polarity_source: str = ""`
+- `tests/test_connection_scorer.py` (remove L1's strict xfails), `tests/test_r_connection_kb.py`, `tests/test_connection_polarity.py`
+- `CHANGELOG.md`
+
+- [ ] **Step 1: Characterise.** `test_characterise_synonym_match_gives_sign` and `test_characterise_heuristic_gives_sign`. Run: PASS. Commit.
+- [ ] **Step 2: Write the new tests.**
+  - `test_exact_match_with_source_is_evidence`: returns `("-", "<citation>")`.
+  - `test_synonym_best_match_is_not_evidence`: also when an exact entry exists further down.
+  - `test_no_heuristic_sign`.
+  - `test_unsigned_rationale_uses_affects`.
+  - `test_kbmatch_has_source`.
+  - `test_suggestion_carries_polarity_source`.
+  - Delete L1's xfail marks.
+  Run `tests/test_connection_scorer.py tests/test_r_connection_kb.py tests/test_connection_polarity.py -q`: FAIL.
+- [ ] **Step 3: Implement** per spec L2 and "What counts as evidence". Update the "port of R v1.35.6" docstrings to v1.37.16, and `docs/parity/k1b/SESPY_SCORER_NOTES.md`.
+- [ ] **Step 4: Run** the same command plus `tests/parity -q`. Expected: PASS, with the k1b golden block equal to R.
+- [ ] **Step 5: Commit** `feat(scorer): sign only from exact KB evidence, with its citation`, with a CHANGELOG `### Changed` entry.
+- [ ] **Done when:** no strict xfail is left, and the golden block matches the v1.37.16 fixtures.
+
+### Task L7: Claude backend (spec L3, D6)
+
+**Files:** `sespy/claude_backend.py` (`_SYSTEM_PROMPT`, the JSON schema, `DropReason`, the `invalid_polarity` check, suggestion construction), `tests/test_claude_backend.py`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_schema_has_no_polarity`;
+  - `test_no_invalid_polarity_drop_reason`, with the `drops_by_reason` invariant test following;
+  - `test_suggestions_arrive_unsigned`;
+  - `test_prompt_asks_for_sign_neutral_rationale`: no "polarity" rubric line, no signed JSON example.
+  Run `tests/test_claude_backend.py -q`: FAIL.
+- [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
+- [ ] **Step 4: Commit** `feat(claude): the backend no longer proposes a sign`, with a CHANGELOG `### Changed` entry.
+- [ ] **Done when:** green.
+
+### Task L8: Link rules — renumber, docstrings, stale comments (spec L4, no deletion yet)
+
+**Files:** `sespy/link_rules.py` (docstring), `sespy/constants.py` (`RuleTarget.rule_id` strings, the comment block around `DAPSIWRM_ADJACENCY_RULES`, the "Rule 14" comment), `sespy/data_structure.py` and `sespy/network.py` ("Rule 12" comments), `tests/test_link_rules.py`.
+
+- [ ] **Step 1:** Update the expected ids in `tests/test_link_rules.py` to the v1.2 numbers:
+  - "6-7"→"6", "8"→"7", "9"→"8", "10"→"9", "11"→"10", "12"→"11", "14"→"13", "16"→"15", "17"→"16", "18"→"17".
+  - Run `tests/test_link_rules.py -q`: FAIL.
+- [ ] **Step 2: Implement.** Also fix the three stale comments and the docstrings saying that the table decides only which transitions are valid. `default_polarity` and `seed_polarity` stay until L11.
+- [ ] **Step 3: Run** `tests/test_link_rules.py tests/parity/test_r_rules_parity.py -q`. Expected: PASS.
+- [ ] **Step 4: Commit** `fix(link_rules): rule ids follow R's rules v1.2 numbering`.
+- [ ] **Done when:** green, and `grep -rn "Rule 1[24]" sespy` shows only correct numbers.
+
+### Task L9: Templates and the R template mapper (spec L7)
+
+**Files:** `sespy/r_template_mapper.py` (absent sign raises `ValueError`), `tests/test_r_template_mapper.py`, new `tests/test_template_signs.py`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_every_shipped_template_connection_is_signed`: 11 files, 389 connections today;
+  - `test_mapper_refuses_absent_sign`: the message names the template and the row.
+  Run: the mapper test FAILs; the coverage test passes.
+- [ ] **Step 2: Implement.** **Step 3: Run** `tests/test_r_template_mapper.py tests/test_template_signs.py tests/test_r_template_catalogue.py -q`. Expected: PASS.
+- [ ] **Step 4: Commit** `feat(templates): every shipped template sign is explicit; the mapper refuses a missing one`.
+- [ ] **Done when:** green.
+
+### Task L10: Translation keys (spec "Translations")
+
+**Files:** `sespy/translations/core.json`; new `tests/fixtures/r_v1_37_16_polarity_strings.json` (R's 9-language text for the 7 verbatim keys); new `tests/test_translations_polarity.py`; `tests/test_i18n.py`.
+
+- [ ] **Step 1: Build the fixture** from R's files at the tag. Read them with `git -C "$R_APP" show v1.37.16:translations/common/choices.json` and `…/labels.json`. Never type a translation by hand.
+- [ ] **Step 2: Write the failing tests:**
+  - `test_verbatim_keys_equal_r` (7 keys × 9 languages);
+  - `test_sespy_only_keys_present_in_all_languages`. These are:
+    - Add refused;
+    - the three Standard Entry notifications;
+    - rating refused;
+    - Finish refused ("N connections need a sign before you can finish");
+    - the two Commit labels;
+    - "no connection was signed";
+    - the import preview strings, card header and instruction;
+    - the import result;
+    - the load warning;
+    - the left-out count after Commit.
+
+  Run: FAIL.
+- [ ] **Step 3: Implement.** **Step 4: Run** `tests/test_translations_polarity.py tests/test_i18n.py -q`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(i18n): sign-picker keys in 9 languages (R v1.37.16 wording)`.
+- [ ] **Done when:** green. Then the controller runs the whole-branch review and opens the library **draft** PR.
+
+---
+
+## App tasks (sespy-app 1.6.0), against the library branch
+
+Setup, once:
+1. In the app repo, run `git fetch origin`.
+2. Create the worktree `C:/Users/rasin/AppData/Local/sespy-app-evpol` with branch `feat/evidenced-polarity` from `origin/main`, and lock it. Prefer starting after app 1.5.0 is merged (see "Execution order").
+3. With the `PYTHONPATH` from Global Constraints, check that `sespy_app.__file__` is in `sespy-app-evpol` and `sespy.__file__` in `sespy-lib-evpol`.
+4. Run the app unit suite (CI command) and record the baseline reds. Expect wizard and import tests to go red against the library branch until A4-A6 are done; list them.
+
+### Task A1: Shared sign picker
+
+**Files:** new `sespy_app/modules/_sign_picker.py`, new `tests/test_sign_picker.py`.
+
+**Interfaces produced:**
+- `sign_picker(id, t, *, selected=None, source="")`. It renders an explicit empty choice, `+` and `−`, using `polarity.choose_sign`, `polarity.reinforcing` and `polarity.opposing`. When `source` is set, it shows "from: <citation>" underneath.
+- `read_sign(value) -> str | None`.
+- `reset_sign(session, id)`.
+
+Choose a select with an empty first option, or radios with a hidden empty option. Do not use `input_radio_buttons(selected=None)`.
+
+- [ ] **Step 1: Write the failing tests** (`test_server`, see `test-server.md`):
+  - `test_picker_initial_value_is_none`;
+  - `test_picker_selected_evidence_shows_source`;
+  - `test_reset_returns_to_none`;
+  - `test_read_sign_maps_empty_to_none`.
+
+  Run:
+  ```bash
+  micromamba run -n sespy python -m pytest tests/test_sign_picker.py -q
+  ```
+  Expected: FAIL.
+- [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
+- [ ] **Step 4: Commit** `feat(ui): shared sign picker, nothing preselected`.
+- [ ] **Done when:** green. The browser check comes with A2.
+
+### Task A2: Standard Entry (spec A2)
+
+**Files:** `sespy_app/modules/isa_data_entry.py` (`isa_data_entry_ui`, `isa_data_entry_server`: remove the `_seed_polarity` effect and the `seed_polarity`/`CONNECTION_POLARITY_LABELS` imports; change `_add_connection`); `tests/test_isa_entry_link_rules.py`; new `tests/test_isa_entry_sign.py`; `tests/test_data_entry_e2e.py`, `tests/test_link_rules_e2e.py`; `tests/test_mosaicses_contract.py`, which must stay unchanged and green.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_add_refused_without_sign` (translated message, nothing added);
+  - `test_picker_resets_after_add`;
+  - `test_endpoint_change_does_not_seed_sign`;
+  - `test_notifications_are_translated`.
+
+  Run `tests/test_isa_entry_sign.py tests/test_isa_entry_link_rules.py -q`: FAIL.
+- [ ] **Step 2: Implement.** **Step 3: Run** the same files plus `tests/test_mosaicses_contract.py`. Expected: PASS, apart from baseline reds.
+- [ ] **Step 4: Browser test, this entry point only.** Update `tests/test_data_entry_e2e.py`:
+  - open Standard Entry and assert no sign is checked;
+  - Add is refused;
+  - pick `−`, then Add;
+  - the link has `−` and the picker is unset again.
+
+  Run it alone, as in Global Constraints. Expected: exit 0. Update `tests/test_link_rules_e2e.py` for "no seeding". It runs in CI; run it locally only if Step 3 touched its flow.
+- [ ] **Step 5: Commit** `feat(standard-entry): choose a sign before Add`.
+- [ ] **Done when:** the unit tests and the one e2e pass, and the `isa_data_entry_server` signature is unchanged.
+
+### Task A3: Wizard review — picker, citation, Reverse, keyed state, Finish (spec A3)
+
+**Files:**
+- `sespy_app/modules/ai_isa_wizard.py`:
+  - `ROW_JS` and `_render_suggestions_table`, with generation-numbered row ids;
+  - a new review-state dict in `ai_isa_wizard_server`;
+  - `_apply_row_edits`, `_on_finish`; `_dedup_accepted` is unchanged.
+- Tests: `tests/test_wizard_review_polarity.py`, `tests/test_wizard_completion.py`, `tests/test_wizard_dedup.py`, `tests/test_wizard_k1b.py`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_unsigned_row_shows_affects_and_no_glyph`;
+  - `test_evidenced_row_shows_from_and_hides_after_change`;
+  - `test_reverse_clears_evidenced_keeps_picked`;
+  - `test_row_ids_carry_generation`;
+  - `test_new_suggestion_set_starts_unpicked`;
+  - `test_pick_never_moves_to_another_connection`;
+  - `test_finish_refused_while_accepted_row_unsigned` (message with N; first unsigned row marked);
+  - `test_finish_builds_only_signed_connections`.
+
+  Run `tests/test_wizard_review_polarity.py tests/test_wizard_completion.py tests/test_wizard_dedup.py tests/test_wizard_k1b.py -q`: FAIL.
+- [ ] **Step 2: Implement.**
+- [ ] **Step 3: Run:** PASS.
+- [ ] **Step 4: Commit** `feat(wizard): sign picker per suggestion; Finish needs every accepted row signed`.
+- [ ] **Done when:** green.
+
+### Task A4: Wizard — Back keeps picks, picks survive a Claude re-render (spec A3)
+
+**Files:** `sespy_app/modules/ai_isa_wizard.py` (`_on_back`, `_on_next` at the 10→11 rebuild, `_on_claude_generate_clicked`, the step-11 render, Start over in `_on_start`/`_on_modal_replace`), `tests/test_wizard_review_polarity.py`, `tests/test_wizard_e2e.py`, `tests/test_kb_wizard_e2e.py`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_back_next_keeps_picks_when_elements_unchanged`: pick and tick, Back, Next, Finish keeps both;
+  - `test_renamed_element_resets_only_its_rows`;
+  - `test_back_drops_sp4_entries`;
+  - `test_start_over_empties_state`;
+  - `test_pick_survives_claude_rerender`: stub the backend; pick on SP3 row 0, generate, Finish keeps the pick.
+
+  Run `tests/test_wizard_review_polarity.py -q`: FAIL.
+- [ ] **Step 2: Implement.**
+  - The dict is keyed by (table, source id, source label, target id, target label).
+  - Re-render each control from the dict: use the isolate()-restore pattern, or move SP4 to its own output.
+- [ ] **Step 3: Run:** PASS.
+- [ ] **Step 4: Browser test, this entry point only.** Update `tests/test_wizard_e2e.py`, or `tests/test_kb_wizard_e2e.py` if that one drives step 11 with KB suggestions:
+  - Finish is refused with an unsigned accepted row;
+  - pick a sign, then Back/Next: the pick is still there;
+  - Finish succeeds.
+
+  Run that one file alone. Expected: exit 0. Also update the `r_tag` read in `tests/test_kb_wizard_e2e.py` to v1.37.16.
+- [ ] **Step 5: Commit** `feat(wizard): picks survive Back/Next and a Claude re-render`.
+- [ ] **Done when:** the unit tests and the one e2e pass.
+
+### Task A5: Rate Connections (spec A4)
+
+**Files:** `sespy_app/modules/rate_connections.py` (`rating_editor`, `_save`; the `CONNECTION_POLARITY_LABELS` import goes), new `tests/test_rate_connections_sign.py`, `tests/test_rate_connections_e2e.py`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_new_rating_sign_starts_unset`;
+  - `test_existing_rating_keeps_its_sign`;
+  - `test_save_refused_without_sign`.
+
+  Run: FAIL.
+- [ ] **Step 2: Implement.** Remove `or "+"`. **Step 3: Run:** PASS.
+- [ ] **Step 4: Browser test, this entry point only.** `tests/test_rate_connections_e2e.py` currently saves without a sign. Change it to:
+  - assert that the refusal appears;
+  - pick a sign, save, and assert the rating.
+
+  Run it alone. Expected: exit 0.
+- [ ] **Step 5: Commit** `feat(rate): a rating needs a chosen sign`.
+- [ ] **Done when:** green.
+
+### Task A6: Import — choose-signs step, Remove this link, left-out count (spec A5)
+
+**Files:** `sespy_app/modules/import_data.py` (`import_data_server`: a new per-upload counter next to `seq`, `_on_upload`, `preview`, the reactive Commit label, `_on_commit` including the QSEM re-map); `tests/test_import_data_module.py`; `tests/test_import_e2e.py`; `tests/test_qsem_map_e2e.py`, `tests/test_qsem_map_override_e2e.py`.
+
+If app 1.5.0's import-warnings change is already on `main`, reuse its warnings list in `preview` rather than adding a second one.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_unsigned_rows_listed_with_picker_and_remove`;
+  - `test_second_upload_gets_fresh_ids`, including Excel then Excel;
+  - `test_duplicate_pairs_keep_separate_picks`;
+  - `test_commit_label_follows_picks` ("Import, leaving out N links…" changes to "Load into project");
+  - `test_commit_imports_signed_and_chosen_leaves_rest`;
+  - `test_all_unsigned_none_chosen_imports_elements_only`;
+  - `test_notification_gives_left_out_count`;
+  - `test_qsem_remap_keeps_chosen_signs_by_position`;
+  - `test_preview_strings_translated`.
+
+  Run `tests/test_import_data_module.py -q`: FAIL.
+- [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
+- [ ] **Step 4: Browser test, this entry point only.** Update `tests/test_import_e2e.py`:
+  - upload an Excel file with one unsigned row; the Commit label shows the leave-out text;
+  - pick `+` on one row and Remove on another; Commit;
+  - assert the counts in the notification.
+
+  Run it alone. Expected: exit 0. The two QSEM e2e files run in CI.
+- [ ] **Step 5: Commit** `feat(import): choose signs for unsigned rows, or leave them out`.
+- [ ] **Done when:** green.
+
+### Task A7: Load warning and the shipped sample (spec A6, A8)
+
+**Files:**
+- `sespy_app/modules/project_io.py`: a new effect next to `_newer_build_warning`, keyed on `event_bus.project_loaded`, reading `project_data.get().unsigned_on_load`. Confirm that `recent_projects._wire_load` and autosave restore (`_do_restore`) fire `project_loaded`. If either does not, add the same check at that site.
+- New `tests/test_load_unsigned_warning.py`, `tests/test_templates_module.py`, new `tests/test_load_unsigned_e2e.py`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_warning_after_load_with_null_sign` (count; says the links are gone once saved);
+  - `test_no_warning_for_clean_project`;
+  - `test_warning_not_repeated_on_edit`;
+  - `test_sample_ses_fully_signed` (20 connections).
+
+  Run: FAIL, except the sample test.
+- [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
+- [ ] **Step 4: Browser test, this entry point only.** Write `tests/test_load_unsigned_e2e.py`, on the pattern of `tests/test_newer_build_e2e.py`:
+  - load a fixture with one `polarity: null` row;
+  - assert the warning and its count.
+
+  Run it alone. Expected: exit 0.
+- [ ] **Step 5: Commit** `feat(load): warn when connections without a sign were left out`.
+- [ ] **Done when:** green.
+
+### Task A8: App parity fixtures and tag references (re-pin step 9)
+
+**Files:** `tests/parity/r_fixtures/k1/` (copy from the library), `tests/parity/k1_fixtures.py`, `tests/parity/r_fixtures/k1b/` (refresh, or delete since no app test reads it), `tests/test_topbar_reference_data.py`, `tests/test_report_regional.py`.
+
+- [ ] **Step 1:** Copy the files and update the tags. Run:
+  ```bash
+  micromamba run -n sespy python -m pytest tests/test_report_regional.py tests/test_topbar_reference_data.py -q
+  ```
+  Expected: PASS.
+- [ ] **Step 2: Commit** `test(parity): app fixture copies at R v1.37.16`.
+- [ ] **Done when:** green.
+
+### Task A9: Manual, screenshots, whole-branch check
+
+**Files:**
+- `docs/MANUAL.md`: wizard, Standard Entry "Polarity" and the "Link rules" pre-fill paragraph, Rate Connections, Import Data, the FCM weight sentence, file formats. Find each by its section heading.
+- `tests/make_docs_screenshots.py`, for the Standard Entry, wizard and import shots.
+- `CHANGELOG.md` (`## [Unreleased]`).
+
+- [ ] **Step 1:** Write the manual text and the CHANGELOG, one user-visible change per entry point. Regenerate the three screenshots.
+- [ ] **Step 2:** Run the app unit suite (CI command). Expected: only baseline reds.
+- [ ] **Step 3: Commit** `docs(manual): choosing signs`.
+- [ ] **Done when:** the suite shows only baseline reds. Then the controller runs the whole-branch review and opens the app **draft** PR; CI runs the full e2e there.
+
+---
+
+## Library tasks after the app (removal, release)
+
+### Task L11: Remove the sign-inventing helpers (D7)
+
+**Files:**
+- `sespy/link_rules.py`: delete `default_polarity` and `seed_polarity`.
+- `sespy/constants.py`: delete `CONNECTION_POLARITY_LABELS`.
+- `tests/test_link_rules.py`, `tests/test_public_api.py` (if they are listed).
+- `CHANGELOG.md`: `### Removed`.
+
+- [ ] **Step 1: Check for callers.** In the library worktree, the app worktree and MosaicSES (`C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/MosaicSES`), grep for `default_polarity|seed_polarity|CONNECTION_POLARITY_LABELS`. Only the library definitions and their tests may match. If the app still uses them, A2 or A5 is unfinished.
+- [ ] **Step 2: Write a failing test.** `test_sign_inventing_helpers_are_gone`: `hasattr(sespy.link_rules, "seed_polarity") is False`, and so on. Run: FAIL.
+- [ ] **Step 3: Delete them.** Run `tests/test_link_rules.py tests/test_public_api.py tests/test_isa_entry_link_rules.py`; the last one runs from the app worktree with `PYTHONPATH`. Expected: PASS.
+- [ ] **Step 4: Commit** `refactor(link_rules)!: remove default_polarity, seed_polarity, CONNECTION_POLARITY_LABELS`.
+- [ ] **Done when:** green and the grep is clean.
+
+### Task L12: MosaicSES gate and the cap decision
+
+MosaicSES declares `sespy>=1.13.0` and loads the app's Standard Entry through `multises_app/sespy_ui.py`. From the `v1.25.0` tag on, a fresh MosaicSES environment can resolve 1.25.0 with an older app and fail at import (D7).
+
+- [ ] **Step 1: Gate.** In the MosaicSES tree, with `PYTHONPATH=<lib worktree>;<app worktree>`:
+  - run its unit suite;
+  - run its Edit Data e2e file alone, as in Global Constraints.
+
+  Record the result. The full MosaicSES e2e runs in its CI, or on a machine that can hold it; if neither is available, say so in the report.
+- [ ] **Step 2: Ask the user** (a stop, not an implementer decision):
+  - (a) Publish sespy 1.25.0 and sespy-app 1.6.0 close together, with no cap; or
+  - (b) open a MosaicSES PR capping `sespy<1.25` until MosaicSES moves to the pair.
+
+  Record the answer in the library PR description.
+- [ ] **Done when:** the gate result and the user's choice are recorded. For (b), the cap PR is open.
+
+### Task L13: Release sespy 1.25.0 (stop for the user)
+
+**Files:**
+- `pyproject.toml`, `sespy/__init__.py`: `1.25.0`.
+- `README.md`: install line `@v1.25.0`.
+- `CHANGELOG.md`: `## [1.25.0] — <date>`, with:
+  - the expert review, rules v1.2, R v1.36.0 and the v1.37.16 pin;
+  - the API changes listed in spec "Release" item 2;
+  - the 6 Response Measures strings;
+  - "R's non-English strings await native-speaker review";
+  - "requires sespy-app ≥ 1.6.0 for the UI".
+
+- [ ] **Step 1:** Make the bumps and write the CHANGELOG. Lint.
+- [ ] **Step 2: Full library suite.** Expected: the L0 baseline plus the new tests, nothing else red.
+- [ ] **Step 3: Consumer check.** Run the app unit suite on the app branch against this head. Expected: only the baseline reds.
+- [ ] **Step 4: Commit** `release: sespy 1.25.0 — evidenced polarity (R v1.37.16)`. Mark the PR ready for review.
+- [ ] **Step 5: Stop.** The user reviews, merges and tags `v1.25.0`; conda publishes on the tag.
+- [ ] **Done when:** the PR is ready and CI is green. **Do not tag.**
+
+## App release
+
+### Task A10: Re-pin and release sespy-app 1.6.0 (immediately after `v1.25.0`)
+
+**Files:**
+- `pyproject.toml`: version `1.6.0`, pin `sespy @ …@v1.25.0`.
+- `sespy_app/__init__.py`: `1.6.0`.
+- `README.md`: the "currently `v…`" line.
+- `docs/MANUAL.md`: the version line.
+- `CHANGELOG.md`: `## 1.6.0`, "Library pinned to sespy 1.25.0". If app 1.5.0 has not shipped, this entry also carries the app side of 1.24.0 and says so.
+
+- [ ] **Step 1:** Rebase onto `origin/main`. Make the bumps. Reinstall: `micromamba run -n sespy python -m pip install -e .` in the app worktree. Drop the `PYTHONPATH` override.
+- [ ] **Step 2:** Run the app unit suite. Run the five entry-point e2e files **one at a time**:
+  - `test_data_entry_e2e.py`;
+  - the wizard e2e from A4;
+  - `test_rate_connections_e2e.py`;
+  - `test_import_e2e.py`;
+  - `test_load_unsigned_e2e.py`.
+
+  CI runs the full e2e on the PR and must be green.
+- [ ] **Step 3: Commit** `release: sespy-app 1.6.0, library pinned to sespy 1.25.0`. Mark the PR ready.
+- [ ] **Step 4: Stop.** The user merges and tags `v1.6.0`. Deploy only on their go-ahead:
+  - from fresh trees (`sespy-app-v160`, library at `v1.25.0`);
+  - with `deploy/deploy.sh`, which vendors the pinned library.
+- [ ] **Step 5: After the deploy:**
+  - re-check MosaicSES on the server: Edit Data refuses Add without a sign;
+  - if option (b) was chosen in L12, tell the user the cap can be lifted once MosaicSES moves to the pair.
+- [ ] **Step 6: Close out.**
+  - Close #41, with its acceptance item updated to the v1.37.16 pin.
+  - Open the MosaicSES follow-up: its own sign defaults in `bowtie_bridge`, archetypes, `materialise`, `seed_loader` and `curonian` must never pass `polarity=None`.
+  - Open the rating-validation follow-up.
+- [ ] **Done when:** the release is tagged by the user and the follow-ups are open.
+
+---
+
+## Self-check: issue #41 acceptance → tasks
+
+| Acceptance item | Tasks |
+|---|---|
+| No code path assigns a sign without evidence; persistence refuses an unsigned connection | L2 (write guard, load leave-out), L3, L4, L5, L6, L7 (sources), L11 (helpers removed); A2-A7 (UI) |
+| Sign picker, nothing preselected, in every entry point that can create an unsigned connection; R's wording in 9 languages | A1 (picker); A2, A3/A4, A5, A6 (entry points); L10 (verbatim-key test); one browser test each in A2, A4, A5, A6, A7 |
+| Import blocks direct import with unsigned rows and keeps picks made in review | A6 (no bypass; picks by position, including the QSEM re-map; Remove this link; left-out count) |
+| Every shipped template connection has an explicit sign | L9 (11 templates), A7 (app sample) |
+| R pin moves; existing saved projects load unchanged | L1 (v1.37.16), L2 (`test_old_projects_round_trip_unchanged`, D3 missing key → `+`) |
+
+The spec's Testing list is covered as follows:
+- **Library items:** L2-L10.
+- **App items:** A1-A8.
+- **Full e2e suites:** CI on both PRs.
+- **MosaicSES gate:** L12.
+
+## Open risks
+
+- **R is not installed on this machine.** L1 cannot run here until it is, and the packages the capture scripts need are unknown.
+- **#53 is still open.** Everything waits on Task L0's gate, and the anchors move when it merges.
+- **App 1.5.0 (biomass) and PR #13 overlap with this work.** Both are unmerged and touch `import_data.py` and deploy files. A6 may need a rebase.
+- **Laguna's R version is unverified.** It is recorded in L1 if readable.
+- **D7 window.** Between the `v1.25.0` tag and app 1.6.0, a fresh MosaicSES env can pick the new library with an old app. L12 asks the user to choose how to close that window.
+- **Local e2e memory.** Only single-file runs are planned locally. The full suites rely on CI, and the MosaicSES full e2e may have no CI.
