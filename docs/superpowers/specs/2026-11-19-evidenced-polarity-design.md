@@ -24,8 +24,9 @@ v1.17.0, schema 9, R pin v1.35.6) and corrected by review round 1
 
 **Targets.** Library: the first minor after #53's 1.24.0, expected
 **sespy 1.25.0**. App: the first app minor after the release that pins
-sespy 1.24.0 (if any), expected **sespy-app 1.5.0**, pinning the library
-release. The numbers below assume 1.25.0 / 1.5.0.
+sespy 1.24.0. The biomass work claims sespy-app 1.5.0 for that pin
+(`docs/food-web-biomass` plan, Task 13), so this is **sespy-app 1.6.0**,
+pinning the library release. The numbers below assume 1.25.0 / 1.6.0.
 R pin **v1.37.16** (D5, see "R pin"). **No schema bump** (D1: the citation
 is not saved).
 
@@ -51,7 +52,7 @@ no counterpart, this document says so.
   keys, in 9 languages, ship in the library release even though the app uses
   them.
 - **Versions.** Target sespy 1.25.0 (was 1.18.0) after #53's 1.24.0;
-  sespy-app 1.5.0. Schema stays at whatever is current (12 after #53): no
+  sespy-app 1.6.0 (1.5.0 is the biomass release). Schema stays at whatever is current (12 after #53): no
   new serialised field (D1).
 - **R pin** v1.37.16 instead of v1.36.3. The polarity code is identical from
   v1.36.0 to v1.37.16 except the 1.37.5 "Remove this link" row option, which
@@ -481,7 +482,7 @@ every connection in the 11 shipped templates (`sespy/templates/*.json` 4,
 
 **L10. R re-pin and parity fixtures**: as "R pin".
 
-### App part (sespy-app 1.5.0, pins sespy 1.25.0)
+### App part (sespy-app 1.6.0, pins sespy 1.25.0)
 
 **A1. Shared sign picker**: as above.
 
@@ -679,11 +680,11 @@ R changes after v1.36.0 and their fate in this port:
 | 1.36.1 | CLD delete leaves Standard Entry stale | no counterpart (no CLD editor) |
 | 1.36.2 | template reload showed the edited CLD | no counterpart; SESPy's CLD re-renders from the project |
 | 1.36.3 | SES Models library reports unplaced signed rows; CLD positions | no counterpart |
-| 1.37.2 | review Back keeps the review; stale approvals cleared when the elements change; reverse-named matrix links | Back and matrix links: no counterpart; stale approvals: covered by the keyed review state (A3) |
+| 1.37.2 | review Back keeps the review; stale approvals cleared when the elements change; reverse-named matrix links | Back and stale approvals: **ported** for sign picks and ticks (A3, "Back keeps the picks"); matrix links: no counterpart |
 | 1.36.0 (rules v1.2) | rules renumbered in `DAPSIWRM_FRAMEWORK_RULES.md` | `RuleTarget.rule_id` follows (L4) |
 | 1.37.5 | **"Remove this link" in the sign dialog** | **ported** (A1, A5; key `polarity.remove_link`) |
 | 1.37.5 | last Approve/Reject replayed onto the row now at that index | ported as the keyed review state (A3) |
-| 1.37.6 | regenerating keeps approved connections by name | no counterpart (wizard commits on Finish) |
+| 1.37.6 | regenerating keeps approved connections by name | **ported**: the rebuilt suggestion set keeps picks on links whose elements are unchanged (A3) |
 | 1.37.8 | template links shown as approved | no counterpart |
 | 1.37.9 | unreachable assistant "Approve all" observer removed (c4492ae) | none; confirms the per-tab approve-all is R's analogue |
 
@@ -764,7 +765,6 @@ and `docs/parity/k1b/SESPY_SCORER_NOTES.md`, which describe the removed heuristi
 - Consensus: a `null` rating is ignored; a count tie is broken by summed
   confidence; only an exact double tie keeps the stored sign.
 - Template coverage test (11 files); mapper refuses an absent sign.
-- Consensus tie keeps the current sign.
 - Translation keys present in 9 languages; for the verbatim keys all 9
   strings equal R v1.37.16's (`translations/common/choices.json`,
   `translations/common/labels.json`, read with `git show`, stored as a small
@@ -840,10 +840,11 @@ two releases are published close together.
    1.25.0 with an older app (D7: it then fails at import). Either publish
    both releases close together, or cap MosaicSES at `sespy<1.25` until it
    moves to the pair.
-3. **App: sespy-app 1.5.0**, `pyproject.toml` pinned to
-   `sespy @ …@v1.25.0`, and `README.md` L15 ("currently `v1.23.1`"). If no
-   app release pinned 1.24.0 before, 1.5.0 also carries the app side of
-   1.24.0 (biomass, keystoneness) and its CHANGELOG says so. A1-A9; CHANGELOG ("Library pinned to sespy 1.25.0",
+3. **App: sespy-app 1.6.0**, `pyproject.toml` pinned to
+   `sespy @ …@v1.25.0`, and `README.md` L15 (the "currently `v1.x`" line).
+   App 1.5.0 is the biomass release pinning 1.24.0. If it has not shipped
+   when 1.6.0 is cut, 1.6.0 also carries the app side of 1.24.0 and its
+   CHANGELOG says so. A1-A9; CHANGELOG ("Library pinned to sespy 1.25.0",
    user-visible changes per entry point); `docs/MANUAL.md` (wizard L148,
    L150; Standard Entry L160 "Polarity (+ reinforcing or − opposing)", L166
    "Link rules" pre-fill paragraph; Rate Connections L190; Import Data L372,
@@ -854,13 +855,13 @@ two releases are published close together.
    and the rating-validation follow-up.
 
 A library release alone is never deployed: the app pins an exact tag and
-`deploy/deploy.sh` vendors it, so the server keeps sespy 1.23.1 under app
-1.4.x until 1.5.0 ships. Outside the server a new library can meet an older
+`deploy/deploy.sh` vendors it, so the server keeps the library the deployed
+app pins until 1.6.0 ships. Outside the server a new library can meet an older
 app, for example in a MosaicSES dev environment, which declares
 `sespy>=1.13.0` and loads the app's modules through `sespy_ui.py`. With the
 names removed (D7), such a pair fails at import (`seed_polarity`,
 `CONNECTION_POLARITY_LABELS`) instead of silently turning a `None` sign into
-`-` in the old wizard. The library CHANGELOG says "requires sespy-app ≥ 1.5.0
+`-` in the old wizard. The library CHANGELOG says "requires sespy-app ≥ 1.6.0
 for the UI".
 
 ## Divergences from R

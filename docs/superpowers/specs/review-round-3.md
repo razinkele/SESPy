@@ -131,3 +131,9 @@ These are carried over from round 2:
 - the app beyond the eeedf68 read copy;
 - that #53 merges as is;
 - the R capture scripts were not run.
+
+## Post-approval corrections (2026-12-16)
+These were found while writing the implementation plan. Neither changes the design.
+- **R-pin table.** Finding 1 said the 1.37.2 and 1.37.6 rows were corrected, but they still read "no counterpart". They now say "ported (A3)", matching the A3 text the user approved.
+- **Testing.** A stale line, "Consensus tie keeps the current sign", contradicted L8 and is removed.
+- **App version.** sespy-app 1.5.0 is already claimed by the biomass release, which pins sespy 1.24.0 (`docs/food-web-biomass` plan, Task 13). This work therefore ships as sespy-app 1.6.0. The library stays at 1.25.0.
