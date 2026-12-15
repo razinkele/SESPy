@@ -16,7 +16,7 @@
 
 **Tech Stack:** Python 3.12, Shiny for Python (1.10.1 in the `sespy` env here, 1.9.0 in CI), pytest, Playwright (standalone e2e scripts), R (capture scripts only).
 
-**Spec:** `docs/superpowers/specs/2026-11-19-evidenced-polarity-design.md`, approved 2026-12-16 (rev 3). Read it with this plan. Where they differ, the spec wins, with one deliberate exception: the spec's "full app e2e" and "MosaicSES full e2e" gates run in CI (or on a machine that can hold them), never as a whole suite on these laptops, which run out of memory. Locally only single e2e files run (see Global Constraints). The spec's "one manual run through each entry point" is A10 Step 2b. Below, "spec L5" means the spec's library item L5 and "spec A3" its app item A3. The plan's own tasks are numbered L0-L13 and A1-A10 and do not match the spec's numbers.
+**Spec:** `docs/superpowers/specs/2026-11-19-evidenced-polarity-design.md`, approved 2026-12-16 (rev 3). Read it with this plan. Where they differ, the spec wins, with one deliberate exception: the spec's "full app e2e" and "MosaicSES full e2e" gates run in CI (or on a machine that can hold them), never as a whole suite on these laptops, which run out of memory. Locally only single e2e files run (see Global Constraints). The spec's "one manual run through each entry point" is A10 Step 2b. Two further deviations, both about execution, not design: (1) the MosaicSES gate is **reduced** (MosaicSES CI runs no tests; locally only single e2e files run, L12), and the user accepts that at L12's stop; (2) R at the tag comes from a **separate clone** outside OneDrive (L1 Step 2), not from "a clean worktree" of the R checkout as the spec's re-pin step 1 says, so the shared R `.git` is never written to. Below, "spec L5" means the spec's library item L5 and "spec A3" its app item A3. The plan's own tasks are numbered L0-L13 and A1-A10 and do not match the spec's numbers.
 
 **Versions:**
 - **sespy 1.25.0**: the next minor after #53's 1.24.0. No other branch claims 1.25.0.
@@ -70,7 +70,7 @@
        micromamba run -n sespy python -m shiny run --port 8000 app.py
      ```
      For the wizard file, prefix `env -u ANTHROPIC_API_KEY`.
-  2. Wait for `curl -s http://127.0.0.1:8000`.
+  2. Wait for `curl -s http://127.0.0.1:8000`. A cold server can time out on the first page load: load the page once before the script (or allow one retry of the script), and report a second failure as a real one.
   3. Run `micromamba run -n sespy python tests/<file>_e2e.py`. It is a standalone `asyncio.run(main())` script that exits non-zero on failure, as `tests/test_import_e2e.py` does.
   4. Stop that server by its own PID, in PowerShell:
      ```powershell
@@ -82,7 +82,7 @@
   - Use no private Shiny internals (CI's Shiny 1.9.0 removed `ReactiveEnvironment._lock`).
   - `ui.input_radio_buttons(selected=None)` checks the first choice, and `update_radio_buttons` ignores `selected=None`. That is why the picker needs an explicit empty choice (Task A1).
 - **App anchors are by function name, not line number.** sespy-app PR #13 (open) and DELL's unpushed 1.4.3 will move lines. Fetch the app (`git fetch -q origin`) before each app task. The spec's line numbers are for orientation only.
-- **Characterise before changing behaviour.** Before each behaviour change:
+- **Characterise before changing behaviour.** The rule applies to changes of an **existing** result a user or a caller can see: the five changes in Review Focus item 5 and L4-L6 (consensus nulls, consensus ties, sign vs Strength, word polarity cells, plain Labels, QSEM neutral links, KB synonym signs). Tasks that add a refusal or a picker where none existed (L2, L7, L9, A2-A6) do not get a separate characterise commit: the existing tests that pin the old behaviour (e.g. `tests/test_rate_connections_e2e.py` saving without a sign, `tests/test_claude_backend.py`'s `invalid_polarity` invariant) are rewritten in the change commit, and the CHANGELOG entry names the change. Every library task that changes behaviour or names adds a CHANGELOG entry (L2-L9, L11). For the characterised changes:
   1. Commit a test that pins today's behaviour (`test: characterise …`).
   2. In the change commit, flip that test to the new behaviour.
   3. Add a CHANGELOG `### Changed` entry under `## [Unreleased]`.
@@ -150,8 +150,8 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - Write the result as a table in the task report: spec anchor → current anchor.
   - Every later task uses the current anchors.
 - [ ] **Step 4b: Capture the 1.24.0 goldens**, before L1's sync rewrites the marinesabres templates.
-  - Inputs: each of the 11 templates, `data/sample_ses.json`, and every project JSON fixture under `tests/`.
-  - For each, write `json.dumps(Project.from_dict(d).to_dict(), sort_keys=True)` to `tests/fixtures/golden_1_24_0/<name>.json`.
+  - Inputs: the 11 templates (`sespy/templates/*.json`, `sespy/templates/marinesabres/*.json`) and `data/sample_ses.json`. That is the corpus; the library's tests hold no other project JSON files.
+  - Ship the capture as a script file, `scripts/capture_polarity_goldens.py` (multi-line `python -c` fails under `micromamba run` on Windows). It writes `json.dumps(Project.from_dict(d).to_dict(), sort_keys=True)` for each input to `tests/fixtures/golden_1_24_0/<name>.json`. Run it with `micromamba run -n sespy python scripts/capture_polarity_goldens.py`.
   - `to_dict` writes no running version and no timestamp: `min_sespy_version` is the schema's floor (`_min_reader_stamp`), and `modified_at` changes only in `with_modified_now`. So the goldens survive the 1.25.0 bump.
   - Commit `test: capture 1.24.0 to_dict goldens for the evidenced-polarity regression`.
 - [ ] **Step 5: Check CodeRabbit's open finding on #53.**
@@ -169,10 +169,13 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Prerequisite: R.**
 - R was **not found on this machine** on 2026-12-16: no `Rscript` on PATH and no `C:/Program Files/R`. Other install locations were not searched.
+- The capture scripts need **R + jsonlite** (their only `pkg::` use is `jsonlite::`). The R files they `source()` are checked on the first run; any further missing package is named there.
 - Before starting, the user chooses one of:
-  - (a) install R here, plus the packages the capture scripts load: run each script once and install whatever it reports missing;
-  - (b) run Steps 2-4 on a machine that has R (unverified on DELL), then bring the regenerated files here.
+  - (a) install R system-wide here, plus jsonlite;
+  - (b) run Steps 2-4 on a machine that has R (unverified on DELL). Transport: there, check out `feat/evidenced-polarity` (pushed from here first), commit the regenerated files, push; here, `git fetch` and fast-forward;
+  - (c) a conda R env, no system install: `micromamba create -n rcap -c conda-forge r-base r-jsonlite`, then `micromamba run -n rcap Rscript …` in Step 3. A dry run on 2026-12-16 solved on win-64 (r-base 4.6.2, r-jsonlite 2.0.0); repeat `micromamba create -n rcap --dry-run -c conda-forge r-base r-jsonlite` first.
 - Hand-editing `r_tag`/`r_commit` in a fixture is **not** allowed. `sync()` treats the fixtures as captured provenance.
+- **Fallback:** if no R is available by the time L6 is next, **stop**. L6, A8 and L13 are blocked until L1 is done; never hand-edit the fixtures to get past it.
 
 **Do the fixtures need regenerating?** Yes, all of them:
 - `sync()` refuses to move the pin until every local pin already carries the new tag (`_local_pin_hashes`, `_generated_hashes`). The local pins are:
@@ -253,6 +256,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - [ ] **Done when:**
   - `--check` reports no drift;
   - the gate above is green with only the listed xfails;
+  - `git diff` of the 5 k1 fixtures and `sespy/data/r_kb/ses_connection_db.json` shows changes **only** in `r_tag`/`r_commit` (anything else means R's inputs changed: stop and report);
   - the triage table covers all 197 paths.
 
 ### Task L2: Persistence — write guard, load leave-out, `unsigned_on_load`, `ValidationResult.unsigned`
@@ -265,7 +269,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 **Interfaces produced:**
 - `Project.unsigned_on_load: list[Connection]`, declared as `field(default_factory=list, kw_only=True, compare=False)` and never serialised.
 - `_isa_from_dict(raw, schema, *, left_out: list[Connection] | None = None)`.
-- `UnsignedRow(position: int, connection: Connection)`, a frozen dataclass.
+- `UnsignedRow(position: int, connection: Connection)`, a frozen dataclass. `position` is the index, in the raw payload's `connections` list, of each row whose polarity is not `+`/`-`, listed in that order; `validate_project_payload` fills `ValidationResult.unsigned` this way (the importers in L4/L5 build their payloads in file row/link order, so the index is the file position).
 - `ValidationResult.unsigned: list[UnsignedRow]` (default empty).
 
 - [ ] **Step 1: Write the failing tests** in `tests/test_unsigned_persistence.py`:
@@ -279,14 +283,15 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - `test_unsigned_on_load_is_per_load`: `replace`, `with_modified_now` and `from_isa` all give `[]`.
   - `test_validate_payload_still_rejects_bad_non_null`: `"x"` is still a validation error.
   - `test_saved_connection_has_no_polarity_source_key`.
+  - `test_validate_payload_fills_unsigned_with_positions`: a payload whose connections 1 and 3 are `null` gives `[UnsignedRow(1, …), UnsignedRow(3, …)]`, and the project holds the others.
   - `test_old_projects_round_trip_unchanged`: every golden from L0 Step 4b is equal, and `unsigned_on_load == []`.
 - [ ] **Step 2: Run** `micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py -q`. Expected: FAIL.
 - [ ] **Step 3: Implement** as spec "Representation and persistence". The write guard and the load leave-out use one rule: keep a connection only if its polarity is in `("+", "-")`.
 - [ ] **Step 4: Run** the new file together with the existing persistence and schema tests:
   ```bash
-  micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py tests/test_persistent_storage.py tests/test_schema_v7.py tests/test_schema_v8.py tests/test_schema_v9.py tests/test_schema_v10.py tests/test_schema_v12.py tests/test_autosave.py -q
+  micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py tests/test_persistent_storage.py tests/test_schema_v*.py tests/test_autosave.py -q
   ```
-  Expected: PASS. Schema tests must be unchanged (no schema bump). Run whichever `test_schema_v*.py` files exist.
+  Expected: PASS. Schema tests must be unchanged (no schema bump). (Git Bash expands the glob.)
 - [ ] **Step 5: Commit** `feat(data): never save an unsigned connection; leave unsigned rows out on load`. Add a CHANGELOG `### Changed` entry for the leave-out on load.
 - [ ] **Done when:** the tests above pass and the goldens are byte-equal.
 
@@ -416,7 +421,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - Run `micromamba run -n sespy python -m pytest tests/test_link_rules.py -q`: FAIL.
 - [ ] **Step 2: Implement.** Also fix the three stale comments and the docstrings saying that the table decides only which transitions are valid. `default_polarity` and `seed_polarity` stay until L11.
 - [ ] **Step 3: Run** `micromamba run -n sespy python -m pytest tests/test_link_rules.py tests/parity/test_r_rules_parity.py -q`. Expected: PASS.
-- [ ] **Step 4: Commit** `fix(link_rules): rule ids follow R's rules v1.2 numbering`.
+- [ ] **Step 4: Commit** `fix(link_rules): rule ids follow R's rules v1.2 numbering`, with a CHANGELOG `### Changed` entry (`RuleTarget.rule_id` strings follow rules v1.2).
 - [ ] **Done when:** green, and `grep -rn "Rule 1[24]" sespy` shows only correct numbers.
 
 ### Task L9: Templates and the R template mapper (spec L7)
@@ -426,19 +431,47 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - [ ] **Step 1: Write the failing tests:**
   - `test_every_shipped_template_connection_is_signed`: 11 files, 389 connections today;
   - `test_mapper_refuses_absent_sign`: the message names the template and the row.
-  Run: the mapper test FAILs; the coverage test passes.
+  Run `micromamba run -n sespy python -m pytest tests/test_template_signs.py tests/test_r_template_mapper.py -q`: the mapper test FAILs; the coverage test passes.
 - [ ] **Step 2: Implement.** **Step 3: Run** `micromamba run -n sespy python -m pytest tests/test_r_template_mapper.py tests/test_template_signs.py tests/test_r_template_catalogue.py -q`. Expected: PASS.
-- [ ] **Step 4: Commit** `feat(templates): every shipped template sign is explicit; the mapper refuses a missing one`.
+- [ ] **Step 4: Commit** `feat(templates): every shipped template sign is explicit; the mapper refuses a missing one`, with a CHANGELOG `### Changed` entry (the mapper raises instead of defaulting to `+`).
 - [ ] **Done when:** green.
 
 ### Task L10: Translation keys (spec "Translations")
 
 **Files:** `sespy/translations/core.json`; new `tests/fixtures/r_v1_37_16_polarity_strings.json` (R's 9-language text for the 7 verbatim keys); new `tests/test_translations_polarity.py`; `tests/test_i18n.py`.
 
-- [ ] **Step 1: Build the fixture** from R's files at the tag. Read them with `git -C "$R_APP" show v1.37.16:translations/common/choices.json` and `…/labels.json`. Never type a translation by hand.
+- [ ] **Step 1: Build the fixture** from R's files at the tag. L10 needs only L1's clone, not R itself. Shell variables do not carry across steps, so write the path each time (`git show` takes a path relative to the repo root, hence the `./` form from inside the app dir):
+  ```bash
+  git -C C:/Users/rasin/AppData/Local/sestool-v1.37.16/MarineSABRES_SES_Shiny show v1.37.16:./translations/common/choices.json
+  git -C C:/Users/rasin/AppData/Local/sestool-v1.37.16/MarineSABRES_SES_Shiny show v1.37.16:./translations/common/labels.json
+  ```
+  If L1's clone does not exist yet, read the same paths from the shared R checkout with `git show` (read-only). Never type a translation by hand.
 - [ ] **Step 2: Write the failing tests:**
   - `test_verbatim_keys_equal_r` (7 keys × 9 languages);
-  - `test_sespy_only_keys_present_in_all_languages`. These are:
+  - `test_sespy_only_keys_present_in_all_languages`, for the keys in the table below (English as given, copied to all 9 languages; final wording is the builder's, spec "Left to the builder"):
+
+    | key | English |
+    |---|---|
+    | `polarity.add_needs_sign` | Choose a sign for the connection before adding it. |
+    | `isa.connection_needs_ends` | Pick source and target elements. |
+    | `isa.connection_self_loop` | Source and target must differ. |
+    | `isa.connection_exists` | That connection already exists. |
+    | `polarity.rating_needs_sign` | Choose a sign before saving the rating. |
+    | `polarity.finish_needs_sign` | {n} connections need a sign before you can finish. |
+    | `import.commit_leave_out` | Import, leaving out {n} links without a sign |
+    | `import.commit_load` | Load into project |
+    | `import.none_signed` | No connection was signed, so only the elements were imported. |
+    | `import.no_file` | No file uploaded yet. |
+    | `import.preview` | Preview |
+    | `import.errors` | Errors |
+    | `import.warnings` | Warnings |
+    | `import.signs_header` | Links without a sign |
+    | `import.signs_instruction` | Choose a sign for each link, or remove it. Links left unset are not imported. |
+    | `import.imported` | Imported {elements} elements and {connections} connections. |
+    | `import.left_out` | {n} links without a sign were left out. |
+    | `load.unsigned_left_out` | {n} connections without a sign were left out. They are gone once the project is saved. |
+
+    The three `isa.connection_*` texts are today's hard-coded notifications in `isa_data_entry._add_connection` (app eeedf68), copied verbatim; the `import.no_file`, `import.preview`, `import.errors`, `import.commit_load` texts are today's hard-coded strings in `import_data.py`. Key names are proposals; check `core.json` for an existing key with the same text before adding one. In short, the keys cover:
     - Add refused;
     - the three Standard Entry notifications;
     - rating refused;
@@ -478,6 +511,7 @@ Choose a select with an empty first option, or radios with a hidden empty option
 
 - [ ] **Step 1: Write the failing tests** (`test_server`, see `test-server.md`):
   - `test_picker_initial_value_is_none`;
+  - `test_picker_shows_choose_a_sign_prompt_while_unset`;
   - `test_picker_selected_evidence_shows_source`;
   - `test_reset_returns_to_none`;
   - `test_read_sign_maps_empty_to_none`.
@@ -522,8 +556,12 @@ Choose a select with an empty first option, or radios with a hidden empty option
   - `_apply_row_edits`, `_on_finish`; `_dedup_accepted` is unchanged.
 - Tests: `tests/test_wizard_review_polarity.py`, `tests/test_wizard_completion.py`, `tests/test_wizard_dedup.py`, `tests/test_wizard_k1b.py`.
 
-- [ ] **Step 1: Write the failing tests:**
+Keying: the review-state dict uses A4's 5-tuple (table, source id, source label, target id, target label) from the start, so A4 adds no key change. If the task grows large, split the Finish gate (the last two tests and the `_on_finish` change) into its own commit.
+
+- [ ] **Step 1: Write the failing tests.** All go in `tests/test_wizard_review_polarity.py`, except the two Finish tests, which go in `tests/test_wizard_completion.py`. Some of these files are already red against the library branch (the setup baseline): "FAIL" here means the **new** tests fail; the baseline reds in these files are expected to turn green by Step 3.
   - `test_unsigned_row_shows_affects_and_no_glyph`;
+  - `test_unset_row_shows_choose_a_sign_prompt`;
+  - `test_claude_sp4_row_starts_unsigned`;
   - `test_evidenced_row_shows_from_and_hides_after_change`;
   - `test_reverse_clears_evidenced_keeps_picked`;
   - `test_row_ids_carry_generation`;
@@ -532,7 +570,7 @@ Choose a select with an empty first option, or radios with a hidden empty option
   - `test_finish_refused_while_accepted_row_unsigned` (message with N; first unsigned row marked);
   - `test_finish_builds_only_signed_connections`.
 
-  Run `micromamba run -n sespy python -m pytest tests/test_wizard_review_polarity.py tests/test_wizard_completion.py tests/test_wizard_dedup.py tests/test_wizard_k1b.py -q`: FAIL.
+  Run `micromamba run -n sespy python -m pytest tests/test_wizard_review_polarity.py tests/test_wizard_completion.py tests/test_wizard_dedup.py tests/test_wizard_k1b.py -q`: the new tests FAIL.
 - [ ] **Step 2: Implement.**
 - [ ] **Step 3: Run:** PASS.
 - [ ] **Step 4: Commit** `feat(wizard): sign picker per suggestion; Finish needs every accepted row signed`.
@@ -551,7 +589,7 @@ Choose a select with an empty first option, or radios with a hidden empty option
 
   Run `micromamba run -n sespy python -m pytest tests/test_wizard_review_polarity.py -q`: FAIL.
 - [ ] **Step 2: Implement.**
-  - The dict is keyed by (table, source id, source label, target id, target label).
+  - The dict keeps A3's 5-tuple key; this task makes it survive the 10→11 rebuild.
   - Re-render each control from the dict: use the isolate()-restore pattern, or move SP4 to its own output.
 - [ ] **Step 3: Run:** PASS.
 - [ ] **Step 4: Browser test, this entry point only.** In `tests/test_wizard_e2e.py`, add `case_sign_pick_back_finish` to `main_no_key`, after `case_back_preserves`. It reuses `case_full_run`'s navigation to step 11 and checks:
@@ -565,7 +603,7 @@ Choose a select with an empty first option, or radios with a hidden empty option
   ```bash
   micromamba run -n sespy python tests/test_wizard_e2e.py --mode=no-key
   ```
-  Expected: exit 0. Stop the server. `--mode=fake-key` and `tests/test_kb_wizard_e2e.py` run in CI. Update the `r_tag` read in `tests/test_kb_wizard_e2e.py` to v1.37.16.
+  Expected: exit 0. Stop the server. `--mode=fake-key` and `tests/test_kb_wizard_e2e.py` run in CI. In `tests/test_kb_wizard_e2e.py`, add a step before its step 6 (Finish) that picks a sign on every accepted row, since Finish would otherwise be refused; update its `r_tag` read to v1.37.16. It runs in CI; run it locally alone (server with `SHINY_TESTMODE=1`) only if CI fails on it.
 - [ ] **Step 5: Commit** `feat(wizard): picks survive Back/Next and a Claude re-render`.
 - [ ] **Done when:** the unit tests and the one e2e pass.
 
@@ -576,7 +614,8 @@ Choose a select with an empty first option, or radios with a hidden empty option
 - [ ] **Step 1: Write the failing tests:**
   - `test_new_rating_sign_starts_unset`;
   - `test_existing_rating_keeps_its_sign`;
-  - `test_save_refused_without_sign`.
+  - `test_save_refused_without_sign`;
+  - `test_row_change_resets_sign`: selecting another connection resets the picker to unset (or to that row's existing rating).
 
   Run `micromamba run -n sespy python -m pytest tests/test_rate_connections_sign.py -q`: FAIL.
 - [ ] **Step 2: Implement.** Remove `or "+"`. **Step 3: Run:** PASS.
@@ -592,7 +631,11 @@ Choose a select with an empty first option, or radios with a hidden empty option
 
 **Files:** `sespy_app/modules/import_data.py` (`import_data_server`: a new per-upload counter next to `seq`, `_on_upload`, `preview`, the reactive Commit label, `_on_commit` including the QSEM re-map); `tests/test_import_data_module.py`; `tests/test_import_e2e.py`; `tests/test_qsem_map_e2e.py`, `tests/test_qsem_map_override_e2e.py`.
 
-If app 1.5.0's import-warnings change is already on `main`, reuse its warnings list in `preview` rather than adding a second one.
+If app 1.5.0's import-warnings change is already on `main`, reuse its warnings list in `preview` rather than adding a second one. If it is not, this task lists `ValidationResult.warnings` in the preview itself.
+
+`_on_commit` calls `event_bus.emit_project_loaded()` with the committed project. That project must carry an **empty** `unsigned_on_load` (build it with `Project.replace(..., unsigned_on_load=[])` or from `Project.from_isa`), or A7's load warning would fire after every import.
+
+Fixtures (new, under `tests/fixtures/`): `import_two_unsigned.xlsx` (Connections sheet with two unsigned rows, one signed row, and one row with `Strength 2`, `Polarity -` for the conflict warning) and `qsem_neutral_dup.json` (two identical `neutral` links between the same pair, one `positive` link).
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_unsigned_rows_listed_with_picker_and_remove`;
@@ -603,12 +646,14 @@ If app 1.5.0's import-warnings change is already on `main`, reuse its warnings l
   - `test_all_unsigned_none_chosen_imports_elements_only`;
   - `test_notification_gives_left_out_count`;
   - `test_qsem_remap_keeps_chosen_signs_by_position`;
-  - `test_preview_strings_translated`.
+  - `test_preview_strings_translated`;
+  - `test_preview_lists_import_warnings` (the L4 conflict warning from `import_two_unsigned.xlsx` appears in the preview);
+  - `test_import_commit_does_not_raise_load_warning` (after Commit, `project_data.get().unsigned_on_load == []` and no load-warning notification).
 
   Run `micromamba run -n sespy python -m pytest tests/test_import_data_module.py -q`: FAIL.
 - [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
 - [ ] **Step 4: Browser test, this entry point only.** Update `tests/test_import_e2e.py`:
-  - upload an Excel file with one unsigned row; the Commit label shows the leave-out text;
+  - upload `tests/fixtures/import_two_unsigned.xlsx` (two unsigned rows); the Commit label shows the leave-out text;
   - pick `+` on one row and Remove on another; Commit;
   - assert the counts in the notification.
 
@@ -631,7 +676,7 @@ If app 1.5.0's import-warnings change is already on `main`, reuse its warnings l
   Run `micromamba run -n sespy python -m pytest tests/test_load_unsigned_warning.py tests/test_templates_module.py -q`: FAIL, except the sample test.
 - [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
 - [ ] **Step 4: Browser test, this entry point only.** Write `tests/test_load_unsigned_e2e.py`, on the pattern of `tests/test_newer_build_e2e.py`:
-  - load a fixture with one `polarity: null` row;
+  - load `tests/fixtures/project_one_null_sign.json` (new: a small project with one `polarity: null` row and two signed rows);
   - assert the warning and its count.
 
   Run it alone. Expected: exit 0.
@@ -663,8 +708,8 @@ If app 1.5.0's import-warnings change is already on `main`, reuse its warnings l
 - [ ] **Step 4: Pin the library branch for CI.**
   - App CI installs the library from the pin in `pyproject.toml` (`pip install -e .[test]`). Before `v1.25.0` exists, it would test the old library.
   - Add a temporary commit `ci: TEMP pin sespy to the evidenced-polarity branch head`, setting `sespy[pdf,bayes] @ git+https://github.com/razinkele/SESPy@<library branch head SHA>`. The library draft PR must already be pushed.
-  - `tests/conftest.py` rejects only the monolith (`sespy.modules`), not an untagged library.
-  - Refresh the SHA after L11. A10 replaces this pin with the tag.
+  - `tests/conftest.py` rejects only the monolith (`sespy.modules`), not an untagged library. But `tests/test_deploy_script.py` asserts at import time that the pin matches `@v(\d+\.\d+\.\d+)` (`_PIN_MATCH`, `assert _PIN_MATCH`), and `deploy/deploy.sh` parses the pin the same way. In the **same** TEMP commit, change that module to skip itself when the pin is not a tag: `if not _PIN_MATCH: pytest.skip("TEMP: sespy pinned to a commit, not a tag", allow_module_level=True)` in place of the assert. Never deploy from this commit.
+  - Refresh the SHA after L11. A10 replaces this pin with the tag and restores the assert in `tests/test_deploy_script.py`.
 - [ ] **Done when:** the suite shows only baseline reds. Then the controller runs the whole-branch review and opens the app **draft** PR. CI (unit and full e2e) runs there against the pinned SHA.
 
 ---
@@ -681,7 +726,7 @@ If app 1.5.0's import-warnings change is already on `main`, reuse its warnings l
 
 - [ ] **Step 1: Check for callers.** In the library worktree, the app worktree and MosaicSES (`C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/MosaicSES`), grep for `default_polarity|seed_polarity|CONNECTION_POLARITY_LABELS`. Only the library definitions and their tests may match. If the app still uses them, A2 or A5 is unfinished.
 - [ ] **Step 2: Write a failing test.** `test_sign_inventing_helpers_are_gone`: `hasattr(sespy.link_rules, "seed_polarity") is False`, and so on. Run `micromamba run -n sespy python -m pytest tests/test_link_rules.py -q`: FAIL.
-- [ ] **Step 3: Delete them.** Run `micromamba run -n sespy python -m pytest tests/test_link_rules.py tests/test_public_api.py tests/test_isa_entry_link_rules.py`; the last one runs from the app worktree with `PYTHONPATH`. Expected: PASS.
+- [ ] **Step 3: Delete them.** Run, from the library worktree: `micromamba run -n sespy python -m pytest tests/test_link_rules.py tests/test_public_api.py -q`. Then, from the app worktree with the `PYTHONPATH` above: `micromamba run -n sespy python -m pytest tests/test_isa_entry_link_rules.py tests/test_isa_entry_sign.py tests/test_rate_connections_sign.py -q`. Expected: PASS in both.
 - [ ] **Step 4: Commit** `refactor(link_rules)!: remove default_polarity, seed_polarity, CONNECTION_POLARITY_LABELS`.
 - [ ] **Done when:** green and the grep is clean.
 
@@ -689,16 +734,16 @@ If app 1.5.0's import-warnings change is already on `main`, reuse its warnings l
 
 MosaicSES declares `sespy>=1.13.0` and loads the app's Standard Entry through `multises_app/sespy_ui.py`. From the `v1.25.0` tag on, a fresh MosaicSES environment can resolve 1.25.0 with an older app and fail at import (D7).
 
-- [ ] **Step 1: Gate.** In the MosaicSES tree, with `PYTHONPATH=<lib worktree>;<app worktree>`:
-  - run its unit suite;
-  - run its Edit Data e2e file alone, as in Global Constraints.
+- [ ] **Step 1: Gate (reduced).** MosaicSES CI (`.github/workflows/ci-cd.yml`) only checks imports and runs no tests, and its README says to run the suite locally. Its e2e tests are pytest files that start their own app (`mosaicses_app_url` fixture), so no separate server is needed. From the MosaicSES root (`C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/MosaicSES`), with `PYTHONPATH="<lib worktree>;<app worktree>"`, env `sespy` (the README's `shiny` env does not exist on this machine; first check `micromamba run -n sespy python -c "import multises, multises_app"`, and install any missing MosaicSES dependency into `sespy` from its `pyproject.toml`):
+  - unit suite: `micromamba run -n sespy python -m pytest tests --ignore-glob='*e2e*' -q`;
+  - the e2e files that drive the embedded Standard Entry, **one at a time**: `micromamba run -n sespy python -m pytest tests/test_overlay_editors_e2e.py -q`, then `micromamba run -n sespy python -m pytest tests/test_cross_view_e2e.py -q` (both use the compartments editor that loads `isa_data_entry`).
 
-  Record the result. The full MosaicSES e2e runs in its CI, or on a machine that can hold it; if neither is available, say so in the report.
+  Record the results. The rest of MosaicSES's e2e suite is not run (memory), which is a reduction of the spec's "full e2e gate".
 - [ ] **Step 2: Ask the user** (a stop, not an implementer decision):
   - (a) Publish sespy 1.25.0 and sespy-app 1.6.0 close together, with no cap; or
   - (b) open a MosaicSES PR capping `sespy<1.25` until MosaicSES moves to the pair.
 
-  Record the answer in the library PR description.
+  In the same stop, ask the user to accept the reduced MosaicSES gate (Step 1), or to name a machine where the full `tests/test_*_e2e.py` suite can run. Record both answers in the library PR description.
 - [ ] **Done when:** the gate result and the user's choice are recorded. For (b), the cap PR is open.
 
 ### Task L13: Release sespy 1.25.0 (stop for the user)
@@ -715,11 +760,10 @@ MosaicSES declares `sespy>=1.13.0` and loads the app's Standard Entry through `m
 
 - [ ] **Step 1:** Make the bumps and write the CHANGELOG. Lint.
 - [ ] **Step 2: Full library suite.** Expected: the L0 baseline plus the new tests, nothing else red.
-- [ ] **Step 3: Consumer check.**
-  - Run the app unit suite on the app branch against this head. Expected: only the baseline reds.
-  - Point the app draft PR's temporary pin (A9 Step 4) at this head. **App CI, unit and full e2e, must be green on it.**
-- [ ] **Step 4: Commit** `release: sespy 1.25.0 — evidenced polarity (R v1.37.16)`. Mark the PR ready for review.
-- [ ] **Step 5: Stop.** The user reviews, merges and tags `v1.25.0`; conda publishes on the tag.
+- [ ] **Step 3: Consumer check, local.** Run the app unit suite on the app branch against this worktree. Expected: only the baseline reds.
+- [ ] **Step 4: Commit and push** `release: sespy 1.25.0 — evidenced polarity (R v1.37.16)` to the library PR branch.
+- [ ] **Step 5: Consumer check, CI.** Re-point the app draft PR's temporary pin (A9 Step 4) at the pushed release commit's SHA, push the app branch, and wait for app CI. **App CI, unit and full e2e, must be green on it.** Then mark the library PR ready for review.
+- [ ] **Step 6: Stop.** The user reviews, merges and tags `v1.25.0`; conda publishes on the tag.
 - [ ] **Done when:** the PR is ready, library CI is green, and app CI is green on the pinned head. **Do not tag.**
 
 ## App release
@@ -731,12 +775,20 @@ MosaicSES declares `sespy>=1.13.0` and loads the app's Standard Entry through `m
 - `sespy_app/__init__.py`: `1.6.0`.
 - `README.md`: the "currently `v…`" line.
 - `docs/MANUAL.md`: the version line.
-- `CHANGELOG.md`: `## 1.6.0`, "Library pinned to sespy 1.25.0". If app 1.5.0 has not shipped, this entry also carries the app side of 1.24.0 and says so.
+- `CHANGELOG.md`: `## 1.6.0`, "Library pinned to sespy 1.25.0".
+- `tests/test_deploy_script.py`: restore the `assert _PIN_MATCH` that A9's TEMP commit replaced with a module skip.
 
+- [ ] **Step 0: Is app 1.5.0 out?** Check `git -C <app repo> tag -l v1.5.0`. If it is tagged, go on. If not, **stop and ask the user**: (a) wait for 1.5.0, or (b) ship 1.6.0 carrying the app side of 1.24.0. For (b), merge the biomass app branch (`origin/feat/food-web-biomass` in the app repo) into this branch, rerun its tests (`tests/test_food_web_view.py tests/test_food_web_panel.py`) and the food-web e2e alone, and write the CHANGELOG `## 1.6.0` to include the biomass entries, saying they are the app side of sespy 1.24.0.
 - [ ] **Step 1:** Rebase onto `origin/main`.
   - Replace A9's temporary pin with `@v1.25.0`, and make the bumps.
   - Do **not** `pip install` into the shared `sespy` env: its editable `sespy_app` belongs to `sespy-app-36`.
-  - Instead, check out the tag in a fresh locked library tree, `git -C <library repo> worktree add --detach C:/Users/rasin/AppData/Local/sespy-lib-v1250 v1.25.0`. Put it on `PYTHONPATH` in place of the branch worktree.
+  - Instead, check out the tag in a fresh library tree and lock it:
+    ```bash
+    git -C "C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/SESPy" worktree add --detach C:/Users/rasin/AppData/Local/sespy-lib-v1250 v1.25.0
+    git -C "C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/SESPy" worktree lock --reason "sespy 1.25.0 release check (#41), rasin" C:/Users/rasin/AppData/Local/sespy-lib-v1250
+    ```
+    Put it on `PYTHONPATH` in place of the branch worktree.
+  - Restore the assert in `tests/test_deploy_script.py` and run `micromamba run -n sespy python -m pytest tests/test_deploy_script.py -q` → PASS with the tag pin.
 - [ ] **Step 2:** Run the app unit suite. Run the five entry-point e2e files **one at a time**:
   - `test_data_entry_e2e.py`;
   - `test_wizard_e2e.py --mode=no-key`;
@@ -786,9 +838,9 @@ The spec's Testing list is covered as follows:
 
 ## Open risks
 
-- **R was not found on this machine** (PATH, `C:/Program Files/R`). L1 cannot run here until it is, and the packages the capture scripts need are unknown.
+- **R was not found on this machine** (PATH, `C:/Program Files/R`). L1 needs R + jsonlite: a system install, another machine, or the conda env `rcap` (option (c), dry-run solves on win-64). Without R, L6, A8 and L13 are blocked.
 - **#53 is still open.** Everything waits on Task L0's gate, and the anchors move when it merges.
 - **App 1.5.0 (biomass) and PR #13 overlap with this work.** Both are unmerged and touch `import_data.py` and deploy files. A6 may need a rebase.
 - **Laguna's R version is unverified.** It is recorded in L1 if readable.
 - **D7 window.** Between the `v1.25.0` tag and app 1.6.0, a fresh MosaicSES env can pick the new library with an old app. L12 asks the user to choose how to close that window.
-- **Local e2e memory.** Only single-file runs are planned locally. The full suites rely on CI, and the MosaicSES full e2e may have no CI.
+- **Local e2e memory.** Only single-file runs are planned locally. The full suites rely on CI, and MosaicSES has no test CI at all, so its gate is reduced to its unit suite plus two e2e files (L12, accepted by the user at that stop).
