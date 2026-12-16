@@ -559,3 +559,104 @@ def test_exact_header_beats_other_case_of_an_earlier_candidate(tmp_path):
     # 1.23.0 took `from`; a `Source` column holding a citation must not win.
     c = _one_conn(tmp_path, {"from": "D001", "Source": "Smith 2020", "to": "A001"})
     assert (c.source, c.target) == ("D001", "A001")
+
+
+# ---------------------------------------------------------------------------
+# Optional biomass column on the Elements sheet (warnings, never errors)
+# ---------------------------------------------------------------------------
+
+def _biomass_workbook(tmp_path, header, cells, types=None):
+    """Elements sheet with one row per cell in `cells`, written with openpyxl
+    so a bool, a blank and an error cell keep their stored type."""
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Elements"
+    ws.append(["id", "label", "type", header])
+    for n, cell in enumerate(cells, start=1):
+        t = types[n - 1] if types else "Drivers"
+        ws.append([f"E{n}", f"El {n}", t, cell])
+    cs = wb.create_sheet("Connections")
+    cs.append(["source", "target"])
+    cs.append(["E1", "E2"])
+    out = tmp_path / "bio.xlsx"
+    wb.save(out)
+    return out
+
+
+def _biomass_of(res):
+    return [e.biomass for e in res.project.isa_data.elements]
+
+
+def test_biomass_column_read_any_case(tmp_path):
+    res = parse_excel(_biomass_workbook(tmp_path, "Biomass", [12.5, 0]))
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [12.5, 0.0]
+    assert res.warnings == []
+
+
+def test_biomass_blank_error_and_na_strings_are_silent(tmp_path):
+    res = parse_excel(_biomass_workbook(
+        tmp_path, "biomass", [None, "#DIV/0!", "NA", "null"]))
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [None] * 4
+    assert res.warnings == []
+
+
+def test_biomass_bad_cells_warn_once_and_import_succeeds(tmp_path):
+    res = parse_excel(_biomass_workbook(tmp_path, "biomass", ["abc", -2, True]))
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [None] * 3
+    assert res.warnings == [
+        "Elements: biomass ignored in row 2 ('abc'), row 3 (-2), row 4 (True) "
+        "(expected a number >= 0); those elements have no biomass."]
+
+
+def test_biomass_on_non_member_is_kept(tmp_path):
+    types = ["Drivers", "Pressures", "Responses"]
+    res = parse_excel(_biomass_workbook(tmp_path, "biomass", [1.0, 2.0, 3.0], types))
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [1.0, 2.0, 3.0]
+
+
+def test_no_biomass_column_unchanged(tmp_path):
+    res = parse_excel(_write_workbook(
+        tmp_path, elements=VALID_ELEMENTS, connections=VALID_CONNECTIONS))
+    assert res.valid, res.errors
+    assert res.warnings == []
+    assert res.project.to_dict()["metadata"]["schema_version"] == 9
+
+
+def test_biomass_exact_spelling_beats_other_case(tmp_path):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Elements"
+    ws.append(["id", "label", "type", "Biomass", "biomass"])
+    ws.append(["E1", "El 1", "Drivers", 1.0, 2.0])
+    ws.append(["E2", "El 2", "Drivers", 3.0, 4.0])
+    cs = wb.create_sheet("Connections")
+    cs.append(["source", "target"])
+    cs.append(["E1", "E2"])
+    out = tmp_path / "two.xlsx"
+    wb.save(out)
+    res = parse_excel(out)
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [2.0, 4.0]
+
+
+def test_biomass_text_number_ok_comma_and_inf_warn(tmp_path):
+    res = parse_excel(_biomass_workbook(
+        tmp_path, "biomass", ["1,5", "inf", "7"]))
+    assert res.valid, res.errors
+    assert _biomass_of(res) == [None, None, 7.0]
+    assert len(res.warnings) == 1
+    assert "row 2 ('1,5')" in res.warnings[0] and "row 3 ('inf')" in res.warnings[0]
+
+
+def test_try_float_oversized_int_is_not_numeric():
+    """openpyxl reads a decimal-free integer cell as a Python int; one past
+    the float range must not crash the import (OverflowError) but read as
+    non-numeric, so a biomass cell takes the warning path."""
+    assert _try_float(10**400) is None
+    assert _try_float(-(10**400)) is None

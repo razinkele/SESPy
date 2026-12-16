@@ -6,6 +6,9 @@ Accepts an .xlsx with two sheets:
   * `Connections` (or `connections`) — columns: source/from, target/to, [polarity, strength, confidence, magnitude]
     (`magnitude`, also `numeric_weight`: optional non-negative number stored as
     Connection.weight; the legacy `weight` column stays a signed FCM weight)
+  * `Elements` may also carry `biomass` (any case): an optional number >= 0
+    stored as Element.biomass. A bad cell is ignored with a warning in
+    `ValidationResult.warnings`; it never fails the import.
 Sheet names and column headers match in any case.
 
 Returns a `Project` ready to feed `project_data.set(...)`. Validation reuses
@@ -17,7 +20,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Iterable, Sequence
 
 import numpy as np
 import pandas as pd
@@ -39,6 +42,8 @@ ELEMENT_TYPE_COLS  = ("type", "Type", "group", "Group", "category", "Category")
 # it fills Element.indicator, read with the five other indicator columns.
 ELEMENT_DESC_COLS  = ("description", "Description")
 ELEMENT_CONF_COLS  = ("confidence", "Confidence")
+# Optional number >= 0 -> Element.biomass, matched in any case.
+ELEMENT_BIOMASS_COLS = ("biomass",)
 # Element field -> R's ISA_INDICATOR_COLUMNS header (constants.R:855,
 # v1.33.0), matched in any case (spec §5(c)) by _pick_casefold.
 ELEMENT_INDICATOR_COLS: dict[str, str] = {
@@ -114,14 +119,15 @@ def _pick(row: pd.Series, candidates: Sequence[str], default: Any = "",
     return default
 
 
-def _raw_magnitude_cells(workbook: pd.ExcelFile, sheet: str,
-                         df: pd.DataFrame) -> None:
-    """Replace each magnitude column of `df` with the cells exactly as stored.
+def _raw_cells(workbook: pd.ExcelFile, sheet: str, df: pd.DataFrame,
+               names: Iterable[str]) -> None:
+    """Replace each column of `df` named in `names` (any case) with the cells
+    exactly as stored.
     pandas 3 hands back a TRUE cell as 1 (or a 1 as True) in a column that
     holds both, even with dtype=object, so a boolean would pass as a number.
     Row n of `df` is sheet row n + 2 (pandas keeps blank rows in the middle).
     A column whose header does not line up is left as pandas read it."""
-    wanted = {m.casefold() for m in CONN_MAGNITUDE_COLS}
+    wanted = {m.casefold() for m in names}
     positions = [i for i, c in enumerate(df.columns) if str(c).casefold() in wanted]
     if not positions or len(df) == 0:
         return
@@ -211,7 +217,7 @@ def _try_float(value) -> float | None:
     (empty/text/None/NaN/inf). Used to detect an FCM weight cell."""
     try:
         f = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return f if math.isfinite(f) else None
 
@@ -247,13 +253,16 @@ def parse_excel(path: Path | str) -> ValidationResult:
         return ValidationResult(False, errors)
 
     elements_df = pd.read_excel(workbook, sheet_name=elements_sheet)
+    # Biomass cells too: TRUE must stay a bool so it can be refused.
+    _raw_cells(workbook, elements_sheet, elements_df, ELEMENT_BIOMASS_COLS)
     # Magnitude columns keep their cell types: pandas would turn a column
     # mixing TRUE and 0.5 into 1.0/0.5 and so accept TRUE as 1.0.
     assert connections_sheet is not None          # an error above returned otherwise
     connections_df = pd.read_excel(workbook, sheet_name=connections_sheet)
-    _raw_magnitude_cells(workbook, connections_sheet, connections_df)
+    _raw_cells(workbook, connections_sheet, connections_df, CONN_MAGNITUDE_COLS)
 
     elements: list[Element] = []
+    bad_biomass: list[str] = []
     for i, row in elements_df.iterrows():
         eid = _pick(row, ELEMENT_ID_COLS)
         if eid == "":
@@ -263,6 +272,15 @@ def parse_excel(path: Path | str) -> ValidationResult:
         # Resolved before the payload is built: validation would reject
         # "driver" or "Measure".
         el_type, r_extra = _resolve_type(_pick(row, ELEMENT_TYPE_COLS, default=""))
+        raw_bio = _pick(row, ELEMENT_BIOMASS_COLS, default=None)
+        biomass: float | None = None
+        if raw_bio is not None and str(raw_bio).strip() != "":
+            val = (None if isinstance(raw_bio, (bool, np.bool_))
+                   else _try_float(raw_bio))
+            if val is not None and val >= 0:
+                biomass = val
+            else:
+                bad_biomass.append(f"row {i + 2} ({raw_bio!r})")
         elements.append(Element(
             id=str(eid),
             label=str(_pick(row, ELEMENT_LABEL_COLS, default=eid)),
@@ -270,6 +288,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
             description=str(_pick(row, ELEMENT_DESC_COLS, default="")),
             confidence=int(el_conf if el_conf is not None and el_conf != "" else 3),
             r_extra=r_extra,
+            biomass=biomass,
             **{f: indicator_text(_pick_casefold(row, header, default=None))
                for f, header in ELEMENT_INDICATOR_COLS.items()},
         ))
@@ -331,4 +350,9 @@ def parse_excel(path: Path | str) -> ValidationResult:
             "connections": [c.__dict__ for c in connections],
         },
     }
-    return validate_project_payload(payload)
+    result = validate_project_payload(payload)
+    if bad_biomass:
+        result.warnings.append(
+            f"Elements: biomass ignored in {', '.join(bad_biomass)} "
+            "(expected a number >= 0); those elements have no biomass.")
+    return result

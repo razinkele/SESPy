@@ -6,6 +6,10 @@ counts only when both ends are members.
 """
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
+
 import networkx as nx
 import numpy as np
 
@@ -19,6 +23,12 @@ _WEIGHT = {"weak": 1, "medium": 2, "strong": 3}
 def members(isa: IsaData) -> list[str]:
     """Ids of MPF elements with `food_web` set, in model order."""
     return [e.id for e in isa.elements if e.type == MPF and e.food_web]
+
+
+def non_living_members(isa: IsaData) -> set[str]:
+    """Ids of members marked `non_living` (e.g. detritus)."""
+    by_id = {e.id: e for e in isa.elements}
+    return {m for m in members(isa) if by_id[m].non_living}
 
 
 def feeding_pairs(isa: IsaData) -> dict[tuple[str, str], int]:
@@ -246,6 +256,10 @@ def impact(isa: IsaData) -> dict[str, tuple[float, float]]:
     the edge. So mutual predation nets out instead of one direction
     overwriting the other. Edges are emitted in sorted (source, target) order
     so the result does not depend on how the user marked them.
+
+    Non-living members are never counted as reached: their rows are dropped
+    before both the reach sum and the negative-share count. They stay in the
+    propagation graph and keep their own entry as sources.
     """
     from sespy.dynamics import signed_propagation
 
@@ -262,33 +276,73 @@ def impact(isa: IsaData) -> dict[str, tuple[float, float]]:
                                     strength=_STRENGTH[min(abs(v), 3)]))
     by_id = {e.id: e for e in isa.elements}
     sub = IsaData(elements=[by_id[m] for m in mem], connections=conns)
+    non_living = non_living_members(isa)
     out: dict[str, tuple[float, float]] = {}
     for m in mem:
-        rows = [r for r in signed_propagation(sub, m)["rows"] if r["id"] != m]
+        rows = [r for r in signed_propagation(sub, m)["rows"]
+                if r["id"] != m and r["id"] not in non_living]
         reached = sum(r["reach_probability"] for r in rows)
         neg = sum(1 for r in rows if r["net_sign"] == "-") / len(rows) if rows else 0.0
         out[m] = (float(reached), float(neg))
     return out
 
 
+def keystoneness(
+    impacts: Mapping[str, float],
+    biomass: Mapping[str, float | None],
+    non_living: AbstractSet[str],
+) -> dict[str, tuple[float | None, float | None]]:
+    """`member -> (biomass_share, KS)`, Libralato-style keystoneness.
+
+    p_i = B_i / sum of B_k over living members with a biomass, and
+    KS_i = log10(Impact_i * (1 - p_i)) with SESPy's Impact (not Ecopath's mixed
+    trophic impact). Both are None for a non-living member or one without a
+    biomass (no imputation); KS is None when Impact_i * (1 - p_i) is not
+    positive (Impact 0 or p_i = 1). Every member is None when fewer than two
+    living members have a biomass or their total is 0 or overflows.
+    """
+    measured = {m: b for m in impacts
+                if m not in non_living and (b := biomass.get(m)) is not None}
+    total = sum(measured.values())
+    out: dict[str, tuple[float | None, float | None]] = {m: (None, None) for m in impacts}
+    if len(measured) < 2 or not math.isfinite(total) or total <= 0:
+        return out
+    for m, b in measured.items():
+        share = b / total
+        x = impacts[m] * (1 - share)
+        out[m] = (share, math.log10(x) if x > 0 else None)
+    return out
+
+
 def food_web_summary(isa: IsaData) -> dict:
-    """Per-member table, translation-keyed notes and whether a web exists."""
+    """Per-member table, translation-keyed notes and whether a web exists.
+
+    `show_biomass` is True when any living member has a biomass; the biomass
+    notes are added only then.
+    """
     if not _non_self_pairs(isa):
-        return {"rows": [], "notes": [], "has_web": False}
+        return {"rows": [], "notes": [], "has_web": False, "show_biomass": False}
     labels = {e.id: e.label for e in isa.elements}
     levels = trophic_levels(isa)
     role = roles(isa)
     keystone, removed = keystone_index(isa)
     ti = topological_importance(isa, 3)
     imp = impact(isa)
+    mem = members(isa)
+    by_id = {e.id: e for e in isa.elements}
+    non_living = non_living_members(isa)
+    bio = {m: by_id[m].biomass for m in mem}
+    ks = keystoneness({m: imp[m][0] for m in mem}, bio, non_living)
     rows = []
-    for m in members(isa):
+    for m in mem:
         k = keystone[m]
         rows.append({
             "id": m, "label": labels[m], "trophic_level": levels[m], "role": role[m],
             "K": k["K"], "K_bu": k["K_bu"], "K_td": k["K_td"],
             "K_dir": k["K_dir"], "K_indir": k["K_indir"],
             "TI3": ti[m], "impact": imp[m][0], "negative_share": imp[m][1],
+            "biomass": bio[m], "biomass_share": ks[m][0], "keystoneness": ks[m][1],
+            "non_living": m in non_living,
         })
     notes: list[tuple[str, dict]] = []
     if removed:
@@ -296,4 +350,16 @@ def food_web_summary(isa: IsaData) -> dict:
     unreached = sum(1 for r in rows if r["role"] == "consumer" and r["trophic_level"] is None)
     if unreached:
         notes.append(("food_web.note_unreached", {"n": unreached}))
-    return {"rows": rows, "notes": notes, "has_web": True}
+    living = [m for m in mem if m not in non_living]
+    measured = [m for m in living if bio[m] is not None]
+    show_biomass = bool(measured)
+    if show_biomass:
+        total = sum(bio[m] for m in measured)
+        if len(measured) < 2 or not math.isfinite(total) or total <= 0:
+            notes.append(("food_web.note_biomass_too_few", {}))
+        else:
+            notes.append(("food_web.note_ks_definition", {}))
+            missing = [labels[m] for m in living if bio[m] is None]
+            if missing:
+                notes.append(("food_web.note_biomass_missing", {"names": ", ".join(missing)}))
+    return {"rows": rows, "notes": notes, "has_web": True, "show_biomass": show_biomass}

@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -231,6 +232,8 @@ _TEMPLATE = """\
 
 <h2>Food web</h2>
 <p class="meta">{{ food_web.definition }}</p>
+{% if food_web.meaning %}<p class="meta">{{ food_web.meaning }}</p>
+{% endif -%}
 <table>
   <thead><tr>
   {% for h in food_web.headers %}
@@ -261,9 +264,16 @@ FOOD_WEB_DEFINITION = (
     "level of their prey. K: Jordán's keystone index (bottom-up + top-down). "
     "Impact: expected number of other members reached by signed propagation."
 )
+FOOD_WEB_NON_LIVING_NOTE = " Non-living members are not counted."
+FOOD_WEB_KS_MEANING = (
+    "Keystoneness ranks members within this model only: its values are not comparable "
+    "with Ecopath keystoneness, and the ranking mostly follows Impact, with biomass "
+    "demoting the groups that hold most of the biomass."
+)
 _FW_COLS = ("food_web.col_element", "food_web.col_level", "food_web.col_role",
             "food_web.col_k", "food_web.col_k_bu", "food_web.col_k_td", "food_web.col_ti",
             "food_web.col_impact", "food_web.col_negative")
+_FW_BIOMASS_COLS = ("food_web.col_biomass", "food_web.col_share", "food_web.col_ks")
 
 
 @lru_cache(maxsize=1)
@@ -277,6 +287,16 @@ def _en(key: str) -> str:
     return _core_translations()[key]["en"]
 
 
+def _fmt_biomass(b: float) -> str:
+    """Plain positional notation, trailing zeros trimmed, for 1e-4 <= b < 1e15."""
+    if b == 0:
+        return "0"
+    if not 1e-4 <= abs(b) < 1e15:
+        return f"{b:g}"
+    text = format(Decimal(repr(float(b))), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def _food_web_context(isa) -> dict[str, Any] | None:
     summary = food_web_mod.food_web_summary(isa)
     if not summary["has_web"]:
@@ -285,6 +305,17 @@ def _food_web_context(isa) -> dict[str, Any] | None:
     def num(v):
         return f"{v:.2f}"
 
+    show_biomass = summary["show_biomass"]
+    any_non_living = any(r["non_living"] for r in summary["rows"])
+
+    def biomass_cells(r):
+        b, p, ks = r["biomass"], r["biomass_share"], r["keystoneness"]
+        return (
+            "—" if b is None else _fmt_biomass(b),
+            "—" if p is None else f"{p:.1%}",
+            "—" if ks is None else num(ks),
+        )
+
     rows = [
         (
             r["label"],
@@ -292,12 +323,14 @@ def _food_web_context(isa) -> dict[str, Any] | None:
             _en(f"food_web.role_{r['role']}"),
             num(r["K"]), num(r["K_bu"]), num(r["K_td"]), num(r["TI3"]),
             num(r["impact"]), f"{r['negative_share'] * 100:.0f}%",
+            *(biomass_cells(r) if show_biomass else ()),
         )
         for r in summary["rows"]
     ]
     return {
-        "definition": FOOD_WEB_DEFINITION,
-        "headers": [_en(k) for k in _FW_COLS],
+        "definition": FOOD_WEB_DEFINITION + (FOOD_WEB_NON_LIVING_NOTE if any_non_living else ""),
+        "meaning": FOOD_WEB_KS_MEANING if show_biomass else None,
+        "headers": [_en(k) for k in _FW_COLS + (_FW_BIOMASS_COLS if show_biomass else ())],
         "rows": rows,
         "notes": [_en(key).format(**params) for key, params in summary["notes"]],
     }
@@ -570,6 +603,8 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
     if fw is not None:
         doc.add_heading("Food web", level=1)
         doc.add_paragraph().add_run(fw["definition"]).italic = True
+        if fw["meaning"]:
+            doc.add_paragraph().add_run(fw["meaning"]).italic = True
         fw_table = doc.add_table(rows=1, cols=len(fw["headers"]))
         fw_table.style = "Light Grid Accent 1"
         for cell, text in zip(fw_table.rows[0].cells, fw["headers"]):

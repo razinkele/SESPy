@@ -2,7 +2,42 @@
 
 All notable changes to SESPy.
 
-## [Unreleased]
+## [1.24.0] — 2026-12-04
+
+Food-web biomass and keystoneness.
+
+### Added
+- **Project schema 12: `Element.biomass` and `Element.non_living`.** An
+  element can carry a biomass (any non-negative number, in the user's unit)
+  and be marked as a non-living food-web member (e.g. detritus).
+  Older projects load unchanged; a schema-12 project is no longer flagged as
+  from a newer build.
+- **Keystoneness (KS) in the food-web analysis.** Libralato-style: each
+  member's biomass share, combined with its Impact, gives a keystoneness
+  score. Non-living members are excluded from shares, and members without a
+  biomass are skipped with a note rather than counted as zero.
+  `non_living_members` and `keystoneness` are new in `sespy.food_web`;
+  `has_biomass` (true when any element has a biomass or a non-living mark) is
+  new in `sespy.data_structure`.
+- **`food_web_summary` rows gain `biomass`, `biomass_share`, `keystoneness`
+  and `non_living`, and the summary gains `show_biomass`.**
+- **Excel import reads an optional `Biomass` column** on the Elements sheet
+  (header matched in any case, exact spelling first). Unreadable or negative
+  cells are skipped and reported.
+- **`ValidationResult.warnings`**: non-fatal import messages, kept apart
+  from `errors`; a warning never fails the import.
+- **Report: Biomass, Share and KS columns** in the Food web section, with a
+  note when some members have no biomass.
+- 19 translation keys `food_web.*` (panel, paste box, report notes) in all
+  nine languages (English text in every language until translated).
+
+- A golden test checks topological importance (TI¹ and the 2-step term)
+  against the worked example in Jordán, Liu & van Veen (2003), *Community
+  Ecology* 4:79–88, pp. 80–81.
+
+### Changed
+- **Impact changes for models that mark members non-living**, because those
+  members are no longer counted as reached (they still pass effects on).
 
 ### Fixed
 - `scripts/conda_publish.sh` failed in the conda-publish workflow ("Is a
