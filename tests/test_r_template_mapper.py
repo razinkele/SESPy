@@ -239,7 +239,7 @@ def test_canonical_key_wins_over_alias():
     assert "X9" not in {e.id for e in project.isa_data.elements}
 
 
-@pytest.mark.parametrize("missing", ["polarity", "strength", "confidence", "description"])
+@pytest.mark.parametrize("missing", ["strength", "confidence", "description"])
 @pytest.mark.parametrize("how", ["absent", "null"])
 def test_absent_or_null_fields_take_r_defaults(missing, how):
     t = _tiny()
@@ -248,8 +248,20 @@ def test_absent_or_null_fields_take_r_defaults(missing, how):
     else:
         t["connections"][0][missing] = None
     c = convert_r_template(t, key="Tiny")[0].isa_data.connections[0]
-    want = {"polarity": "+", "strength": "medium", "confidence": 3, "description": ""}
+    want = {"strength": "medium", "confidence": 3, "description": ""}
     assert getattr(c, missing) == want[missing]
+
+
+@pytest.mark.parametrize("how", ["absent", "null"])
+def test_mapper_refuses_absent_sign(how):
+    # #41 spec L7: a template sign is evidence; R removed its `%||% "+"`.
+    t = _tiny()
+    if how == "absent":
+        del t["connections"][0]["polarity"]
+    else:
+        t["connections"][0]["polarity"] = None
+    with pytest.raises(ValueError, match=r"^Tiny: connections\[0\] P1->S1: no polarity"):
+        convert_r_template(t, key="Tiny")
 
 
 @pytest.mark.parametrize("given,want", [(0, 1), (9, 5), (2, 2)])
@@ -261,7 +273,7 @@ def test_confidence_is_clamped(given, want):
 
 def test_measure_to_response_link_becomes_extension_not_off_rule():
     t = _tiny()
-    t["connections"].append({"from_id": "M1", "to_id": "R1",
+    t["connections"].append({"from_id": "M1", "to_id": "R1", "polarity": "+",
                              "from_type": "measure", "to_type": "response"})
     _, report = convert_r_template(t, key="Tiny")
     assert report.off_rule_links == ()
@@ -270,7 +282,7 @@ def test_measure_to_response_link_becomes_extension_not_off_rule():
 
 def test_off_rule_links_are_reported_not_raised():
     t = _tiny()
-    t["connections"].append({"from_id": "S1", "to_id": "P1"})   # MPF -> P
+    t["connections"].append({"from_id": "S1", "to_id": "P1", "polarity": "+"})   # MPF -> P
     project, report = convert_r_template(t, key="Tiny")
     assert report.off_rule_links == (("S1", "P1"),)
     assert len(project.isa_data.connections) == 2

@@ -84,6 +84,14 @@ All notable changes to SESPy.
   rule's sign or validity changes. The docstrings now say the rule table
   decides only which transitions are valid; `default_polarity` and
   `seed_polarity` are marked legacy, pending removal.
+- **R template mapper: a link without a sign is refused (#41).**
+  `convert_r_template` raises `ValueError` ("`<key>: connections[<i>]
+  <from>-><to>: no polarity ...`") for a connection whose `polarity` is
+  absent or `null`, instead of defaulting it to `+` (R removed its
+  `%||% "+"`). This runs only in the template sync; the 7 R templates are
+  all signed, so the shipped templates do not change. A new test checks
+  that every connection in the 11 shipped templates (389 links) carries an
+  explicit `+`/`-`.
 
 ## [1.24.0] — 2026-12-04
 

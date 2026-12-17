@@ -430,13 +430,13 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Files:** `sespy/r_template_mapper.py` (absent sign raises `ValueError`), `tests/test_r_template_mapper.py`, new `tests/test_template_signs.py`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `test_every_shipped_template_connection_is_signed`: 11 files, 389 connections today;
   - `test_mapper_refuses_absent_sign`: the message names the template and the row.
   Run `micromamba run -n sespy python -m pytest tests/test_template_signs.py tests/test_r_template_mapper.py -q`: the mapper test FAILs; the coverage test passes.
-- [ ] **Step 2: Implement.** **Step 3: Run** `micromamba run -n sespy python -m pytest tests/test_r_template_mapper.py tests/test_template_signs.py tests/test_r_template_catalogue.py -q`. Expected: PASS.
-- [ ] **Step 4: Commit** `feat(templates): every shipped template sign is explicit; the mapper refuses a missing one`, with a CHANGELOG `### Changed` entry (the mapper raises instead of defaulting to `+`).
-- [ ] **Done when:** green.
+- [x] **Step 2: Implement.** **Step 3: Run** `micromamba run -n sespy python -m pytest tests/test_r_template_mapper.py tests/test_template_signs.py tests/test_r_template_catalogue.py -q`. Expected: PASS.
+- [x] **Step 4: Commit** `feat(templates): every shipped template sign is explicit; the mapper refuses a missing one`, with a CHANGELOG `### Changed` entry (the mapper raises instead of defaulting to `+`).
+- [x] **Done when:** green.
 
 ### Task L10: Translation keys (spec "Translations")
 

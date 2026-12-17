@@ -718,7 +718,7 @@ def test_drift_guard_shipped_project_equals_the_conversion(fname):
 def test_raw_r_links_and_signs(fname):
     # Independent of the mapper: the shipped links against R's own JSON.
     raw_links = RAW[fname]["connections"]
-    want = {(str(c["from_id"]), str(c["to_id"])): c.get("polarity") or "+" for c in raw_links}
+    want = {(str(c["from_id"]), str(c["to_id"])): c["polarity"] for c in raw_links}
     shipped = json.loads((SHIPPED / fname).read_bytes().decode("utf-8-sig"))["isa_data"]
     got = {(c["source"], c["target"]): c["polarity"] for c in shipped["connections"]}
     assert len(shipped["connections"]) == len(raw_links) == len(want)
