@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 from scipy.stats import beta as _beta
@@ -53,6 +54,22 @@ def test_polarity_counts_matches_posterior_parameters():
 def test_rating_weight_clamps():
     assert network._rating_weight(Rating("r", confidence=9)) == 1.0
     assert network._rating_weight(Rating("r", confidence=0)) == 0.2
+
+
+def test_characterise_null_rating_counts_as_minus():
+    # Today: a rating without a sign is a '-' vote, so one '+' loses to two nulls.
+    c = network.recompute_consensus(_conn(
+        Rating("r1", polarity="+"), Rating("r2", polarity=None),
+        Rating("r3", polarity=None)))
+    assert c.polarity == "-"
+
+
+def test_characterise_tie_gives_plus():
+    # Today: a count tie gives '+', whatever the raters' confidence.
+    c = network.recompute_consensus(replace(_conn(
+        Rating("r1", polarity="+", confidence=1),
+        Rating("r2", polarity="-", confidence=5)), polarity="-"))
+    assert c.polarity == "+"
 
 
 def test_strength_posterior_no_ratings_is_flat_prior():
