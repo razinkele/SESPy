@@ -26,6 +26,22 @@ All notable changes to SESPy.
   only a tie in both the count and the confidence (or no signed rating at
   all) keeps the connection's stored sign. Strength, confidence and delay
   still use every rating.
+- **Excel/Kumu import: an explicit sign wins, and a row without one comes
+  back unsigned (#41).** Per row, `parse_excel` takes the first non-blank
+  polarity cell (stripped; `+`, `-` or U+2212), else a Kumu Label's first
+  character after stripping (`+`, `-` or U+2212, as R's
+  `import_label_polarity`), and only then the sign of a non-zero numeric
+  Strength. So `{Strength: 2, Polarity: "-"}` now imports as `-` (was `+`),
+  with a warning in `ValidationResult.warnings` naming the row when the two
+  signs differ; the numeric Strength still sets the strength. Polarity text
+  that is not a sign (e.g. `"positive"`) no longer fails the whole file: the
+  row is unsigned and a warning names the row and the value. A Label without
+  a leading sign (or no Label) no longer means `+`, and a Label is now
+  stripped (`" -"` is `-`). A Strength of 0 gives `weak` and no sign
+  (`fcm_weight_to_fields(0)` returns `(None, "weak")`). Unsigned rows keep
+  their strength, confidence, delay, description and magnitude, are left out
+  of the project and are listed in `ValidationResult.unsigned` at their row
+  position; a file whose rows are all unsigned is still valid.
 
 ## [1.24.0] — 2026-12-04
 

@@ -333,12 +333,12 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - `tests/test_excel_import.py`
 - `CHANGELOG.md`
 
-- [ ] **Step 1: Characterise today's behaviour.**
+- [x] **Step 1: Characterise today's behaviour.**
   - `test_characterise_numeric_strength_beats_polarity_cell`: `{Strength: 2, Polarity: "-"}` gives `+` today.
   - `test_characterise_word_polarity_fails_workbook`: `"positive"` gives `valid is False` today.
   - `test_characterise_plain_label_gives_plus`.
   Run `micromamba run -n sespy python -m pytest tests/test_excel_import.py`: PASS. Commit `test: characterise Excel sign precedence`.
-- [ ] **Step 2: Write the new tests.**
+- [x] **Step 2: Write the new tests.**
   - The three characterisation tests flip to:
     - `test_explicit_sign_beats_numeric_strength_and_warns`: `-` and one warning naming the row; strength still taken from the number.
     - `test_word_polarity_makes_row_unsigned_with_warning`.
@@ -353,13 +353,13 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
     - `test_all_unsigned_file_is_valid`: elements present, no connections, every row in `unsigned`.
     - `test_try_float_overflow_returns_none`, if needed.
   - Run: FAIL.
-- [ ] **Step 3: Implement** per spec L5:
+- [x] **Step 3: Implement** per spec L5:
   - The order is: polarity cell, then a signed Label, then a non-zero numeric Strength.
   - `fcm_weight_to_fields(0)` returns `(None, "weak")`.
   - Correct the `_row_polarity` docstring.
-- [ ] **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_excel_import.py tests/test_persistent_storage.py -q`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(excel): explicit signs win; rows without evidence come back unsigned`. CHANGELOG `### Changed`: an explicit polarity beats a numeric Strength, with a warning on conflict; unrecognised polarity text no longer fails the file; a plain Label no longer means "+".
-- [ ] **Done when:** the tests are green and the three behaviour changes each have a characterisation commit.
+- [x] **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_excel_import.py tests/test_persistent_storage.py -q`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(excel): explicit signs win; rows without evidence come back unsigned`. CHANGELOG `### Changed`: an explicit polarity beats a numeric Strength, with a warning on conflict; unrecognised polarity text no longer fails the file; a plain Label no longer means "+".
+- [x] **Done when:** the tests are green and the three behaviour changes each have a characterisation commit.
 
 ### Task L5: QSEM import (spec L6)
 
