@@ -66,6 +66,7 @@ inside the range.
 | `data_structure.py` L157-163 `Rating` | L165-172 | |
 | `data_structure.py` L168-189 `Connection` | L176-197 | |
 | `data_structure.py` L232-325 `_isa_from_dict` | L245-336 | changed: biomass loading; the new helper `_load_biomass` is L339-353 |
+| `data_structure.py` `_element_to_dict` (inside the spec's L232-325) | L356-373 | changed: writes `biomass`/`non_living` |
 | `data_structure.py` L328-340 `_connection_to_dict` | L376-388 | |
 | `data_structure.py` L639-676 `Project.to_dict` | L687-726 | changed: biomass/schema 12 stamping |
 | `data_structure.py` L683-746 `Project.from_dict` | L733-796 | |

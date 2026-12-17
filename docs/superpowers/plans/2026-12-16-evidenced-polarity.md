@@ -135,32 +135,32 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Files:** none changed. This task produces a report of anchors and baselines.
 
-- [ ] **Step 1: Create the library worktree.**
+- [x] **Step 1: Create the library worktree.**
   - Run `git -C "<library repo>" fetch origin`.
   - Create the worktree at `C:/Users/rasin/AppData/Local/sespy-lib-evpol` with branch `feat/evidenced-polarity` from `origin/main`, then lock it.
   - Run `git merge --no-ff origin/docs/evidenced-polarity-v2` (docs only), so the spec and this plan ship in the library PR. If the docs branch is not pushed, merge the local branch `docs/evidenced-polarity-v2`.
-- [ ] **Step 2: Set up the environment.**
+- [x] **Step 2: Set up the environment.**
   - `micromamba install -n sespy -c razinka -c conda-forge ruff`.
   - Check that the worktree's own `sespy` is imported:
     ```bash
     micromamba run -n sespy python -c "import sespy; print(sespy.__version__, sespy.__file__)"
     ```
     Expected: 1.24.0, a path inside `sespy-lib-evpol`.
-- [ ] **Step 3: Record the library baseline.** Run the full library suite and record the pass, skip and fail counts in the task report.
-- [ ] **Step 4: Re-anchor.** #53 moved `excel_import.py`, `data_structure.py` and `persistent_storage.py`.
+- [x] **Step 3: Record the library baseline.** Run the full library suite and record the pass, skip and fail counts in the task report.
+- [x] **Step 4: Re-anchor.** #53 moved `excel_import.py`, `data_structure.py` and `persistent_storage.py`.
   - For every library anchor in the spec's table "Where SESPy invents a sign today" and in spec L1-L10, record the current line range of the named function or block.
   - Write the result as a table in the task report: spec anchor → current anchor.
   - Every later task uses the current anchors.
-- [ ] **Step 4b: Capture the 1.24.0 goldens**, before L1's sync rewrites the marinesabres templates.
+- [x] **Step 4b: Capture the 1.24.0 goldens**, before L1's sync rewrites the marinesabres templates.
   - Inputs: the 11 templates (`sespy/templates/*.json`, `sespy/templates/marinesabres/*.json`) and `data/sample_ses.json`. That is the corpus; the library's tests hold no other project JSON files.
   - Ship the capture as a script file, `scripts/capture_polarity_goldens.py` (multi-line `python -c` fails under `micromamba run` on Windows). It writes `json.dumps(Project.from_dict(d).to_dict(), sort_keys=True)` for each input to `tests/fixtures/golden_1_24_0/<name>.json`. Run it with `micromamba run -n sespy python scripts/capture_polarity_goldens.py`.
   - `to_dict` writes no running version and no timestamp: `min_sespy_version` is the schema's floor (`_min_reader_stamp`), and `modified_at` changes only in `with_modified_now`. So the goldens survive the 1.25.0 bump.
   - Commit `test: capture 1.24.0 to_dict goldens for the evidenced-polarity regression`.
-- [ ] **Step 5: Check CodeRabbit's open finding on #53.**
+- [x] **Step 5: Check CodeRabbit's open finding on #53.**
   - The finding: `excel_import._try_float` catches `(TypeError, ValueError)` but not `OverflowError`, so `float(10**400)` raises.
   - Check whether the merged `_try_float` catches `OverflowError`.
   - If it does not, Task L4 fixes it, with the test `test_try_float_overflow_returns_none`.
-- [ ] **Done when:**
+- [x] **Done when:**
   - the gate passes;
   - the worktree is locked;
   - the baseline counts and the anchor table are in the report.
