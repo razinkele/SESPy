@@ -51,6 +51,20 @@ All notable changes to SESPy.
   in `qsem_to_isa`'s connection list (skipped dangling/self-loop links take
   no position), the same with or without a DAPSIWRM theme map. A file whose
   links are all unsigned is still valid.
+- **Rule-based wizard scorer: a sign only from exact KB evidence, with its
+  citation (#41, R v1.37.16 `evidenced_polarity`).** A suggestion is signed
+  only when the knowledge base's single best match for the pair is exact,
+  has a `+`/`-` polarity and a non-blank citation; otherwise its polarity is
+  `None`. Synonym matches (also when a weaker exact entry exists), the
+  keyword/phrase heuristics, the per-pair type rules and the final `+` no
+  longer give a sign. `detect_polarity` returns `str | None`;
+  `_polarity_from_match(kb)` takes only the match and returns `(sign,
+  citation)`. `ConnectionSuggestion.polarity` is `str | None` and gains
+  `polarity_source` (the citation, `""` when unsigned; in memory only, never
+  saved); `KBMatch` gains `source` (last field). An unsigned suggestion's
+  rationale reads `<from> affects <to>`. Strength and confidence are
+  unchanged. The heuristic lists, `_analyze_polarity_phrase` and `_any_match`
+  are removed.
 
 ## [1.24.0] — 2026-12-04
 

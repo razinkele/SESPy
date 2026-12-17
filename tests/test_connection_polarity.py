@@ -20,14 +20,10 @@ DB = VENDORED.connection_db()
 ROWS = load_k1b_fixture("polarity")["rows"]
 IDS = [f"{i}-{r['from_name']}>{r['to_name']}" for i, r in enumerate(ROWS)]
 # R v1.37.16's detect_polarity signs a pair only from an exact KB match with a
-# source; every other row is None in the fixture, while this port still signs
-# it. Task L6 removes this mark.
-_L6 = pytest.mark.xfail(strict=True, reason="evidenced polarity: Task L6")
-PARAMS = [pytest.param(r, id=i, marks=() if r["polarity"] else _L6)
-          for r, i in zip(ROWS, IDS)]
+# source; every other row is None in the fixture.
 
 
-@pytest.mark.parametrize("row", PARAMS)
+@pytest.mark.parametrize("row", ROWS, ids=IDS)
 def test_polarity_matches_r(row):
     assert detect_polarity(row["from_name"], row["to_name"], row["from_type"],
                            row["to_type"], DB) == row["polarity"]
@@ -46,4 +42,10 @@ def test_verbs_match_r_table():
 
 def test_suggestion_defaults():
     s = ConnectionSuggestion("a", "b", "+", 0.5, "r")
-    assert (s.relevance, s.strength, s.confidence) == (0.5, "medium", 3)
+    assert (s.relevance, s.strength, s.confidence, s.polarity_source) == \
+        (0.5, "medium", 3, "")
+
+
+def test_suggestion_may_be_unsigned():
+    s = ConnectionSuggestion("a", "b", None, 0.5, "a affects b")
+    assert (s.polarity, s.polarity_source) == (None, "")

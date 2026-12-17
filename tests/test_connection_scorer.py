@@ -1,6 +1,6 @@
 """Unit tests for sespy.connection_scorer, the rule-based scorer.
 
-The scorer is an exact port of R v1.35.6 generate_connections (ML off); the
+The scorer is an exact port of R v1.37.16 generate_connections (ML off); the
 golden parity tests at the bottom are the arbiter. The tests above them pin
 helper behaviour. The old SP3 keyword-JSON loader tests and the 0.3/0.6/0.9
 relevance-step tests were deleted in K1b Task 6 (the JSON and the steps are
@@ -19,110 +19,121 @@ DB = VENDORED.connection_db()
 
 
 # ---------------------------------------------------------------------------
-# Polarity helpers and detect_polarity (5-arg R signature)
+# detect_polarity / _polarity_from_match: evidence only (#41, R v1.37.16
+# evidenced_polarity in functions/polarity_evidence.R)
 # ---------------------------------------------------------------------------
 
-def test_analyze_polarity_phrase_reversal_compound():
-    """The helper detects 'negative-of-negative' phrases as ('positive', True)
-    via R's reversal-compounds list."""
-    from sespy.connection_scorer import _analyze_polarity_phrase
-
-    assert _analyze_polarity_phrase("pollution reduction") == ("positive", True)
-    assert _analyze_polarity_phrase("emission reduction") == ("positive", True)
-    assert _analyze_polarity_phrase("overfish prevention") == ("positive", True)
-    assert _analyze_polarity_phrase("fishing activity") == ("neutral", False)
-    # "no biodiversity" matches \bno\b but not any reversal compound.
-    assert _analyze_polarity_phrase("no biodiversity") == ("neutral", True)
+def test_exact_match_with_source_is_evidence():
+    """An exact best match with a +/- sign and a citation is evidence: the
+    sign and the citation, unstripped, as R returns kb$source."""
+    from sespy.connection_scorer import _polarity_from_match
+    from sespy.r_connection_kb import KBMatch
+    assert _polarity_from_match(
+        KBMatch("-", "strong", 0.9, "exact", "HELCOM 2018")) == ("-", "HELCOM 2018")
+    assert _polarity_from_match(
+        KBMatch("+", "weak", 0.5, "exact", " Borja 2016 ")) == ("+", " Borja 2016 ")
 
 
-def test_responses_to_pressures_is_minus():
-    """No KB match -> R's rule: always '-' for responses -> pressures."""
-    from sespy.connection_scorer import detect_polarity
-    assert detect_polarity("Foo", "Bar", "responses", "pressures", DB) == "-"
+def test_exact_match_without_usable_source_or_sign_is_not_evidence():
+    from sespy.connection_scorer import _polarity_from_match
+    from sespy.r_connection_kb import KBMatch
+    for src in ("", "   ", None):
+        assert _polarity_from_match(
+            KBMatch("-", "strong", 0.9, "exact", src)) == (None, "")  # type: ignore[arg-type]
+    for pol in ("", "0", None, "positive"):
+        assert _polarity_from_match(
+            KBMatch(pol, "strong", 0.9, "exact", "HELCOM 2018")) == (None, "")  # type: ignore[arg-type]
+    assert _polarity_from_match(None) == (None, "")
 
 
-def test_activities_to_pressures_mitigation_is_minus():
-    """'Pollution reduction' from activities -> '-' via the reversal-compound
-    path (mitigation keyword / positive phrase sentiment)."""
-    from sespy.connection_scorer import detect_polarity
-    assert detect_polarity("Pollution reduction", "Eutrophication",
-                           "activities", "pressures", DB) == "-"
-
-
-def test_activities_to_pressures_default_is_plus():
-    from sespy.connection_scorer import detect_polarity
-    assert detect_polarity("Zzz", "Qqq", "activities", "pressures", DB) == "+"
-
-
-def test_pressures_to_states_branches():
-    """No-KB-match rule branches of pressures -> states: negative-sounding
-    target '+', positive-sounding target '-', neutral default '-'."""
-    from sespy.connection_scorer import detect_polarity
-    assert detect_polarity("Zzz", "Fish stocks decline",
-                           "pressures", "states", DB) == "+"
-    assert detect_polarity("Zzz", "Healthy biodiversity",
-                           "pressures", "states", DB) == "-"
-    assert detect_polarity("Zzz", "Open coastal waters",
-                           "pressures", "states", DB) == "-"
-
-
-def test_states_to_impacts_negation_flip():
-    """The negation flip zeroes from_is_negative when the phrase is negated
-    AND negative. Observable only when the target is negative too: without
-    the flip two negatives give '+', with it the source is neutral -> '-'."""
+def test_exact_match_in_db_gives_sign_and_citation():
     from sespy import r_connection_kb as r_kb
-    from sespy.connection_scorer import detect_polarity
-    for f, t in (("Reduced qqq", "Pollution qqq"), ("Pollution qqq", "Pollution qqq")):
-        assert r_kb.lookup_knowledge_base(f, "states", t, "impacts", DB) is None
-    assert detect_polarity("Reduced qqq", "Pollution qqq",
-                           "states", "impacts", DB) == "-"
-    assert detect_polarity("Pollution qqq", "Pollution qqq",
-                           "states", "impacts", DB) == "+"
+    from sespy.connection_scorer import _polarity_from_match, detect_polarity
+    m = r_kb.lookup_knowledge_base("Food security", "drivers",
+                                   "Commercial fishing", "activities", DB)
+    assert m is not None and m.match_quality == "exact"
+    assert _polarity_from_match(m) == ("+", "Elliott et al. 2017")
+    assert detect_polarity("Food security", "Commercial fishing",
+                           "drivers", "activities", DB) == "+"
 
 
-def test_default_fallback_for_unspecified_pair():
-    """Pairs without a named branch (and no KB match) return '+'."""
-    from sespy.connection_scorer import detect_polarity
-    assert detect_polarity("Zzz", "Qqq", "drivers", "activities", DB) == "+"
-    assert detect_polarity("Zzz", "Qqq", "responses", "drivers", DB) == "+"
-    assert detect_polarity("Zzz", "Qqq", "responses", "activities", DB) == "+"
-    assert detect_polarity("Zzz", "Qqq", "welfare", "drivers", DB) == "+"
-    assert detect_polarity("Zzz", "Qqq", "welfare", "responses", DB) == "+"
-
-
-@pytest.mark.parametrize("to_label,want", [
-    ("Hypoxia extent", "-"),          # negative-sounding target: reduces a bad state
-    ("Fish stock recovery", "+"),     # positive-sounding target: increases a good state
-    ("Seabed sediment", "+"),         # neither: default "+"
-])
-def test_detect_polarity_responses_to_states(to_label, want):
-    from sespy.connection_scorer import detect_polarity
-    assert detect_polarity("Zzz", to_label, "responses", "states", DB) == want
-
-
-def test_characterise_synonym_match_gives_sign():
-    """Today a synonym KB match supplies the sign (#41 changes this)."""
+def test_synonym_best_match_is_not_evidence():
+    """A synonym match gives no sign, also when an exact entry (weaker, so
+    not the best match) exists further down: R does not look for it."""
     from sespy import r_connection_kb as r_kb
-    from sespy.connection_scorer import detect_polarity
+    from sespy.connection_scorer import _polarity_from_match, detect_polarity
+    from sespy.r_connection_kb import KBMatch
+    assert _polarity_from_match(
+        KBMatch("-", "strong", 0.9, "synonym", "HELCOM 2018")) == (None, "")
     m = r_kb.lookup_knowledge_base("Fish farming", "activities",
                                    "Chemical pollution", "pressures", DB)
     assert m is not None and m.match_quality == "synonym"
+    # The exact entry (aquacultur|fish.*farm -> antibiot|chemic|..., p 0.5)
+    # is beaten by the synonym score.
+    assert any(e["from_type"] == "activities" and e["to_type"] == "pressures"
+               and r_kb._search(e["from_pattern"], "fish farming")
+               and r_kb._search(e["to_pattern"], "chemical pollution")
+               for e in DB["connection_db"])
     assert detect_polarity("Fish farming", "Chemical pollution",
-                           "activities", "pressures", DB) == "+"
+                           "activities", "pressures", DB) is None
 
 
-def test_characterise_heuristic_gives_sign():
-    """Today, with no KB match, the type rules and keywords give a sign and a
-    signed verb (#41 changes this)."""
+@pytest.mark.parametrize("from_name,to_name,from_type,to_type", [
+    ("Zzz", "Qqq", "responses", "pressures"),
+    ("Pollution reduction", "Eutrophication", "activities", "pressures"),
+    ("Zzz", "Qqq", "activities", "pressures"),
+    ("Zzz", "Fish stocks decline", "pressures", "states"),
+    ("Zzz", "Healthy biodiversity", "pressures", "states"),
+    ("Pollution qqq", "Pollution qqq", "states", "impacts"),
+    ("Zzz", "Hypoxia extent", "responses", "states"),
+    ("Zzz", "Qqq", "drivers", "activities"),
+    ("Zzz", "Qqq", "welfare", "responses"),
+])
+def test_no_heuristic_sign(from_name, to_name, from_type, to_type):
+    """No KB match: no type rule, keyword or final '+' supplies a sign."""
     from sespy import r_connection_kb as r_kb
-    from sespy.connection_scorer import _generate_smart_connections, detect_polarity
-    assert r_kb.lookup_knowledge_base("Zzz", "responses", "Qqq", "pressures", DB) is None
-    assert detect_polarity("Zzz", "Qqq", "responses", "pressures", DB) == "-"
+    from sespy.connection_scorer import detect_polarity
+    assert r_kb.lookup_knowledge_base(from_name, from_type, to_name, to_type, DB) is None
+    assert detect_polarity(from_name, to_name, from_type, to_type, DB) is None
+
+
+def test_heuristic_helpers_are_gone():
+    import sespy.connection_scorer as cs
+    for name in ("_analyze_polarity_phrase", "_any_match", "_REVERSAL_COMPOUNDS",
+                 "_NEGATION_PATTERNS", "_PHRASE_POSITIVE_KW", "_PHRASE_NEGATIVE_KW",
+                 "_NEGATIVE_KEYWORDS", "_POSITIVE_KEYWORDS", "_MITIGATION_KEYWORDS"):
+        assert not hasattr(cs, name), name
+
+
+def test_unsigned_rationale_uses_affects():
+    """An unsigned suggestion reads '<from> affects <to>' (R
+    connection_generator.R:333-336 without i18n), with no citation."""
+    from sespy.connection_scorer import _generate_smart_connections
     got = _generate_smart_connections(
         [_make_element("R1", "Zzz", "Responses")],
         [_make_element("P1", "Qqq", "Pressures")],
         "responses", "pressures", min_relevance=0.0)
-    assert [(s.polarity, s.rationale) for s in got] == [("-", "Zzz restricts Qqq")]
+    assert [(s.polarity, s.polarity_source, s.rationale) for s in got] == \
+        [(None, "", "Zzz affects Qqq")]
+
+
+def test_suggestion_carries_polarity_source():
+    """An evidenced suggestion carries the sign, the citation and the signed
+    verb; a synonym one carries neither sign nor citation."""
+    from sespy.connection_scorer import _generate_smart_connections
+    got = _generate_smart_connections(
+        [_make_element("D1", "Food security", "Drivers")],
+        [_make_element("A1", "Commercial fishing", "Activities")],
+        "drivers", "activities")
+    assert [(s.polarity, s.polarity_source, s.rationale, s.confidence) for s in got] == \
+        [("+", "Elliott et al. 2017", "Food security drives Commercial fishing", 4)]
+    got = _generate_smart_connections(
+        [_make_element("A1", "Fish farming", "Activities")],
+        [_make_element("P1", "Chemical pollution", "Pressures")],
+        "activities", "pressures")
+    assert [(s.polarity, s.polarity_source, s.rationale, s.strength, s.confidence)
+            for s in got] == \
+        [(None, "", "Fish farming affects Chemical pollution", "strong", 3)]
 
 
 # ---------------------------------------------------------------------------
@@ -278,7 +289,8 @@ def test_full_state_returns_typed_suggestions():
     for s in result:
         assert isinstance(s, ConnectionSuggestion)
         assert 0.3 <= s.relevance <= 1.0
-        assert s.polarity in {"+", "-"}
+        assert s.polarity in {"+", "-", None}
+        assert (s.polarity is None) == (s.polarity_source == "")
         assert s.strength in {"weak", "medium", "strong"}
         assert s.confidence in {3, 4}
 
@@ -358,7 +370,7 @@ def test_snapshot_none_means_vendored_and_is_passed_through():
 
 
 # ---------------------------------------------------------------------------
-# K1b Task 6: golden parity with R v1.35.6 generate_connections (ML off)
+# K1b Task 6: golden parity with R v1.37.16 generate_connections (ML off)
 # ---------------------------------------------------------------------------
 
 import sys  # noqa: E402
@@ -379,10 +391,6 @@ def _state_from_case(case):
     return WizardState(elements=els), ids
 
 
-# R v1.37.16 signs a row only when an exact KB match carries a source; every
-# synonym and keyword row is unsigned (None) in the fixture, while this scorer
-# still signs them. All ten cases have such rows. Task L6 removes this mark.
-@pytest.mark.xfail(strict=True, reason="evidenced polarity: Task L6")
 @pytest.mark.parametrize("case", load_k1b_fixture("connections")["cases"],
                          ids=lambda c: c["id"])
 def test_matches_r_generate_connections(case):
@@ -397,8 +405,8 @@ def test_matches_r_generate_connections(case):
             for s in got] == want
     for s, r in zip(got, case["rows"]):
         assert s.relevance == pytest.approx(r["relevance"], abs=1e-12)
-        assert s.rationale.startswith(r["from_name"] + " ")
-        assert s.rationale.endswith(" " + r["to_name"])
+        assert s.rationale == r["rationale"]
+        assert s.polarity_source == (r["polarity_source"] or "")
 
 
 def test_pairs_are_rs_ten_in_order():

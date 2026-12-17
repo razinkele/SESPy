@@ -385,8 +385,8 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - `tests/test_connection_scorer.py` (remove L1's strict xfails), `tests/test_r_connection_kb.py`, `tests/test_connection_polarity.py`
 - `CHANGELOG.md`
 
-- [ ] **Step 1: Characterise.** `test_characterise_synonym_match_gives_sign` and `test_characterise_heuristic_gives_sign`. Run `micromamba run -n sespy python -m pytest tests/test_connection_scorer.py tests/test_connection_polarity.py -q`: PASS. Commit.
-- [ ] **Step 2: Write the new tests.**
+- [x] **Step 1: Characterise.** `test_characterise_synonym_match_gives_sign` and `test_characterise_heuristic_gives_sign`. Run `micromamba run -n sespy python -m pytest tests/test_connection_scorer.py tests/test_connection_polarity.py -q`: PASS. Commit.
+- [x] **Step 2: Write the new tests.**
   - `test_exact_match_with_source_is_evidence`: returns `("-", "<citation>")`.
   - `test_synonym_best_match_is_not_evidence`: also when an exact entry exists further down.
   - `test_no_heuristic_sign`.
@@ -395,10 +395,10 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - `test_suggestion_carries_polarity_source`.
   - Delete L1's xfail marks.
   Run `micromamba run -n sespy python -m pytest tests/test_connection_scorer.py tests/test_r_connection_kb.py tests/test_connection_polarity.py -q`: FAIL.
-- [ ] **Step 3: Implement** per spec L2 and "What counts as evidence". Update the "port of R v1.35.6" docstrings to v1.37.16, and `docs/parity/k1b/SESPY_SCORER_NOTES.md`.
-- [ ] **Step 4: Run** the same command plus `tests/parity -q`. Expected: PASS, with the k1b golden block equal to R.
-- [ ] **Step 5: Commit** `feat(scorer): sign only from exact KB evidence, with its citation`, with a CHANGELOG `### Changed` entry.
-- [ ] **Done when:** no strict xfail is left, and the golden block matches the v1.37.16 fixtures.
+- [x] **Step 3: Implement** per spec L2 and "What counts as evidence". Update the "port of R v1.35.6" docstrings to v1.37.16, and `docs/parity/k1b/SESPY_SCORER_NOTES.md`.
+- [x] **Step 4: Run** the same command plus `tests/parity -q`. Expected: PASS, with the k1b golden block equal to R.
+- [x] **Step 5: Commit** `feat(scorer): sign only from exact KB evidence, with its citation`, with a CHANGELOG `### Changed` entry.
+- [x] **Done when:** no strict xfail is left, and the golden block matches the v1.37.16 fixtures.
 
 ### Task L7: Claude backend (spec L3, D6)
 

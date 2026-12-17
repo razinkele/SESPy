@@ -38,10 +38,11 @@ these fields):
 - The worked example (§1) keeps its 16 rows and order; rows 4, 7, 8, 9, 11-16
   are unsigned and the last row's rationale is "Fishing quotas affects
   Commercial fishing".
-- SESPy follows in Task L6 (spec L2); until then
+- SESPy follows since Task L6 (spec L2): the strict xfails L1 put on
   `tests/test_connection_scorer.py::test_matches_r_generate_connections` and
   the unsigned rows of `tests/test_connection_polarity.py::test_polarity_matches_r`
-  are strict xfails.
+  are gone, and the golden test also compares the rationale and
+  `polarity_source` (see `SESPY_SCORER_NOTES.md`).
 
 ---
 

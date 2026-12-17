@@ -994,8 +994,13 @@ class ConnectionSuggestion:
     SP1 returns an empty list of these from the stub."""
     source: str  # element id
     target: str  # element id
-    polarity: str  # "+" reinforcing, "-" opposing
+    # "+" reinforcing, "-" opposing, None when there is no evidence for a
+    # sign (#41): the user must pick one before the row is accepted.
+    polarity: str | None
     relevance: float  # 0..1 (rule-based: R's relevance; Claude: its score)
     rationale: str  # short string explaining the suggestion
     strength: str = "medium"  # "weak" | "medium" | "strong"
     confidence: int = 3  # 1..5; rule-based: 4 exact KB match, else 3
+    # Citation of the evidence for the sign (R's polarity_source), "" when
+    # unsigned. In memory only, never saved (#41 D1).
+    polarity_source: str = ""

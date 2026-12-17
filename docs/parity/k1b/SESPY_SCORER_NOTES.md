@@ -17,6 +17,31 @@ In the code, "SP3" and "SP4" name the two suggestion sources and their tables
 (`accept_sp3_*` and `accept_sp4_*`). "SP4 merge" means `_dedup_accepted` run
 over the rows accepted from both tables.
 
+## Update for the v1.37.16 pin (2026-12-17, #41 Task L6)
+
+The sections below describe SESPy at v1.16.0 and stay as the record. Since
+#41 Task L6 the scorer follows R v1.37.16's evidenced polarity (see
+`R_SCORER_NOTES.md`, "Update for the v1.37.16 pin"):
+
+- `r_connection_kb.KBMatch` gains `source` (last field, the entry's citation,
+  `""` when the entry has none), for exact and synonym matches alike.
+- `connection_scorer._polarity_from_match(kb)` ports `evidenced_polarity`: it
+  returns `(sign, citation)` only when the single best match is `exact`, its
+  polarity is `+`/`-` and its `source` is non-blank; otherwise `(None, "")`.
+  `detect_polarity(...)` returns that sign or `None`.
+- The heuristic layers of §1.3 are removed: the keyword lists
+  (`_NEGATIVE_KEYWORDS`, `_POSITIVE_KEYWORDS`, `_MITIGATION_KEYWORDS`), R's
+  phrase tables (`_REVERSAL_COMPOUNDS`, `_NEGATION_PATTERNS`,
+  `_PHRASE_POSITIVE_KW`, `_PHRASE_NEGATIVE_KW`), `_analyze_polarity_phrase`,
+  `_any_match`, the per-pair type rules and the final `+`.
+- `ConnectionSuggestion.polarity` is `str | None` and gains
+  `polarity_source: str = ""` (in memory only). An unsigned suggestion's
+  rationale is `<from> affects <to>`; `_select_verb` (§1.4) is used only for a
+  signed one. Strength and confidence (4 exact, 3 synonym) are unchanged, so a
+  synonym row keeps its KB strength but has no sign.
+- `tests/test_connection_scorer.py::test_matches_r_generate_connections` now
+  also compares the full rationale and `polarity_source` with R.
+
 ---
 
 ## 1. `sespy/connection_scorer.py` (396 lines)

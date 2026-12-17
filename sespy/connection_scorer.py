@@ -1,9 +1,11 @@
 """Connection scoring backend for the AI-ISA wizard.
 
-Rule-based scorer: an exact port of R v1.35.6 generate_connections (ML off)
-on R's 10 type pairs (connection_generator.R:62-187, 198-226, 436-574,
-755-1001; relevance and KB lookup live in r_connection_kb). Exposes
-suggest_connections(state, snapshot=None), re-exported by sespy/wizard.py.
+Rule-based scorer: an exact port of R v1.37.16 generate_connections (ML off)
+on R's 10 type pairs (connection_generator.R:39-41, 253-399, 583-842;
+functions/polarity_evidence.R; relevance and KB lookup live in
+r_connection_kb). A suggestion is signed only from evidence: an exact KB
+match with a citation (#41). Exposes suggest_connections(state,
+snapshot=None), re-exported by sespy/wizard.py.
 """
 from __future__ import annotations
 
@@ -34,159 +36,41 @@ _TYPE_TO_SLUG = {v: k for k, v in ELEMENT_TYPE_MAP.items()}
 _MAX_PER_TYPE = 15
 _MIN_RELEVANCE = 0.3
 
-# R's analyze_phrase_polarity tables (ses_connection_knowledge_base.R:1363-1435),
-# 28 reversal compounds and 19 negation patterns, PCRE -> Python re.
-_REVERSAL_COMPOUNDS: list[str] = [
-    r"pollut.*reduc", r"pollut.*remov", r"pollut.*control",
-    r"emission.*reduc", r"emission.*control", r"emission.*limit",
-    r"pressure.*reduc", r"stress.*reduc", r"risk.*reduc",
-    r"litter.*reduc", r"litter.*remov", r"litter.*clean",
-    r"waste.*reduc", r"waste.*treat", r"waste.*remov",
-    r"erosion.*control", r"erosion.*prevent",
-    r"noise.*reduc", r"noise.*control",
-    r"overfish.*prevent", r"overfish.*reduc",
-    r"deforest.*prevent", r"habitat.*loss.*prevent",
-    r"decline.*halt", r"decline.*revers",
-    r"degradat.*halt", r"degradat.*revers",
-]
-
-_NEGATION_PATTERNS: list[str] = [
-    r"\bno\b", r"\bnot\b", r"\bnon[- ]", r"\bwithout\b",
-    r"\bprevent", r"\bprohibit", r"\bban\b", r"\bbanned\b",
-    r"\breduc", r"\bremov", r"\belimin", r"\bavoid",
-    r"\bcontrol", r"\blimit", r"\brestrict", r"\bstop",
-    r"\bless\b", r"\black\b", r"\babsence\b",
-]
-
-_PHRASE_POSITIVE_KW = ("increas", "improv", "enhanc", "restor", "recover",
-                       "growth", "benefit", "gain", "protect", "conserv",
-                       "sustain", "resilient", "healthy", "abundant")
-_PHRASE_NEGATIVE_KW = ("declin", "loss", "degrad", "damag", "destruct",
-                       "pollut", "contamin", "overfish", "erosion",
-                       "deplet", "collapse", "extinct", "harm",
-                       "bleach", "hypox", "mortality")
-
-# R's detect_polarity keyword lists (connection_generator.R:86-105).
-_NEGATIVE_KEYWORDS = (
-    "declin", "degrad", "loss", "reduc", "damag", "destruct", "pollut",
-    "eutrophic", "overfish", "bycatch", "invasive", "extinct", "harm",
-    "contaminat", "erosion", "acidific", "hypox", "dead zone", "bleach",
-    "disease", "mortality", "collapse", "fragment", "depletion",
-)
-_POSITIVE_KEYWORDS = (
-    "increas", "growth", "restor", "recover", "improv", "enhanc", "protect",
-    "conserv", "benefit", "health", "sustain", "resilient", "biodiver",
-    "abundance", "productiv", "regenerat", "rehabilit", "rebui",
-)
-_MITIGATION_KEYWORDS = (
-    "ban", "prohibit", "restrict", "limit", "regulat", "control", "manag",
-    "reduce", "prevent", "mitigat", "protect", "enforce", "monitor",
-    "stop", "remov", "clean", "treat",
-)
-
-
-def _any_match(patterns, text: str) -> bool:
-    return any(
-        re.search(p, text, re.ASCII if r"\b" in p else 0) for p in patterns
-    )
-
-
-def _analyze_polarity_phrase(name_lower: str) -> tuple[str, bool]:
-    """Return (sentiment, negated); port of R's analyze_phrase_polarity
-    (ses_connection_knowledge_base.R:1363-1435), which R's
-    .analyze_polarity_phrase delegates to (the inline fallback is dead)."""
-    if _any_match(_REVERSAL_COMPOUNDS, name_lower):
-        return ("positive", True)
-    has_negation = _any_match(_NEGATION_PATTERNS, name_lower)
-    has_pos = _any_match(_PHRASE_POSITIVE_KW, name_lower)
-    has_neg = _any_match(_PHRASE_NEGATIVE_KW, name_lower)
-    if has_pos and not has_neg:
-        base = "positive"
-    elif has_neg and not has_pos:
-        base = "negative"
-    elif has_pos and has_neg:
-        base = "mixed"
-    else:
-        base = "neutral"
-    if has_negation and base == "positive":
-        return ("negative", True)
-    if has_negation and base == "negative":
-        return ("positive", True)
-    return (base, has_negation)
+# R's neutral rationale verb for an unsigned suggestion
+# (connection_generator.R:334-336, English without i18n; the app translates
+# it on display).
+_NEUTRAL_VERB = "affects"
 
 
 def detect_polarity(from_name: str, to_name: str, from_type: str,
-                    to_type: str, db: dict) -> str:
-    """Port of R's detect_polarity (connection_generator.R:62-187): the KB
-    entry's polarity when lookup_knowledge_base matches, else R's rules.
-    Types are R's plural slugs."""
+                    to_type: str, db: dict) -> str | None:
+    """Port of R's detect_polarity (connection_generator.R:39-41): the sign
+    only when evidenced (see _polarity_from_match), otherwise None. Types are
+    R's plural slugs."""
     kb = r_kb.lookup_knowledge_base(from_name, from_type, to_name, to_type, db)
-    return _polarity_from_match(kb, from_name, to_name, from_type, to_type)
+    return _polarity_from_match(kb)[0]
 
 
-def _polarity_from_match(kb, from_name: str, to_name: str, from_type: str,
-                         to_type: str) -> str:
-    """detect_polarity given the caller's precomputed KB lookup result."""
-    if kb is not None and kb.polarity is not None:
-        return kb.polarity
-
-    from_lower = from_name.lower()
-    to_lower = to_name.lower()
-    from_analysis = _analyze_polarity_phrase(from_lower)
-    to_analysis = _analyze_polarity_phrase(to_lower)
-
-    to_is_negative = _any_match(_NEGATIVE_KEYWORDS, to_lower)
-    to_is_positive = _any_match(_POSITIVE_KEYWORDS, to_lower)
-    from_is_mitigation = _any_match(_MITIGATION_KEYWORDS, from_lower)
-
-    if from_type == "responses" and to_type == "pressures":
-        return "-"
-    if from_type == "responses" and to_type == "states":
-        if to_is_negative:
-            return "-"
-        if to_is_positive:
-            return "+"
-        return "+"
-    if from_type == "activities" and to_type == "pressures":
-        if from_is_mitigation or from_analysis[0] == "positive":
-            return "-"
-        return "+"
-    if from_type == "pressures" and to_type == "states":
-        if to_is_negative:
-            return "+"
-        if to_is_positive:
-            return "-"
-        return "-"
-    if from_type == "states" and to_type == "impacts":
-        from_is_negative = _any_match(_NEGATIVE_KEYWORDS, from_lower)
-        from_is_positive = _any_match(_POSITIVE_KEYWORDS, from_lower)
-        if from_analysis[1] and from_is_negative:
-            from_is_negative = False
-        if to_analysis[1] and to_is_negative:
-            to_is_negative = False
-        if (from_is_negative and to_is_negative) or (
-                from_is_positive and to_is_positive):
-            return "+"
-        if (from_is_negative and to_is_positive) or (
-                from_is_positive and to_is_negative):
-            return "-"
-        return "-"
-    if from_type == "impacts" and to_type == "welfare":
-        from_is_negative = _any_match(_NEGATIVE_KEYWORDS, from_lower)
-        from_is_positive = _any_match(_POSITIVE_KEYWORDS, from_lower)
-        if from_analysis[1] and from_is_negative:
-            from_is_negative = False
-        if from_is_negative:
-            return "-"
-        if from_is_positive:
-            return "+"
-        return "-"
-    return "+"
+def _polarity_from_match(kb: r_kb.KBMatch | None) -> tuple[str | None, str]:
+    """(sign, citation) from the caller's KB lookup result; port of R's
+    evidenced_polarity (functions/polarity_evidence.R). Evidence is the single
+    best match being exact, with a "+"/"-" sign and a non-blank citation; the
+    citation is returned as stored. Anything else, including a synonym best
+    match, is (None, "")."""
+    if kb is None or kb.match_quality != "exact":
+        return (None, "")
+    src = kb.source
+    if not isinstance(src, str) or not src.strip():
+        return (None, "")
+    if kb.polarity not in ("+", "-"):
+        return (None, "")
+    return (kb.polarity, src)
 
 
 def _select_verb(from_slug: str, polarity: str) -> str:
-    """Verb for the rationale string, polarity-aware for some types.
-    Matches R's verb selection at connection_generator.R:513-529.
+    """Verb for a signed suggestion's rationale, polarity-aware for some
+    types. Matches R's verb selection at connection_generator.R:337-353 (an
+    unsigned suggestion uses _NEUTRAL_VERB instead, R:334-336).
 
         drivers     -> "drives"                (polarity-insensitive)
         activities  -> "increases" (+) | "causes" (-)
@@ -219,7 +103,7 @@ def _select_verb(from_slug: str, polarity: str) -> str:
     return "affects positively" if polarity == "+" else "affects negatively"
 
 
-# R's generate_connections block order (connection_generator.R:922-993).
+# R's generate_connections block order (connection_generator.R:762-834).
 R_CONNECTION_PAIRS: tuple[tuple[str, str], ...] = (
     ("drivers", "activities"), ("activities", "pressures"),
     ("pressures", "states"), ("states", "impacts"), ("impacts", "welfare"),
@@ -228,7 +112,7 @@ R_CONNECTION_PAIRS: tuple[tuple[str, str], ...] = (
     ("responses", "activities"),
 )
 
-# R's double-negative filter list (connection_generator.R:440-444).
+# R's double-negative filter list (connection_generator.R:257-261).
 _LOSS_KEYWORDS = (
     "loss", "decline", "declin", "degrad", "reduc", "damag", "destruct",
     "decreas", "diminish", "deplet", "erosion", "collapse", "extinct",
@@ -250,10 +134,12 @@ def _generate_smart_connections(
     min_relevance: float = _MIN_RELEVANCE,
     db: dict | None = None,
 ) -> list[ConnectionSuggestion]:
-    """Port of R's generate_smart_connections (connection_generator.R:436-574,
+    """Port of R's generate_smart_connections (connection_generator.R:253-399,
     ML off): (i, j) candidates, inclusive threshold, double-negative filter,
-    one KB lookup per candidate reused for relevance, polarity, strength and
-    confidence, stable descending sort by relevance, cap."""
+    one KB lookup per candidate reused for relevance, evidenced polarity,
+    strength and confidence, stable descending sort by relevance, cap. Any
+    match sets strength and confidence (4 exact, 3 synonym); only evidence
+    sets the sign and its citation."""
     if db is None:
         db = _R_VENDORED.connection_db()
     from_loss = [_is_loss(e.label.lower()) for e in from_elements]
@@ -278,9 +164,9 @@ def _generate_smart_connections(
     candidates.sort(key=lambda c: -c[0])  # stable: ties keep (i, j) order
     out: list[ConnectionSuggestion] = []
     for relevance, from_el, to_el, kb in candidates[:max_count]:
-        polarity = _polarity_from_match(
-            kb, from_el.label, to_el.label, from_slug, to_slug)
-        verb = _select_verb(from_slug, polarity)
+        polarity, polarity_source = _polarity_from_match(kb)
+        verb = (_NEUTRAL_VERB if polarity is None
+                else _select_verb(from_slug, polarity))
         out.append(ConnectionSuggestion(
             source=from_el.id,
             target=to_el.id,
@@ -289,6 +175,7 @@ def _generate_smart_connections(
             rationale=f"{from_el.label} {verb} {to_el.label}",
             strength=kb.strength if kb is not None else "medium",
             confidence=4 if kb is not None and kb.match_quality == "exact" else 3,
+            polarity_source=polarity_source,
         ))
     return out
 
