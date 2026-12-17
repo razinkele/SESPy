@@ -304,7 +304,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - `tests/test_bayes_consensus.py`, the tie test near "UNWEIGHTED majority (tie -> '+')"
 - `CHANGELOG.md`
 
-- [ ] **Step 1: Characterise today's behaviour.** Add to `tests/test_bayes_consensus.py`:
+- [x] **Step 1: Characterise today's behaviour.** Add to `tests/test_bayes_consensus.py`:
   - `test_characterise_null_rating_counts_as_minus`: ratings `+`, `None`, `None` give `-` today.
   - `test_characterise_tie_gives_plus`: `+`(conf 1) against `-`(conf 5) gives `+` today.
   Run:
@@ -312,19 +312,19 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   micromamba run -n sespy python -m pytest tests/test_bayes_consensus.py -q
   ```
   Expected: PASS. Commit `test: characterise consensus null-rating and tie behaviour`.
-- [ ] **Step 2: Rewrite the tests for the new rule:**
+- [x] **Step 2: Rewrite the tests for the new rule:**
   - `test_null_rating_is_ignored`: `+`, `None`, `None` gives `+`.
   - `test_no_valid_rating_keeps_sign`.
   - `test_count_tie_broken_by_confidence`: `+`(1) against `-`(5) gives `-`.
   - `test_exact_double_tie_keeps_stored_sign`: stored `-`, with `+`(3) against `-`(3), stays `-`; stored `+` stays `+`.
   - Update the existing tie test. Run: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - Count only ratings whose polarity is `+` or `-`.
   - If the counts are equal, compare the sum of `_rating_weight` per sign.
   - Only an exact tie in both keeps `connection.polarity`.
-- [ ] **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_bayes_consensus.py tests/test_network.py -q`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(network): consensus ignores unsigned ratings; ties broken by confidence`. CHANGELOG `### Changed`: a rating without a sign no longer counts as "−"; a tied vote is decided by the raters' confidence instead of defaulting to "+".
-- [ ] **Done when:** the characterisation commit exists before the change commit, and both test files are green.
+- [x] **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_bayes_consensus.py tests/test_network.py -q`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(network): consensus ignores unsigned ratings; ties broken by confidence`. CHANGELOG `### Changed`: a rating without a sign no longer counts as "−"; a tied vote is decided by the raters' confidence instead of defaulting to "+".
+- [x] **Done when:** the characterisation commit exists before the change commit, and both test files are green.
 
 ### Task L4: Excel/Kumu import — explicit sign first, unsigned rows, warnings (spec L5)
 

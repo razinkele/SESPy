@@ -1738,8 +1738,11 @@ def recompute_consensus(connection):
     when there are no ratings. The SOLE writer of the consensus scalars.
 
     confidence = mean rounded, clamped [1,5]; strength = confidence-weighted
-    mean of ranks (plain mean if total weight 0); polarity = majority, tie -> '+';
-    delay = mode (ties by first occurrence)."""
+    mean of ranks (plain mean if total weight 0); delay = mode (ties by first
+    occurrence). polarity = majority of the ratings whose polarity is '+' or
+    '-' (a rating without a sign casts no vote); a tie in the count is broken
+    by the summed `_rating_weight` per sign; only an exact tie in both (which
+    includes no signed rating at all) keeps the stored `connection.polarity`."""
     ratings = connection.ratings
     if not ratings:
         return replace(connection)
@@ -1753,8 +1756,18 @@ def recompute_consensus(connection):
         else (sum(ranks) / len(ranks))
     strength = _RANK_TO_STRENGTH[max(1, min(3, round(avg)))]
 
-    n_plus = sum(1 for r in ratings if r.polarity == "+")
-    polarity = "+" if n_plus >= (len(ratings) - n_plus) else "-"
+    plus = [r for r in ratings if r.polarity == "+"]
+    minus = [r for r in ratings if r.polarity == "-"]
+    if len(plus) != len(minus):
+        polarity = "+" if len(plus) > len(minus) else "-"
+    else:
+        # Weights are k/5 floats; compare in fifths so equal sums tie exactly.
+        w_plus = round(5 * sum(_rating_weight(r) for r in plus))
+        w_minus = round(5 * sum(_rating_weight(r) for r in minus))
+        if w_plus != w_minus:
+            polarity = "+" if w_plus > w_minus else "-"
+        else:
+            polarity = connection.polarity
 
     counts = Counter(r.delay for r in ratings)
     top = max(counts.values())
@@ -1935,8 +1948,8 @@ def _flip_prob(c, base: float, flip_mode: str) -> float:
     'confidence': the D2D heuristic _perturb_prob(confidence, base).
     'posterior': probability the STORED sign is wrong under the rater
     posterior — 1 - p_plus when the stored polarity is '+', p_plus when it
-    is '-'. The stored sign comes from recompute_consensus (unweighted
-    majority, tie -> '+') or straight from a file, so it can disagree with
+    is '-'. The stored sign comes from recompute_consensus (majority by
+    count, confidence only breaking a tie) or straight from a file, so it can disagree with
     the confidence-weighted posterior mode; such an edge then flips more
     often than not, which is the point. Edges with no ratings fall back to
     the confidence heuristic so a partially rated model still behaves."""

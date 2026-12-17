@@ -19,6 +19,13 @@ All notable changes to SESPy.
   `load_sample` drops and logs them. A connection with no `polarity` key still
   loads as `+`, now counted in one INFO line per load. A non-null bad
   polarity (e.g. `"x"`) is still a validation error. No schema change.
+- **Consensus ignores ratings without a sign, and confidence breaks a tie
+  (#41).** In `recompute_consensus` a rating whose polarity is not `+` or `-`
+  no longer counts as a `-` vote. A tied vote is decided by the raters'
+  summed confidence per sign (`_rating_weight`) instead of defaulting to `+`;
+  only a tie in both the count and the confidence (or no signed rating at
+  all) keeps the connection's stored sign. Strength, confidence and delay
+  still use every rating.
 
 ## [1.24.0] — 2026-12-04
 

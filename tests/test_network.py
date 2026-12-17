@@ -791,7 +791,7 @@ def test_recompute_consensus_majority_and_tie_polarity():
     tie = network.recompute_consensus(Connection(source="A", target="B", ratings=[
         Rating(rater_id="a", polarity="+"), Rating(rater_id="b", polarity="-"),
     ]))
-    assert tie.polarity == "+"  # exact tie -> "+"
+    assert tie.polarity == "+"  # tie in count and confidence: keeps the stored "+"
 
 
 def test_recompute_consensus_delay_mode():

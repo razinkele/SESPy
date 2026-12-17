@@ -56,20 +56,47 @@ def test_rating_weight_clamps():
     assert network._rating_weight(Rating("r", confidence=0)) == 0.2
 
 
-def test_characterise_null_rating_counts_as_minus():
-    # Today: a rating without a sign is a '-' vote, so one '+' loses to two nulls.
-    c = network.recompute_consensus(_conn(
+def test_null_rating_is_ignored():
+    # A rating without a sign casts no vote, so the one '+' wins.
+    c = network.recompute_consensus(replace(_conn(
         Rating("r1", polarity="+"), Rating("r2", polarity=None),
-        Rating("r3", polarity=None)))
+        Rating("r3", polarity=None)), polarity="-"))
+    assert c.polarity == "+"
+
+
+def test_no_valid_rating_keeps_sign():
+    c = network.recompute_consensus(replace(_conn(
+        Rating("r1", polarity=None, confidence=5),
+        Rating("r2", polarity=None, confidence=1)), polarity="-"))
+    assert c.polarity == "-"
+    assert c.confidence == 3      # strength/confidence still use every rating
+    c = network.recompute_consensus(_conn(Rating("r1", polarity=None)))
+    assert c.polarity == "+"
+
+
+def test_count_tie_broken_by_confidence():
+    c = network.recompute_consensus(_conn(
+        Rating("r1", polarity="+", confidence=1),
+        Rating("r2", polarity="-", confidence=5)))
     assert c.polarity == "-"
 
 
-def test_characterise_tie_gives_plus():
-    # Today: a count tie gives '+', whatever the raters' confidence.
-    c = network.recompute_consensus(replace(_conn(
-        Rating("r1", polarity="+", confidence=1),
-        Rating("r2", polarity="-", confidence=5)), polarity="-"))
-    assert c.polarity == "+"
+def test_exact_double_tie_keeps_stored_sign():
+    tied = (Rating("r1", polarity="+", confidence=3),
+            Rating("r2", polarity="-", confidence=3))
+    assert network.recompute_consensus(
+        replace(_conn(*tied), polarity="-")).polarity == "-"
+    assert network.recompute_consensus(_conn(*tied)).polarity == "+"
+    # 0.6+0.4+0.2 != 0.4+0.4+0.4 in floats; still an exact tie in confidence.
+    tied3 = (Rating("a", polarity="+", confidence=3),
+             Rating("b", polarity="+", confidence=2),
+             Rating("c", polarity="+", confidence=1),
+             Rating("d", polarity="-", confidence=2),
+             Rating("e", polarity="-", confidence=2),
+             Rating("f", polarity="-", confidence=2))
+    assert network.recompute_consensus(
+        replace(_conn(*tied3), polarity="-")).polarity == "-"
+    assert network.recompute_consensus(_conn(*tied3)).polarity == "+"
 
 
 def test_strength_posterior_no_ratings_is_flat_prior():
@@ -162,14 +189,16 @@ def test_flip_prob_posterior_mode_is_prob_stored_sign_wrong_and_falls_with_agree
 
 
 def test_flip_prob_posterior_mode_uses_the_stored_sign_not_the_posterior_mode():
-    # recompute_consensus is an UNWEIGHTED majority (tie -> '+'); the posterior
-    # weights by confidence. Here the stored sign is '+' but the posterior says
-    # p_plus = 0.375, so the stored sign is wrong with probability 0.625 —
-    # NOT min(p, 1-p) = 0.375.
+    # recompute_consensus is a majority by count (confidence only breaks a
+    # tie); the posterior weights every vote by confidence. Two '+'(1) against
+    # one '-'(5): the stored sign is '+' but the posterior says
+    # p_plus = 1.4/3.4, so the stored sign is wrong with probability 2/3.4 —
+    # NOT min(p, 1-p) = 1.4/3.4.
     c = network.recompute_consensus(Connection("A", "B", ratings=[
-        Rating("r1", polarity="+", confidence=1), Rating("r2", polarity="-", confidence=5)]))
+        Rating("r1", polarity="+", confidence=1), Rating("r2", polarity="+", confidence=1),
+        Rating("r3", polarity="-", confidence=5)]))
     assert c.polarity == "+"
-    assert math.isclose(network._flip_prob(c, 0.5, "posterior"), 0.625)
+    assert math.isclose(network._flip_prob(c, 0.5, "posterior"), 2 / 3.4)
 
 
 def test_flip_prob_posterior_mode_falls_back_when_unrated():
