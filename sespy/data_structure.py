@@ -213,7 +213,7 @@ class IsaData:
         return out
 
 
-def is_signed(polarity: Any) -> bool:
+def _is_signed(polarity: Any) -> bool:
     """The one rule of the write guard and the load leave-out (#41): a
     connection is kept only if its polarity is "+" or "-". A tuple, not a
     set, so an unhashable value read from a file is simply "not signed"."""
@@ -329,7 +329,7 @@ def _isa_from_dict(raw: dict[str, Any],
     connections = []
     no_key = 0
     for c in raw.get("connections", []):
-        unsigned = "polarity" in c and not is_signed(c["polarity"])
+        unsigned = "polarity" in c and not _is_signed(c["polarity"])
         if "polarity" not in c:
             no_key += 1
         ratings = [
@@ -739,13 +739,13 @@ class Project:
         # Write guard (#41, as R): a connection without a "+"/"-" sign is
         # never written. The stamp below is chosen from the kept ones.
         isa = self.isa_data
-        if not all(is_signed(c.polarity) for c in isa.connections):
+        if not all(_is_signed(c.polarity) for c in isa.connections):
             for c in isa.connections:
-                if not is_signed(c.polarity):
+                if not _is_signed(c.polarity):
                     _log.error("connection %s -> %s has no sign (polarity %r); not saved",
                                c.source, c.target, c.polarity)
             isa = IsaData(elements=isa.elements,
-                          connections=[c for c in isa.connections if is_signed(c.polarity)])
+                          connections=[c for c in isa.connections if _is_signed(c.polarity)])
         # Schema 10 only when a food-web field is used: an unmarked project
         # must not look newer to older readers (spec, Data model).
         if has_biomass(isa):

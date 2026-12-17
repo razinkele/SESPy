@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .constants import DAPSIWRM_ELEMENTS, DELAY_LEVELS
-from .data_structure import Project, UnsignedRow, _file_schema, is_signed
+from .data_structure import Project, UnsignedRow, _file_schema, _is_signed
 from .link_rules import log_off_rule_links
 
 # Controlled vocabularies enforced at load time. A value is only checked when
@@ -160,7 +160,7 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
     # Same rule as _isa_from_dict: a present, non-"+"/"-" polarity (here
     # only null, the rest is rejected above) leaves the row out.
     positions = [i for i, c in enumerate(connections)
-                 if "polarity" in c and not is_signed(c["polarity"])]
+                 if "polarity" in c and not _is_signed(c["polarity"])]
     unsigned = [UnsignedRow(i, c) for i, c in zip(positions, project.unsigned_on_load,
                                                   strict=True)]
     # Off-rule links are accepted (as R's validate_connection(strict=FALSE))
