@@ -660,3 +660,26 @@ def test_try_float_oversized_int_is_not_numeric():
     non-numeric, so a biomass cell takes the warning path."""
     assert _try_float(10**400) is None
     assert _try_float(-(10**400)) is None
+
+
+# ---------------------------------------------------------------------------
+# #41 L4: sign precedence (characterisation of today's behaviour)
+# ---------------------------------------------------------------------------
+
+def test_characterise_numeric_strength_beats_polarity_cell(tmp_path):
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001",
+                             "Strength": 2, "Polarity": "-"})
+    assert (c.polarity, c.strength) == ("+", "strong")
+
+
+def test_characterise_word_polarity_fails_workbook(tmp_path):
+    res = parse_excel(_write_workbook(tmp_path, elements=TWO, connections=[
+        {"source": "D001", "target": "A001", "polarity": "positive"}]))
+    assert res.valid is False
+    assert any("positive" in e for e in res.errors)
+
+
+def test_characterise_plain_label_gives_plus(tmp_path):
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001",
+                             "Label": "medium:3"})
+    assert c.polarity == "+"
