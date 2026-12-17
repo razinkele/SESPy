@@ -87,7 +87,7 @@ Slug = Literal[
 # canonical targets of constants.DAPSIWRM_ADJACENCY_RULES (the single source
 # of truth; tests/test_link_rules.py asserts set equality). Kept as an
 # explicit literal so the order (which the scorer's output follows) is fixed
-# and readable. responses_states (R->MPF, Rule 12) was added in P1a after
+# and readable. responses_states (R->MPF, Rule 11) was added in P1a after
 # responses_activities, so the existing pairs keep their order.
 _CONN_TYPES: list[tuple[Slug, Slug, str]] = [
     ("drivers", "activities", "drivers_activities"),

@@ -418,13 +418,13 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Files:** `sespy/link_rules.py` (docstring), `sespy/constants.py` (`RuleTarget.rule_id` strings, the comment block around `DAPSIWRM_ADJACENCY_RULES`, the "Rule 14" comment), `sespy/data_structure.py` and `sespy/network.py` ("Rule 12" comments), `tests/test_link_rules.py`.
 
-- [ ] **Step 1:** Update the expected ids in `tests/test_link_rules.py` to the v1.2 numbers:
+- [x] **Step 1:** Update the expected ids in `tests/test_link_rules.py` to the v1.2 numbers:
   - "6-7"→"6", "8"→"7", "9"→"8", "10"→"9", "11"→"10", "12"→"11", "14"→"13", "16"→"15", "17"→"16", "18"→"17".
   - Run `micromamba run -n sespy python -m pytest tests/test_link_rules.py -q`: FAIL.
-- [ ] **Step 2: Implement.** Also fix the three stale comments and the docstrings saying that the table decides only which transitions are valid. `default_polarity` and `seed_polarity` stay until L11.
-- [ ] **Step 3: Run** `micromamba run -n sespy python -m pytest tests/test_link_rules.py tests/parity/test_r_rules_parity.py -q`. Expected: PASS.
-- [ ] **Step 4: Commit** `fix(link_rules): rule ids follow R's rules v1.2 numbering`, with a CHANGELOG `### Changed` entry (`RuleTarget.rule_id` strings follow rules v1.2).
-- [ ] **Done when:** green, and `grep -rn "Rule 1[24]" sespy` shows only correct numbers.
+- [x] **Step 2: Implement.** Also fix the three stale comments and the docstrings saying that the table decides only which transitions are valid. `default_polarity` and `seed_polarity` stay until L11.
+- [x] **Step 3: Run** `micromamba run -n sespy python -m pytest tests/test_link_rules.py tests/parity/test_r_rules_parity.py -q`. Expected: PASS.
+- [x] **Step 4: Commit** `fix(link_rules): rule ids follow R's rules v1.2 numbering`, with a CHANGELOG `### Changed` entry (`RuleTarget.rule_id` strings follow rules v1.2).
+- [x] **Done when:** green, and `grep -rn "Rule 1[24]" sespy` shows only correct numbers.
 
 ### Task L9: Templates and the R template mapper (spec L7)
 

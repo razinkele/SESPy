@@ -201,22 +201,28 @@ def normalize_delay(raw: object) -> str:
 
 
 # ---------------------------------------------------------------------------
-# DAPSI(W)R(M) link rules (P1a). Ported from R v1.29.0 (unchanged at v1.31.0)
-# functions/dapsiwrm_connection_rules.R:26-341 (targets, extension_targets,
-# per-pair target_polarities). R's table has no rule ids: they come from R's
-# DAPSIWRM_FRAMEWORK_RULES.md ("6-7" = the collapsed GB->D rules, "ExUP" =
-# the D->P exogenic-unmanaged-pressure exception). R's per-source
-# default_polarity is unreachable (every listed target has its own
-# polarity), so it is not ported. There is no Measures entry: Measures fold
-# into Responses (M->R is covered by R->R, Rule 14).
+# DAPSI(W)R(M) link rules (P1a). Ported from R's
+# functions/dapsiwrm_connection_rules.R (targets, extension_targets,
+# per-pair target_polarities). The table decides only which transitions are
+# valid (canonical, extension or off-rule). Its sign fields record the
+# framework document's typical signs and are kept so the table stays equal
+# to R's (R still carries target_polarities). They are not evidence of a
+# connection's sign (#41, evidenced polarity); only the legacy
+# link_rules.default_polarity / seed_polarity still read them, and those go
+# once the app stops importing them. R's per-source default_polarity is not
+# ported.
+# R's table has no rule ids: they follow the numbering of R's
+# DAPSIWRM_FRAMEWORK_RULES.md, rules v1.2 (R v1.36.0); "ExUP" is the D->P
+# exogenic-unmanaged-pressure exception. There is no Measures entry:
+# Measures fold into Responses (M->R, Rule 12, is covered by R->R, Rule 13).
 # tests/parity/test_r_rules_parity.py pins this table to the R file.
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class RuleTarget:
     to_type: str
-    polarity: str      # "+" | "-"
-    rule_id: str
+    polarity: str      # "+" | "-": the framework's typical sign (R parity), not evidence
+    rule_id: str       # rules v1.2 number, e.g. "6", "13", "ExUP"
 
 
 @dataclass(frozen=True)
@@ -234,30 +240,30 @@ DAPSIWRM_ADJACENCY_RULES: dict[str, AdjacencyRule] = {
     ),
     "Activities": AdjacencyRule(
         targets=(RuleTarget("Pressures", "+", "2"),),
-        extension_targets=(RuleTarget("Activities", "+", "18"),),
+        extension_targets=(RuleTarget("Activities", "+", "17"),),
     ),
     "Pressures": AdjacencyRule(
         targets=(RuleTarget(_MPF, "-", "3"),),
-        extension_targets=(RuleTarget("Pressures", "+", "17"),),
+        extension_targets=(RuleTarget("Pressures", "+", "16"),),
     ),
     _MPF: AdjacencyRule(
         targets=(RuleTarget("Ecosystem Services", "+", "4"),),
-        extension_targets=(RuleTarget(_MPF, "+", "16"),),
+        extension_targets=(RuleTarget(_MPF, "+", "15"),),
     ),
     "Ecosystem Services": AdjacencyRule(
         targets=(RuleTarget("Goods & Benefits", "+", "5"),),
         extension_targets=(),
     ),
     "Goods & Benefits": AdjacencyRule(
-        targets=(RuleTarget("Drivers", "+", "6-7"),
-                 RuleTarget("Responses", "+", "8")),
+        targets=(RuleTarget("Drivers", "+", "6"),
+                 RuleTarget("Responses", "+", "7")),
         extension_targets=(),
     ),
     "Responses": AdjacencyRule(
-        targets=(RuleTarget("Drivers", "-", "9"),
-                 RuleTarget("Activities", "-", "10"),
-                 RuleTarget("Pressures", "-", "11"),
-                 RuleTarget(_MPF, "+", "12")),
-        extension_targets=(RuleTarget("Responses", "+", "14"),),
+        targets=(RuleTarget("Drivers", "-", "8"),
+                 RuleTarget("Activities", "-", "9"),
+                 RuleTarget("Pressures", "-", "10"),
+                 RuleTarget(_MPF, "+", "11")),
+        extension_targets=(RuleTarget("Responses", "+", "13"),),
     ),
 }

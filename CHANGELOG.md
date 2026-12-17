@@ -75,6 +75,15 @@ All notable changes to SESPy.
   `DropReason` loses `invalid_polarity` (eight members; `drops_by_reason`
   still has every one as a key), and a stray `polarity` key from the model
   is ignored, not dropped.
+- **`RuleTarget.rule_id` strings follow R's rules v1.2 numbering (#41).**
+  `link_rules.rule_id` (and `DAPSIWRM_ADJACENCY_RULES`) now give the numbers
+  of R's `DAPSIWRM_FRAMEWORK_RULES.md` v1.2 (R v1.36.0): GB->D "6-7" -> "6",
+  GB->R "8" -> "7", R->D "9" -> "8", R->A "10" -> "9", R->P "11" -> "10",
+  R->MPF "12" -> "11", R->R "14" -> "13", MPF->MPF "16" -> "15", P->P
+  "17" -> "16", A->A "18" -> "17"; "1"-"5" and "ExUP" are unchanged. No
+  rule's sign or validity changes. The docstrings now say the rule table
+  decides only which transitions are valid; `default_polarity` and
+  `seed_polarity` are marked legacy, pending removal.
 
 ## [1.24.0] — 2026-12-04
 

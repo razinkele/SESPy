@@ -1388,7 +1388,7 @@ def governance_gap(isa: IsaData) -> dict:
     one governance node has an out-edge to it. The headline
     ``pressure_gap_fraction`` uses Pressures alone as denominator. Since P1a
     (v1.13.0) Responses -> Marine Processes & Functioning is also a canonical
-    pair (Rule 12, ``_CONN_TYPES``), but the headline stays Pressures-only for
+    pair (Rule 11, ``_CONN_TYPES``), but the headline stays Pressures-only for
     continuity, so a published diagnostic does not change silently. MPF and
     Ecosystem Services coverage is reported per type in ``gaps_by_type``, and
     ``ecological_gap_fraction`` pools every ecological layer (so an R -> MPF
