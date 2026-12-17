@@ -65,6 +65,16 @@ All notable changes to SESPy.
   rationale reads `<from> affects <to>`. Strength and confidence are
   unchanged. The heuristic lists, `_analyze_polarity_phrase` and `_any_match`
   are removed.
+- **Claude wizard backend: no sign from the model (#41 D6).** The
+  `record_connection_suggestions` schema drops `polarity` (no longer
+  allowed or required), and the system prompt drops the sign rules, the
+  worked sign examples and the polarity wording in the confidence rubric
+  and the one-per-pair rule; it now asks for a sign-neutral rationale
+  ("describe the mechanism, not its direction"). Every suggestion arrives
+  with `polarity=None` and `polarity_source=""`, so the user picks the sign.
+  `DropReason` loses `invalid_polarity` (eight members; `drops_by_reason`
+  still has every one as a key), and a stray `polarity` key from the model
+  is ignored, not dropped.
 
 ## [1.24.0] — 2026-12-04
 

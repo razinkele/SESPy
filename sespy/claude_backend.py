@@ -54,7 +54,7 @@ DropReason = Literal[
     "non_dict", "missing_key",
     "unknown_source", "unknown_target",
     "self_loop", "invalid_pair",
-    "invalid_polarity", "non_numeric_confidence",
+    "non_numeric_confidence",
     "empty_rationale",
 ]
 
@@ -148,46 +148,34 @@ regional context, propose plausible connections following these rules:
    the feedback-direction pairs (R->*, W->*) — they are often the
    most useful suggestions.
 
-2. Polarity — the SIGN of the causal effect, not whether both
-   elements grow:
-   "+" = an increase in source CAUSES an increase in target;
-   "-" = an increase in source CAUSES a DECREASE in target.
-
-   Worked examples:
-   - Driver "population growth" -> Activity "fishing effort": "+"
-     (more people drive more fishing).
-   - Response "marine protected area" -> Pressure "bottom trawling": "-"
-     (the response REDUCES the pressure).
-   - Response "subsidy reform" -> Driver "fleet expansion": "-"
-     (curbing subsidies reduces fleet growth).
-   - Welfare "ecosystem service loss" -> Response "policy intervention": "+"
-     (more loss triggers more response).
+2. No sign. Do NOT judge whether the effect is reinforcing or
+   opposing (whether more source means more or less target) — the
+   user sets the sign from evidence.
 
 3. Confidence — discrete enum {0.3, 0.5, 0.7, 0.9}, with a target
    distribution:
    - 0.9: well-established in peer-reviewed literature for THIS
-     ecosystem type AND polarity uncontested.
-   - 0.7: documented but context-dependent or polarity sometimes
-     inverted.
+     ecosystem type.
+   - 0.7: documented but context-dependent.
    - 0.5: plausible mechanism, limited direct evidence.
    - 0.3: speculative — only emit if novel or non-obvious.
    Aim for roughly 30/30/30/10 across 0.9/0.7/0.5/0.3. If you find
    yourself emitting >50% at 0.9, you are being generous — re-grade.
 
 4. Rationale: 6 to 12 words, hard cap 15. One mechanism, no hedging.
-   Ground it in the regional sea / ecosystem / countries the user
-   named, using vocabulary appropriate to that system. Bad: "may
-   potentially contribute under certain circumstances." Good:
-   "Eutrophication in Baltic shallows triggers cyanobacterial blooms."
+   Describe the mechanism, not its direction (no "increases",
+   "reduces", "more", "less"). Ground it in the regional sea /
+   ecosystem / countries the user named, using vocabulary appropriate
+   to that system. Bad: "may potentially contribute under certain
+   circumstances." Good: "Nutrient loads in Baltic shallows govern
+   cyanobacterial bloom formation."
 
 5. Use source/target IDs exactly as provided in the input. Do NOT
    invent new elements, do NOT use labels in source/target fields.
 
-6. At most ONE suggestion per (source, target) pair. If both
-   polarities seem plausible, pick the dominant one. (Per Rule 4,
-   the rationale itself should state ONE mechanism without hedging
-   — the polarity choice is your judgement; the rationale supports
-   that one choice.)
+6. At most ONE suggestion per (source, target) pair. If several
+   mechanisms seem plausible, pick the dominant one. (Per Rule 4,
+   the rationale itself should state ONE mechanism without hedging.)
 
 Return your output by calling the `record_connection_suggestions`
 tool. Order suggestions from highest confidence to lowest. Within
@@ -211,11 +199,11 @@ Given input fragment:
   - id="r1" label="speed-limit zone for vessels"
 
 You would emit (among others):
-  {"source": "d1", "target": "a1", "polarity": "+",
-   "confidence": 0.9, "rationale": "more residents drive
+  {"source": "d1", "target": "a1",
+   "confidence": 0.9, "rationale": "resident numbers shape
    recreational vessel demand"}
-  {"source": "r1", "target": "a1", "polarity": "-",
-   "confidence": 0.7, "rationale": "speed limits deter
+  {"source": "r1", "target": "a1",
+   "confidence": 0.7, "rationale": "speed limits regulate
    pleasure-boat traffic in protected zones"}
 
 You would NOT emit:
@@ -241,9 +229,8 @@ _TOOL_DEFINITION = {
         "system map. Each suggestion proposes ONE directed causal "
         "edge between two elements the user supplied. source and "
         "target MUST be element ids (verbatim, exact case) - never "
-        "element labels. Polarity is the SIGN of the causal effect "
-        "(+ = increase causes increase, - = increase causes decrease). "
-        "Order the array highest confidence first. At most one "
+        "element labels. Suggestions carry no sign: the user sets "
+        "it. Order the array highest confidence first. At most one "
         "suggestion per (source, target) pair."
     ),
     "input_schema": {
@@ -257,13 +244,12 @@ _TOOL_DEFINITION = {
                     "properties": {
                         "source":     {"type": "string"},
                         "target":     {"type": "string"},
-                        "polarity":   {"type": "string", "enum": ["+", "-"]},
                         "confidence": {"type": "number",
                                        "enum": [0.3, 0.5, 0.7, 0.9]},
                         "rationale":  {"type": "string", "maxLength": 150},
                     },
                     "required": [
-                        "source", "target", "polarity",
+                        "source", "target",
                         "confidence", "rationale",
                     ],
                     "additionalProperties": False,
@@ -405,7 +391,6 @@ def _validate_and_coerce(
         try:
             source = entry["source"]
             target = entry["target"]
-            polarity = entry["polarity"]
             confidence = entry["confidence"]
             rationale = entry["rationale"]
         except KeyError:
@@ -427,11 +412,7 @@ def _validate_and_coerce(
         if (from_slug, to_slug) not in _VALID_TYPE_PAIRS:
             drops["invalid_pair"] += 1
             continue
-        # 7. polarity
-        if polarity not in ("+", "-"):
-            drops["invalid_polarity"] += 1
-            continue
-        # 8. confidence — bool BEFORE int/float (bool subclasses int).
+        # 7. confidence — bool BEFORE int/float (bool subclasses int).
         if isinstance(confidence, bool):
             drops["non_numeric_confidence"] += 1
             continue
@@ -446,15 +427,16 @@ def _validate_and_coerce(
             confidence = 0.0
         elif confidence > 1.0:
             confidence = 1.0
-        # 9. rationale
+        # 8. rationale
         if not isinstance(rationale, str) or not rationale.strip():
             drops["empty_rationale"] += 1
             continue
-        # All checks passed.
+        # All checks passed. No sign: a Claude-proposed sign is not
+        # evidence (#41 D6), and a stray "polarity" key is ignored.
         surviving.append(ConnectionSuggestion(
             source=source,
             target=target,
-            polarity=polarity,
+            polarity=None,
             relevance=confidence,
             rationale=rationale,
         ))

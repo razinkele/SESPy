@@ -404,15 +404,15 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Files:** `sespy/claude_backend.py` (`_SYSTEM_PROMPT`, the JSON schema, `DropReason`, the `invalid_polarity` check, suggestion construction), `tests/test_claude_backend.py`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `test_schema_has_no_polarity`;
   - `test_no_invalid_polarity_drop_reason`, with the `drops_by_reason` invariant test following;
   - `test_suggestions_arrive_unsigned`;
   - `test_prompt_asks_for_sign_neutral_rationale`: no "polarity" rubric line, no signed JSON example.
   Run `micromamba run -n sespy python -m pytest tests/test_claude_backend.py -q`: FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** PASS.
-- [ ] **Step 4: Commit** `feat(claude): the backend no longer proposes a sign`, with a CHANGELOG `### Changed` entry.
-- [ ] **Done when:** green.
+- [x] **Step 2: Implement.** **Step 3: Run:** PASS.
+- [x] **Step 4: Commit** `feat(claude): the backend no longer proposes a sign`, with a CHANGELOG `### Changed` entry.
+- [x] **Done when:** green.
 
 ### Task L8: Link rules — renumber, docstrings, stale comments (spec L4, no deletion yet)
 
