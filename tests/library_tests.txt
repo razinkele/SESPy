@@ -46,6 +46,7 @@ tests/test_stakeholder_reports.py
 tests/test_stakeholders.py
 tests/test_template_signs.py
 tests/test_templates.py
+tests/test_unsigned_persistence.py
 tests/test_utils.py
 tests/test_version.py
 tests/test_wizard.py
