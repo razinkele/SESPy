@@ -8,6 +8,41 @@ I checked the claims empirically with R 4.4.1 (Windows, `English_United States.u
 with stubs for `debug_log` and `%||%`. The probe scripts are committed beside these notes (run with `R_APP_DIR` set to the R checkout):
 `k1b_probe.R`, `k1b_probe2.R`, `k1b_probe3.R`, `k1b_probe4.R`.
 
+
+## Update for the v1.37.16 pin (2026-12-17, #41 Task L1)
+
+The sections below describe **v1.35.6** and stay as the record of what SESPy
+ported in K1b. At v1.37.16 (`eb7c33d`) only the sign changed; relevance,
+candidate selection, caps, order, strength and confidence are identical
+(the regenerated k1b fixtures match the v1.35.6 ones on every row in all of
+these fields):
+
+- **New file** `functions/polarity_evidence.R`: `evidenced_polarity(from_name,
+  from_type, to_name, to_type)` returns `list(polarity, source)`. It gives a
+  sign only when `lookup_knowledge_base` returns an `exact` match whose
+  `source` is a non-empty string and whose polarity is `+` or `-`; otherwise
+  both are `NA`. The k1b harness now sources it (three files).
+- **`detect_polarity`** (CG:39) is now `evidenced_polarity(...)$polarity`.
+  §2.5 (rule table, keyword lists, negation and reversal) and §2.6
+  (`analyze_phrase_polarity` as a polarity source) are gone from CG: no
+  heuristic and no default `+` any more.
+- **`generate_smart_connections`** (CG:253) takes the sign and
+  `polarity_source` from `evidenced_polarity`. A row without a sign uses the
+  neutral verb "affects" (`common.polarity.affects` when `i18n` is given) in
+  its rationale. Each connection gains `polarity_source` after `polarity`.
+- **Effect on the fixtures:** in `connections`, 518 of 665 rows are unsigned:
+  every synonym match (confidence 3, 371 rows) and every keyword row (147);
+  only exact matches (confidence 4, all sourced) keep their sign. In
+  `polarity`, 338 of 358 rows are `null`. `lookup` rows gain
+  `match.source` and are otherwise unchanged.
+- The worked example (§1) keeps its 16 rows and order; rows 4, 7, 8, 9, 11-16
+  are unsigned and the last row's rationale is "Fishing quotas affects
+  Commercial fishing".
+- SESPy follows in Task L6 (spec L2); until then
+  `tests/test_connection_scorer.py::test_matches_r_generate_connections` and
+  the unsigned rows of `tests/test_connection_polarity.py::test_polarity_matches_r`
+  are strict xfails.
+
 ---
 
 ## 0. Scope: what is actually live with ML off

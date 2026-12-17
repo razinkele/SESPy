@@ -10,7 +10,7 @@ import gzip
 import json
 from pathlib import Path
 
-K1B_FIXTURE_TAG = "v1.35.6"
+K1B_FIXTURE_TAG = "v1.37.16"
 FIXTURE_DIR = Path(__file__).resolve().parent / "r_fixtures" / "k1b"
 FIXTURE_NAMES = ("connections", "lookup", "polarity")
 

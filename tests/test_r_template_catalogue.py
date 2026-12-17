@@ -481,7 +481,7 @@ def test_real_run_writes_everything_then_checks_clean(tmp_path, r_app):
     assert sorted(pin["files"]) == sorted(
         [*C.INPUTS.values(), *C.RUNTIME_INPUTS.values(), *C.GENERATED_RUNTIME.values(),
          C.MANIFEST_PATH, *C.LOCAL_PINS])
-    assert len(pin["files"]) == 39
+    assert len(pin["files"]) == 40
     assert pin["accepted_warnings"] == []
     assert any(line.startswith("hash tests/parity/r_source/template_loader.R: ")
                for line in res.lines)
@@ -730,7 +730,7 @@ def test_shipped_catalogue_equals_a_fresh_build(tmp_path):
     assert C.sync(repo_root=root, from_fixtures=True).code == 0
     fresh = json.loads((root / C.CATALOGUE_PATH).read_bytes())
     assert json.loads((ROOT / C.CATALOGUE_PATH).read_bytes().decode("utf-8-sig")) == fresh
-    assert (fresh["r_tag"], fresh["r_commit"]) == ("v1.35.6", "d1a655a")
+    assert (fresh["r_tag"], fresh["r_commit"]) == ("v1.37.16", "eb7c33d")
 
 
 def test_committed_tree_has_no_drift():

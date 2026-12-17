@@ -199,18 +199,18 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - `docs/parity/k1b/R_SCORER_NOTES.md`
 - `tests/test_connection_scorer.py` (strict xfails, see Step 5)
 
-- [ ] **Step 1: Write the failing tests first.** In `tests/parity/test_k1b_fixture_shape.py`, allow a `None` polarity and require `polarity_source` on the connection rows and `source` on the lookup `match`. Then run:
+- [x] **Step 1: Write the failing tests first.** In `tests/parity/test_k1b_fixture_shape.py`, allow a `None` polarity and require `polarity_source` on the connection rows and `source` on the lookup `match`. Then run:
   ```bash
   micromamba run -n sespy python -m pytest tests/parity/test_k1b_fixture_shape.py -q
   ```
   Expected: FAIL (the old fixtures have no such fields).
-- [ ] **Step 2: Get R at the tag** with a separate clone, never a worktree or checkout in the shared repo:
+- [x] **Step 2: Get R at the tag** with a separate clone, never a worktree or checkout in the shared repo:
   ```bash
   git clone --branch v1.37.16 "C:/Users/rasin/OneDrive - ku.lt/HORIZON_EUROPE/Marine-SABRES/SESToolbox" C:/Users/rasin/AppData/Local/sestool-v1.37.16
   R_APP=C:/Users/rasin/AppData/Local/sestool-v1.37.16/MarineSABRES_SES_Shiny
   git -C "$R_APP" describe --tags   # must print v1.37.16
   ```
-- [ ] **Step 3: Update and rerun the capture scripts.**
+- [x] **Step 3: Update and rerun the capture scripts.**
   - Set the tags in the three scripts and the two `tests/parity/*_fixtures.py` files.
   - Extend the k1b harness to source `functions/polarity_evidence.R`.
   - From the library worktree root, run:
@@ -220,7 +220,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
     Rscript scripts/export_r_connection_db.R "$R_APP"
     ```
   - Then update `expected_worked` to R's output.
-- [ ] **Step 4: Sync.**
+- [x] **Step 4: Sync.**
   - Add `functions/polarity_evidence.R` to `K1B_R_SOURCES`.
   - Move the pin:
     ```bash
@@ -235,12 +235,12 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - Expected sync results:
     - The 7 converted templates are unchanged, since all are signed.
     - `translations/modules/response_measures.json` brings 6 changed strings.
-- [ ] **Step 5: Mark the scorer cases that L6 will fix.**
+- [x] **Step 5: Mark the scorer cases that L6 will fix.**
   - Run `micromamba run -n sespy python -m pytest tests/parity/` and `tests/test_connection_scorer.py`.
   - Each k1b golden case now red only because R no longer signs synonym rows gets `pytest.mark.xfail(strict=True, reason="evidenced polarity: Task L6")`. Task L6 removes these marks.
   - Any other red: stop and report.
   - `tests/parity/test_r_rules_parity.py` must stay green: R kept `target_polarities`.
-- [ ] **Step 6: Triage table.**
+- [x] **Step 6: Triage table.**
   - In `docs/parity/R_SYNC.md`, add a table "R changes v1.35.6 → v1.37.16" with one row per path of:
     ```bash
     git -C "$R_APP" diff --name-status v1.35.6 v1.37.16 -- .
@@ -249,13 +249,13 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - Add the spec's rows for the seven pinned inputs.
   - Record laguna's `VERSION` if it can be read; otherwise write "not verified".
   - Update `docs/parity/k1b/R_SCORER_NOTES.md`.
-- [ ] **Step 7: Run the gate:**
+- [x] **Step 7: Run the gate:**
   ```bash
   micromamba run -n sespy python -m pytest tests/parity tests/test_r_template_mapper.py tests/test_r_template_catalogue.py tests/test_templates.py tests/test_k1_sync.py tests/test_connection_scorer.py -q
   ```
   Expected: green, apart from the strict xfails.
-- [ ] **Step 8: Commit** `feat(parity): re-pin R to v1.37.16 (evidenced polarity fixtures, Remove-this-link release)`.
-- [ ] **Done when:**
+- [x] **Step 8: Commit** `feat(parity): re-pin R to v1.37.16 (evidenced polarity fixtures, Remove-this-link release)`.
+- [x] **Done when:**
   - `--check` reports no drift;
   - the gate above is green with only the listed xfails;
   - `git diff` of the 5 k1 fixtures and `sespy/data/r_kb/ses_connection_db.json` shows changes **only** in `r_tag`/`r_commit` (anything else means R's inputs changed: stop and report);

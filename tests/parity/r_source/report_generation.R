@@ -269,6 +269,7 @@ generate_executive_content <- function(data) {
 
   content <- paste0(
     "# Executive Summary\n\n",
+    report_introduction(),
     "This report provides a high-level overview of the social-ecological system analysis.\n\n",
     "## Key Findings\n\n",
     "- **System elements identified:** ", as.character(n_elements), "\n",
@@ -745,6 +746,32 @@ generate_presentation_content <- function(data) {
   return(content)
 }
 
+#' Introduction for the Executive Summary (WP3 tool review, March 2026: the
+#' summary should explain the report, not only give the network overview).
+#' Based on the reviewer's suggested text; it names only the sections the
+#' report contains.
+#'
+#' @param sections Prepare Report section ids, or NULL for the default report
+#'   (all analysis sections).
+#' @return Markdown paragraph(s)
+report_introduction <- function(sections = NULL) {
+  include <- function(id) is.null(sections) || id %in% sections
+  parts <- c(
+    paste("This report results from the use of the MarineSABRES SES Toolbox.",
+          "It describes the social-ecological system under focus and the",
+          "characteristics of that system that can help inform decision making."),
+    if (include("loops")) paste("The loop analysis shows the key behaviours driving the system,",
+                                "which produce the current outcomes you wish to manage."),
+    if (include("metrics")) "The network metrics show which elements are important within the marine system.",
+    if (include("leverage")) paste("The leverage points suggest where management strategies may",
+                                   "focus for cost-effective outcomes."),
+    if (include("recommendations")) paste("Finally, the management recommendations bring this",
+                                          "information together for informed decision making and",
+                                          "for planning the next steps.")
+  )
+  paste0("### About this report\n\n", paste(parts, collapse = " "), "\n\n")
+}
+
 #' Generate full analysis content
 #'
 #' @param data Project data object
@@ -787,6 +814,7 @@ generate_full_content <- function(data, sections = NULL) {
   title_section <- "# Complete SES Analysis Report\n\n"
   overview_section <- paste0(
     "## Executive Summary\n\n",
+    report_introduction(sections),
     "This report presents a comprehensive analysis of the social-ecological system, including:\n\n",
     "- **Network Structure**: ", as.character(n_nodes), " system elements with ", as.character(n_edges), " causal connections\n",
     "- **Feedback Dynamics**: ", as.character(n_loops), " feedback loops identified\n",
@@ -1052,9 +1080,13 @@ report_isa_elements_section <- function(data) {
             goods_benefits = "Goods & Benefits", responses = "Responses")
   parts <- vapply(names(cats), function(k) {
     df <- isa[[k]]
-    if (!is.data.frame(df) || !nrow(df) || !"name" %in% names(df)) return("")
+    if (!is.data.frame(df) || !nrow(df)) return("")
+    # Standard Entry and the assistant store "name"; templates and Excel
+    # imports store "Name".
+    col <- match("name", tolower(names(df)))
+    if (is.na(col)) return("")
     paste0("### ", cats[[k]], " (", nrow(df), ")\n\n",
-           paste0("- ", .report_md_text(df$name), collapse = "\n"), "\n\n")
+           paste0("- ", .report_md_text(df[[col]]), collapse = "\n"), "\n\n")
   }, "")
   body <- paste(parts, collapse = "")
   paste0("## DAPSI(W)R(M) Elements\n\n",
