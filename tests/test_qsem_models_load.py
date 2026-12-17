@@ -61,6 +61,9 @@ def test_qsem_model_maps_nodes_and_links_soundly(path):
         assert c.source in element_ids, f"{path.name}: dangling source {c.source}"
         assert c.target in element_ids, f"{path.name}: dangling target {c.target}"
         assert c.source != c.target, f"{path.name}: self-loop {c.source}"
-        assert c.polarity in ("+", "-", None)   # None: no sign in the file (#41)
+        # None: no sign in the file (#41). The shipped models are fully
+        # signed, so only an external QSEM_MODELS_DIR may hold unsigned links.
+        allowed = ("+", "-", None) if "QSEM_MODELS_DIR" in os.environ else ("+", "-")
+        assert c.polarity in allowed, f"{path.name}: {c.source}->{c.target} polarity {c.polarity!r}"
         assert c.strength in ("weak", "medium", "strong")
         assert c.delay in ("immediate", "short", "long")
