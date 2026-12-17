@@ -145,3 +145,24 @@ def test_qsem_to_isa_tolerates_non_dict_members():
     assert connections == []
 
 
+
+
+# #41 L5: characterise today's sign default before changing it.
+def test_characterise_neutral_and_absent_give_plus():
+    """Today a QSEM link that is not `negative` (neutral, absent, unknown)
+    imports as "+", both from the pure map and through build_project."""
+    from sespy.qsem_import import build_project
+
+    data = {"canvas": {"nodes": [
+        _node("a", "A"), _node("b", "B"), _node("c", "C"), _node("d", "D"),
+    ], "links": [
+        _link("a", "b", polarity="neutral"),
+        _link("b", "c"),                                  # no polarity key
+        _link("c", "d", polarity="sideways"),             # unknown value
+    ]}}
+    _els, connections = qsem_to_isa(data)
+    assert [c.polarity for c in connections] == ["+", "+", "+"]
+    res = build_project(data, "m")
+    assert res.valid, res.errors
+    assert res.unsigned == []
+    assert [c.polarity for c in res.project.isa_data.connections] == ["+", "+", "+"]
