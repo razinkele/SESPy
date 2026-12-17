@@ -365,16 +365,16 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Files:** `sespy/qsem_import.py` (`qsem_to_isa`, `build_project`, `parse_qsem`), `tests/test_qsem_import.py`, `CHANGELOG.md`.
 
-- [ ] **Step 1: Characterise.** `test_characterise_neutral_and_absent_give_plus`. Run `micromamba run -n sespy python -m pytest tests/test_qsem_import.py`: PASS. Commit.
-- [ ] **Step 2: Write the new tests:**
+- [x] **Step 1: Characterise.** `test_characterise_neutral_and_absent_give_plus`. Run `micromamba run -n sespy python -m pytest tests/test_qsem_import.py`: PASS. Commit.
+- [x] **Step 2: Write the new tests:**
   - `test_neutral_absent_unknown_are_unsigned` (in `ValidationResult.unsigned`, with positions);
   - `test_duplicate_links_keep_distinct_positions`;
   - `test_remap_build_keeps_link_order`: `build_project` with a theme map gives the same `(source, target)` sequence.
   Run `micromamba run -n sespy python -m pytest tests/test_qsem_import.py -q`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_qsem_import.py -q`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(qsem): links without positive/negative come back unsigned`, with a CHANGELOG `### Changed` entry.
-- [ ] **Done when:** the tests are green.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_qsem_import.py -q`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(qsem): links without positive/negative come back unsigned`, with a CHANGELOG `### Changed` entry.
+- [x] **Done when:** the tests are green.
 
 ### Task L6: KB evidence and the rule-based scorer (spec L2)
 

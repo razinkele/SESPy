@@ -147,22 +147,93 @@ def test_qsem_to_isa_tolerates_non_dict_members():
 
 
 
-# #41 L5: characterise today's sign default before changing it.
-def test_characterise_neutral_and_absent_give_plus():
-    """Today a QSEM link that is not `negative` (neutral, absent, unknown)
-    imports as "+", both from the pure map and through build_project."""
+# #41 L5 (spec L6): only `positive`/`negative` are sign evidence.
+def test_neutral_absent_unknown_are_unsigned():
+    """Neutral, absent and unknown polarities give no sign: the link is left
+    out of the project and listed in `unsigned` at its position in the mapped
+    link list (skipped dangling/self-loop links take no position)."""
     from sespy.qsem_import import build_project
 
     data = {"canvas": {"nodes": [
         _node("a", "A"), _node("b", "B"), _node("c", "C"), _node("d", "D"),
     ], "links": [
-        _link("a", "b", polarity="neutral"),
-        _link("b", "c"),                                  # no polarity key
-        _link("c", "d", polarity="sideways"),             # unknown value
+        _link("a", "b", polarity="positive", impact=3),
+        _link("a", "ZZ", polarity="neutral"),              # dangling -> skipped
+        _link("b", "c", polarity="neutral", impact=1, delay=2),
+        _link("c", "c"),                                    # self-loop -> skipped
+        _link("c", "d"),                                    # no polarity key
+        _link("d", "a", polarity="negative"),
+        _link("a", "c", polarity="Positive"),               # unknown (case) value
+        _link("b", "d", polarity=["positive"]),             # non-string value
     ]}}
     _els, connections = qsem_to_isa(data)
-    assert [c.polarity for c in connections] == ["+", "+", "+"]
+    assert [c.polarity for c in connections] == ["+", None, None, "-", None, None]
+
     res = build_project(data, "m")
     assert res.valid, res.errors
-    assert res.unsigned == []
-    assert [c.polarity for c in res.project.isa_data.connections] == ["+", "+", "+"]
+    assert [(c.source, c.target, c.polarity)
+            for c in res.project.isa_data.connections] == [
+        ("N001", "N002", "+"), ("N004", "N001", "-")]
+    assert [u.position for u in res.unsigned] == [1, 2, 4, 5]
+    assert [(u.connection.source, u.connection.target) for u in res.unsigned] == [
+        ("N002", "N003"), ("N003", "N004"), ("N001", "N003"), ("N002", "N004")]
+    assert all(u.connection.polarity is None for u in res.unsigned)
+    kept = res.unsigned[0].connection        # strength and delay survive
+    assert kept.strength == "weak" and kept.delay == "long"
+
+
+def test_parse_qsem_returns_unsigned(tmp_path):
+    data = {"canvas": {"nodes": [_node("a", "A"), _node("b", "B")], "links": [
+        _link("a", "b", polarity="neutral"),
+    ]}}
+    f = tmp_path / "m.qsem"
+    f.write_text(json.dumps(data), encoding="utf-8")
+    res = parse_qsem(f)
+    assert res.valid, res.errors                 # all-unsigned file is still valid
+    assert res.project.isa_data.element_count() == 2
+    assert res.project.isa_data.connection_count() == 0
+    assert [u.position for u in res.unsigned] == [0]
+
+
+def test_duplicate_links_keep_distinct_positions():
+    from sespy.qsem_import import build_project
+
+    data = {"canvas": {"nodes": [_node("a", "A"), _node("b", "B")], "links": [
+        _link("a", "b", polarity="neutral"),
+        _link("a", "b", polarity="positive"),
+        _link("a", "b", polarity="neutral"),
+    ]}}
+    res = build_project(data, "m")
+    assert res.valid, res.errors
+    assert [u.position for u in res.unsigned] == [0, 2]
+    assert [c.polarity for c in res.project.isa_data.connections] == ["+"]
+
+
+def test_remap_build_keeps_link_order():
+    """A DAPSIWRM theme map changes types only: the link sequence and the
+    unsigned positions are the same as without a map."""
+    from sespy.qsem_import import build_project
+
+    data = {"canvas": {"nodes": [
+        _node("a", "A", theme="OWFs"), _node("b", "B", theme="Drivers"),
+        _node("c", "C"),
+    ], "links": [
+        _link("c", "a", polarity="negative"),
+        _link("a", "b", polarity="neutral"),
+        _link("b", "c", polarity="positive"),
+        _link("b", "a"),
+    ]}}
+    plain = build_project(data, "m")
+    mapped = build_project(data, "m", {"OWFs": "Activities", "Drivers": "Drivers"})
+    assert plain.valid and mapped.valid
+
+    def seq(res):
+        return [(c.source, c.target) for c in res.project.isa_data.connections]
+
+    def uns(res):
+        return [(u.position, u.connection.source, u.connection.target)
+                for u in res.unsigned]
+
+    assert seq(mapped) == seq(plain) == [("N003", "N001"), ("N002", "N003")]
+    assert uns(mapped) == uns(plain) == [(1, "N001", "N002"), (3, "N002", "N001")]
+    assert mapped.project.isa_data.elements[0].type == "Activities"

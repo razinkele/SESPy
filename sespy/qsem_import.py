@@ -115,7 +115,12 @@ def qsem_to_isa(
 ) -> tuple[list[Element], list[Connection]]:
     """Pure map: a QSEM dict -> (elements, connections). Ghost nodes are skipped;
     links referencing a ghost are redirected to its `originalNodeId`. Dangling
-    and self-loop links are skipped. Every node-field access is `.get`-safe."""
+    and self-loop links are skipped. Every node-field access is `.get`-safe.
+
+    Only a link `polarity` of exactly "positive" or "negative" is a sign
+    (#41): absent, "neutral" or any other value gives `polarity=None`, which
+    `validate_project_payload` leaves out of the project and returns in
+    `ValidationResult.unsigned`."""
     canvas = data.get("canvas", {}) if isinstance(data, dict) else {}
     nodes = canvas.get("nodes") if isinstance(canvas.get("nodes"), list) else []
     links = canvas.get("links") if isinstance(canvas.get("links"), list) else []
@@ -153,10 +158,14 @@ def qsem_to_isa(
         tgt = resolve(link.get("targetNodeId"))
         if src is None or tgt is None or src == tgt:
             continue
+        raw_pol = link.get("polarity")
+        polarity = "+" if raw_pol == "positive" else ("-" if raw_pol == "negative" else None)
         connections.append(Connection(
             source=src,
             target=tgt,
-            polarity="-" if link.get("polarity") == "negative" else "+",
+            # None: no sign evidence; validate_project_payload returns the
+            # link in `unsigned`, at its index in this list.
+            polarity=polarity,  # type: ignore[arg-type]
             strength=_impact_to_strength(link.get("impact", 2)),
             confidence=3,
             delay=qsem_delay_to_level(link.get("delay", 0)),
@@ -183,7 +192,10 @@ def build_project(
 ) -> ValidationResult:
     """Map a QSEM dict -> validated Project named `name`. Shared by parse_qsem
     (theme_map=None) and the import module's DAPSIWRM re-map path, so both
-    validate and name identically."""
+    validate and name identically. Links without a sign (#41) are left out of
+    the project and listed in `result.unsigned`; an `UnsignedRow.position`
+    is the link's index in `qsem_to_isa`'s connection list (after skipped
+    dangling/self-loop links), the same with or without `theme_map`."""
     elements, connections = qsem_to_isa(data, theme_map)
     payload = {
         "metadata": {"name": name, "description": f"Imported from {name}"},
@@ -196,7 +208,8 @@ def build_project(
 
 
 def parse_qsem(path: Path | str) -> ValidationResult:
-    """Parse a .qsem JSON file into a Project. Same contract as parse_excel."""
+    """Parse a .qsem JSON file into a Project. Same contract as parse_excel,
+    including `result.unsigned` for links without a sign (see build_project)."""
     path = Path(path)
     try:
         with open(path, encoding="utf-8") as f:

@@ -42,6 +42,15 @@ All notable changes to SESPy.
   their strength, confidence, delay, description and magnitude, are left out
   of the project and are listed in `ValidationResult.unsigned` at their row
   position; a file whose rows are all unsigned is still valid.
+- **QSEM import: only `positive`/`negative` give a sign (#41).** A link
+  whose `polarity` is absent, `neutral` or any other value used to import as
+  `+`; it now has no sign. `qsem_to_isa` returns it with `polarity=None`
+  (direct callers may now see `None`), and `build_project`/`parse_qsem`
+  leave it out of the project and list it in `ValidationResult.unsigned`,
+  keeping its strength and delay. `UnsignedRow.position` is the link's index
+  in `qsem_to_isa`'s connection list (skipped dangling/self-loop links take
+  no position), the same with or without a DAPSIWRM theme map. A file whose
+  links are all unsigned is still valid.
 
 ## [1.24.0] — 2026-12-04
 

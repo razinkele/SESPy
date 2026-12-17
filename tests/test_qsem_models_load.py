@@ -61,6 +61,6 @@ def test_qsem_model_maps_nodes_and_links_soundly(path):
         assert c.source in element_ids, f"{path.name}: dangling source {c.source}"
         assert c.target in element_ids, f"{path.name}: dangling target {c.target}"
         assert c.source != c.target, f"{path.name}: self-loop {c.source}"
-        assert c.polarity in ("+", "-")
+        assert c.polarity in ("+", "-", None)   # None: no sign in the file (#41)
         assert c.strength in ("weak", "medium", "strong")
         assert c.delay in ("immediate", "short", "long")
