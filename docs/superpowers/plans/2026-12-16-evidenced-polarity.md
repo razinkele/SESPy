@@ -472,6 +472,10 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
     | `import.imported` | Imported {elements} elements and {connections} connections. |
     | `import.left_out` | {n} links without a sign were left out. |
     | `load.unsigned_left_out` | {n} connections without a sign were left out. They are gone once the project is saved. |
+    | `import.preview_workbook` | Workbook: {name} *(added in L10: the spec lists the preview list; A6 uses these four)* |
+    | `import.preview_elements` | Elements: {n} |
+    | `import.preview_connections` | Connections: {n} |
+    | `import.preview_types` | Element types: {types} |
 
     The three `isa.connection_*` texts are today's hard-coded notifications in `isa_data_entry._add_connection` (app eeedf68), copied verbatim; the `import.no_file`, `import.preview`, `import.errors`, `import.commit_load` texts are today's hard-coded strings in `import_data.py`. Key names are proposals; check `core.json` for an existing key with the same text before adding one. In short, the keys cover:
     - Add refused;

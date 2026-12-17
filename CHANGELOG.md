@@ -17,6 +17,13 @@ All notable changes to SESPy.
   carry the English text in every language until translated.
 
 ### Changed
+- **R parity pin moves from v1.35.6 to v1.37.16 (#41).** The K1/K1b
+  fixtures, the KB export and the template sync now record R v1.37.16
+  (eb7c33d); the k1b fixtures carry R's evidence-only signs
+  (`polarity_source`). The KB, the 7 converted templates and the English
+  strings are unchanged; 6 Lithuanian/Greek strings of
+  `translations/modules/response_measures.json` follow R. The 197 R paths
+  changed since v1.35.6 are triaged in `docs/parity/R_SYNC.md`.
 - **A connection without a `+`/`-` sign is never saved, and is left out on
   load (#41).** `Project.to_dict` (so `save_project_atomic`,
   `project_to_bytes`, autosave and MosaicSES) skips such a connection and
