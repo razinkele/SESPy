@@ -100,6 +100,31 @@ def test_detect_polarity_responses_to_states(to_label, want):
     assert detect_polarity("Zzz", to_label, "responses", "states", DB) == want
 
 
+def test_characterise_synonym_match_gives_sign():
+    """Today a synonym KB match supplies the sign (#41 changes this)."""
+    from sespy import r_connection_kb as r_kb
+    from sespy.connection_scorer import detect_polarity
+    m = r_kb.lookup_knowledge_base("Fish farming", "activities",
+                                   "Chemical pollution", "pressures", DB)
+    assert m is not None and m.match_quality == "synonym"
+    assert detect_polarity("Fish farming", "Chemical pollution",
+                           "activities", "pressures", DB) == "+"
+
+
+def test_characterise_heuristic_gives_sign():
+    """Today, with no KB match, the type rules and keywords give a sign and a
+    signed verb (#41 changes this)."""
+    from sespy import r_connection_kb as r_kb
+    from sespy.connection_scorer import _generate_smart_connections, detect_polarity
+    assert r_kb.lookup_knowledge_base("Zzz", "responses", "Qqq", "pressures", DB) is None
+    assert detect_polarity("Zzz", "Qqq", "responses", "pressures", DB) == "-"
+    got = _generate_smart_connections(
+        [_make_element("R1", "Zzz", "Responses")],
+        [_make_element("P1", "Qqq", "Pressures")],
+        "responses", "pressures", min_relevance=0.0)
+    assert [(s.polarity, s.rationale) for s in got] == [("-", "Zzz restricts Qqq")]
+
+
 # ---------------------------------------------------------------------------
 # Verb table
 # ---------------------------------------------------------------------------
