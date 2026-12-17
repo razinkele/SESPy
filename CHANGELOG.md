@@ -4,6 +4,18 @@ All notable changes to SESPy.
 
 ## [Unreleased]
 
+### Added
+- 29 translation keys for the sign picker and unsigned connections (#41) in
+  all nine languages. Seven (`polarity.reinforcing`, `opposing`,
+  `choose_sign`, `from_source`, `affects`, `remove_link`,
+  `sign_dialog_title`) copy R v1.37.16's wording in every language, checked
+  against `tests/fixtures/r_v1_37_16_polarity_strings.json` (captured by
+  `scripts/capture_r_polarity_strings.py`); R's non-English strings still
+  await native-speaker review. The rest (`polarity.add_needs_sign`,
+  `rating_needs_sign`, `finish_needs_sign`, `isa.connection_*`, `import.*`
+  for the choose-signs step, preview and result, `load.unsigned_left_out`)
+  carry the English text in every language until translated.
+
 ### Changed
 - **A connection without a `+`/`-` sign is never saved, and is left out on
   load (#41).** `Project.to_dict` (so `save_project_atomic`,

@@ -287,6 +287,18 @@ def test_every_category_and_complexity_the_port_emits_has_a_key(translations):
         assert f"templates.complexity_{value}" in translations, value
 
 
+def test_sign_picker_keys_present(translations):
+    # #41; the wording is checked in tests/test_translations_polarity.py.
+    for key in ("polarity.reinforcing", "polarity.opposing", "polarity.choose_sign",
+                "polarity.remove_link", "polarity.sign_dialog_title",
+                "polarity.add_needs_sign", "polarity.finish_needs_sign",
+                "import.commit_leave_out", "import.signs_header",
+                "load.unsigned_left_out"):
+        assert key in translations, key
+        for lang in SUPPORTED_LANGUAGES:
+            assert translations[key][lang], (key, lang)
+
+
 # ---- library split (stage 1): plain Translator + resolver hook ---------------
 # The session-scoped (reactive) behaviour is tested in tests/test_ui_i18n.py.
 

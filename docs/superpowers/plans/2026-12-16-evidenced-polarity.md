@@ -442,13 +442,13 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 
 **Files:** `sespy/translations/core.json`; new `tests/fixtures/r_v1_37_16_polarity_strings.json` (R's 9-language text for the 7 verbatim keys); new `tests/test_translations_polarity.py`; `tests/test_i18n.py`.
 
-- [ ] **Step 1: Build the fixture** from R's files at the tag. L10 needs only L1's clone, not R itself. Shell variables do not carry across steps, so write the path each time (`git show` takes a path relative to the repo root, hence the `./` form from inside the app dir):
+- [x] **Step 1: Build the fixture** from R's files at the tag. L10 needs only L1's clone, not R itself. Shell variables do not carry across steps, so write the path each time (`git show` takes a path relative to the repo root, hence the `./` form from inside the app dir):
   ```bash
   git -C C:/Users/rasin/AppData/Local/sestool-v1.37.16/MarineSABRES_SES_Shiny show v1.37.16:./translations/common/choices.json
   git -C C:/Users/rasin/AppData/Local/sestool-v1.37.16/MarineSABRES_SES_Shiny show v1.37.16:./translations/common/labels.json
   ```
   If L1's clone does not exist yet, read the same paths from the shared R checkout with `git show` (read-only). Never type a translation by hand.
-- [ ] **Step 2: Write the failing tests:**
+- [x] **Step 2: Write the failing tests:**
   - `test_verbatim_keys_equal_r` (7 keys × 9 languages);
   - `test_sespy_only_keys_present_in_all_languages`, for the keys in the table below (English as given, copied to all 9 languages; final wording is the builder's, spec "Left to the builder"):
 
@@ -486,9 +486,9 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
     - the left-out count after Commit.
 
   Run `micromamba run -n sespy python -m pytest tests/test_translations_polarity.py -q`: FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_translations_polarity.py tests/test_i18n.py -q`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(i18n): sign-picker keys in 9 languages (R v1.37.16 wording)`.
-- [ ] **Done when:** green. Then the controller runs the whole-branch review and opens the library **draft** PR.
+- [x] **Step 3: Implement.** **Step 4: Run** `micromamba run -n sespy python -m pytest tests/test_translations_polarity.py tests/test_i18n.py -q`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(i18n): sign-picker keys in 9 languages (R v1.37.16 wording)`.
+- [x] **Done when:** green. Then the controller runs the whole-branch review and opens the library **draft** PR.
 
 ---
 
