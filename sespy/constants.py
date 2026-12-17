@@ -201,16 +201,16 @@ def normalize_delay(raw: object) -> str:
 
 
 # ---------------------------------------------------------------------------
-# DAPSI(W)R(M) link rules (P1a). Ported from R's
-# functions/dapsiwrm_connection_rules.R (targets, extension_targets,
-# per-pair target_polarities). The table decides only which transitions are
+# DAPSI(W)R(M) link rules (P1a). Ported from R v1.29.0
+# functions/dapsiwrm_connection_rules.R:26-341 (targets, extension_targets,
+# per-pair target_polarities); still equal to R's table at v1.37.16. The table decides only which transitions are
 # valid (canonical, extension or off-rule). Its sign fields record the
 # framework document's typical signs and are kept so the table stays equal
 # to R's (R still carries target_polarities). They are not evidence of a
 # connection's sign (#41, evidenced polarity); only the legacy
 # link_rules.default_polarity / seed_polarity still read them, and those go
 # once the app stops importing them. R's per-source default_polarity is not
-# ported.
+# ported: it is unreachable (every listed target has its own polarity).
 # R's table has no rule ids: they follow the numbering of R's
 # DAPSIWRM_FRAMEWORK_RULES.md, rules v1.2 (R v1.36.0); "ExUP" is the D->P
 # exogenic-unmanaged-pressure exception. There is no Measures entry:
