@@ -213,6 +213,22 @@ class IsaData:
         return out
 
 
+def is_signed(polarity: Any) -> bool:
+    """The one rule of the write guard and the load leave-out (#41): a
+    connection is kept only if its polarity is "+" or "-". A tuple, not a
+    set, so an unhashable value read from a file is simply "not signed"."""
+    return polarity in ("+", "-")
+
+
+@dataclass(frozen=True)
+class UnsignedRow:
+    """A connection left out of a validated payload for want of a sign.
+    `position` is its index in the payload's `connections` list (for the
+    importers, the file row/link order); `connection.polarity` is None."""
+    position: int
+    connection: Connection
+
+
 def has_weights(isa: IsaData) -> bool:
     """True when at least one connection carries a numeric weight (schema 11)."""
     return any(c.weight is not None for c in isa.connections)
@@ -230,7 +246,8 @@ def has_food_web_marks(isa: IsaData) -> bool:
 
 
 def load_sample(path: Path | str) -> IsaData:
-    """Load an ISA dataset from a JSON file shaped like the R app's exports."""
+    """Load an ISA dataset from a JSON file shaped like the R app's exports.
+    A connection without a "+"/"-" polarity is dropped and logged."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     return _isa_from_dict(raw, schema=_file_schema(raw))
 
@@ -243,7 +260,13 @@ def _file_schema(raw: dict[str, Any]) -> int:
 
 
 def _isa_from_dict(raw: dict[str, Any],
-                   schema: int = PROJECT_SCHEMA_VERSION) -> IsaData:
+                   schema: int = PROJECT_SCHEMA_VERSION, *,
+                   left_out: list[Connection] | None = None) -> IsaData:
+    # A connection whose polarity is present but not "+"/"-" (null, or a bad
+    # value reaching Project.from_dict directly) is left out with a warning,
+    # as the write guard in Project.to_dict would; with polarity None it is
+    # appended to `left_out` when given. An absent key still loads as "+"
+    # (every SESPy writer writes it), counted in one INFO line.
     # Unknown element keys (fields a newer SESPy adds) are dropped, as for
     # connections below, instead of raising TypeError in Element(**e).
     el_keys = {f.name for f in fields(Element)} - {"r_extra"}
@@ -304,12 +327,20 @@ def _isa_from_dict(raw: dict[str, Any],
     conn_keys = {f.name for f in fields(Connection)} - {"ratings", "description", "weight"}
     rating_keys = {f.name for f in fields(Rating)}
     connections = []
+    no_key = 0
     for c in raw.get("connections", []):
+        unsigned = "polarity" in c and not is_signed(c["polarity"])
+        if "polarity" not in c:
+            no_key += 1
         ratings = [
             Rating(**{k: v for k, v in r.items() if k in rating_keys})
             for r in (c.get("ratings") or [])
         ]
         conn_fields = {k: v for k, v in c.items() if k in conn_keys}
+        if unsigned:
+            _log.warning("connection %s -> %s: polarity %r is not '+' or '-'; left out",
+                         c.get("source"), c.get("target"), c["polarity"])
+            conn_fields["polarity"] = None
         desc = c.get("description")
         if desc is None:
             desc = ""
@@ -330,9 +361,14 @@ def _isa_from_dict(raw: dict[str, Any],
             _log.warning("connection %r -> %r: feeding %r is not one of %s; stored as ''",
                          c.get("source"), c.get("target"), feeding, list(FEEDING_VALUES))
             feeding = ""
-        connections.append(
-            Connection(ratings=ratings, description=desc, feeding=feeding,
-                       weight=weight, **conn_fields))
+        conn = Connection(ratings=ratings, description=desc, feeding=feeding,
+                          weight=weight, **conn_fields)
+        if not unsigned:
+            connections.append(conn)
+        elif left_out is not None:
+            left_out.append(conn)
+    if no_key:
+        _log.info("%d connections had no polarity key and were loaded as +", no_key)
     return IsaData(elements=elements, connections=connections)
 
 
@@ -678,6 +714,13 @@ class Project:
     newer_build: dict[str, Any] = field(
         default_factory=dict, kw_only=True, compare=False
     )
+    # Runtime only, never serialised (#41): the connections from_dict left
+    # out because their polarity was not "+"/"-" (each with polarity None).
+    # It describes one load: replace(), with_modified_now() and from_isa()
+    # give an empty list, so only the load site sees it.
+    unsigned_on_load: list[Connection] = field(
+        default_factory=list, kw_only=True, compare=False
+    )
 
     @property
     def newer_build_note(self) -> str:
@@ -693,13 +736,23 @@ class Project:
         meta = asdict(self.metadata)
         if reference_data is not None:
             meta["reference_data"] = copy.deepcopy(reference_data)
+        # Write guard (#41, as R): a connection without a "+"/"-" sign is
+        # never written. The stamp below is chosen from the kept ones.
+        isa = self.isa_data
+        if not all(is_signed(c.polarity) for c in isa.connections):
+            for c in isa.connections:
+                if not is_signed(c.polarity):
+                    _log.error("connection %s -> %s has no sign (polarity %r); not saved",
+                               c.source, c.target, c.polarity)
+            isa = IsaData(elements=isa.elements,
+                          connections=[c for c in isa.connections if is_signed(c.polarity)])
         # Schema 10 only when a food-web field is used: an unmarked project
         # must not look newer to older readers (spec, Data model).
-        if has_biomass(self.isa_data):
+        if has_biomass(isa):
             out_schema = BIOMASS_SCHEMA_VERSION
-        elif has_weights(self.isa_data):
+        elif has_weights(isa):
             out_schema = WEIGHT_SCHEMA_VERSION
-        elif has_food_web_marks(self.isa_data):
+        elif has_food_web_marks(isa):
             out_schema = FOOD_WEB_SCHEMA_VERSION
         else:
             out_schema = UNMARKED_SCHEMA_VERSION
@@ -710,10 +763,8 @@ class Project:
         out: dict[str, Any] = {
             "metadata": meta,
             "isa_data": {
-                "elements": [_element_to_dict(e) for e in self.isa_data.elements],
-                "connections": [
-                    _connection_to_dict(c) for c in self.isa_data.connections
-                ],
+                "elements": [_element_to_dict(e) for e in isa.elements],
+                "connections": [_connection_to_dict(c) for c in isa.connections],
             },
             "stakeholders": [asdict(s) for s in self.stakeholders],
             "engagements": [asdict(e) for e in self.engagements],
@@ -746,8 +797,9 @@ class Project:
                 del meta_filtered["reference_data"]
         meta = ProjectMetadata(**meta_filtered)
         # The file's own stamp, read before it is overwritten on upgrade below.
+        unsigned: list[Connection] = []
         isa = _isa_from_dict(raw.get("isa_data", raw),   # tolerate flat shapes
-                             schema=_file_schema(raw))
+                             schema=_file_schema(raw), left_out=unsigned)
         # Lazy: sespy.stakeholders imports this module.
         from .stakeholders import normalize_ne_roles
         sh_keys = {f.name for f in fields(Stakeholder)}
@@ -793,6 +845,7 @@ class Project:
             stakeholder_counter=stakeholder_counter,
             response_measures=response_measures,
             newer_build=newer,
+            unsigned_on_load=unsigned,
         )
 
     @classmethod
@@ -806,7 +859,9 @@ class Project:
     def replace(self, **changes: Any) -> "Project":
         """Return a copy with `changes` applied, preserving all other fields
         (incl. stakeholders). Use this for every partial Project edit instead
-        of `Project(metadata=…, isa_data=…)`, which silently drops new fields."""
+        of `Project(metadata=…, isa_data=…)`, which silently drops new fields.
+        `unsigned_on_load` describes one load and is not carried over."""
+        changes.setdefault("unsigned_on_load", [])
         return _dc_replace(self, **changes)
 
     def with_modified_now(self) -> "Project":

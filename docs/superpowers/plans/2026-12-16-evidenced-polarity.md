@@ -274,7 +274,7 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
 - `UnsignedRow(position: int, connection: Connection)`, a frozen dataclass. `position` is the index, in the raw payload's `connections` list, of each row whose polarity is not `+`/`-`, listed in that order; `validate_project_payload` fills `ValidationResult.unsigned` this way (the importers in L4/L5 build their payloads in file row/link order, so the index is the file position).
 - `ValidationResult.unsigned: list[UnsignedRow]` (default empty).
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_unsigned_persistence.py`:
+- [x] **Step 1: Write the failing tests** in `tests/test_unsigned_persistence.py`:
   - `test_to_dict_skips_unsigned_and_logs`: a project with one `polarity=None` connection. `to_dict` omits it, and `caplog` holds an ERROR naming `src→tgt`.
   - `test_save_paths_never_write_null`: the same, through `save_project_atomic` and `project_to_bytes`.
   - `test_skip_keeps_schema_stamp`: the stamp equals the stamp of the same project without the unsigned row.
@@ -287,15 +287,15 @@ The controller runs whole-branch reviews and stop-point actions, never a task im
   - `test_saved_connection_has_no_polarity_source_key`.
   - `test_validate_payload_fills_unsigned_with_positions`: a payload whose connections 1 and 3 are `null` gives `[UnsignedRow(1, …), UnsignedRow(3, …)]`, and the project holds the others.
   - `test_old_projects_round_trip_unchanged`: every golden from L0 Step 4b is equal, and `unsigned_on_load == []`.
-- [ ] **Step 2: Run** `micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** as spec "Representation and persistence". The write guard and the load leave-out use one rule: keep a connection only if its polarity is in `("+", "-")`.
-- [ ] **Step 4: Run** the new file together with the existing persistence and schema tests:
+- [x] **Step 2: Run** `micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** as spec "Representation and persistence". The write guard and the load leave-out use one rule: keep a connection only if its polarity is in `("+", "-")`.
+- [x] **Step 4: Run** the new file together with the existing persistence and schema tests:
   ```bash
   micromamba run -n sespy python -m pytest tests/test_unsigned_persistence.py tests/test_persistent_storage.py tests/test_schema_v*.py tests/test_autosave.py -q
   ```
   Expected: PASS. Schema tests must be unchanged (no schema bump). (Git Bash expands the glob.)
-- [ ] **Step 5: Commit** `feat(data): never save an unsigned connection; leave unsigned rows out on load`. Add a CHANGELOG `### Changed` entry for the leave-out on load.
-- [ ] **Done when:** the tests above pass and the goldens are byte-equal.
+- [x] **Step 5: Commit** `feat(data): never save an unsigned connection; leave unsigned rows out on load`. Add a CHANGELOG `### Changed` entry for the leave-out on load.
+- [x] **Done when:** the tests above pass and the goldens are byte-equal.
 
 ### Task L3: Consensus — ignore null ratings, confidence-weighted ties (spec L8)
 

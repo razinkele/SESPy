@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .constants import DAPSIWRM_ELEMENTS, DELAY_LEVELS
-from .data_structure import Project, _file_schema
+from .data_structure import Project, UnsignedRow, _file_schema, is_signed
 from .link_rules import log_off_rule_links
 
 # Controlled vocabularies enforced at load time. A value is only checked when
@@ -37,6 +37,9 @@ class ValidationResult:
     project: Project | None = None
     # Non-fatal notes (e.g. an Excel cell that was ignored); the import is valid.
     warnings: list[str] = field(default_factory=list)
+    # Rows left out of `project` because their polarity is null (#41), with
+    # their index in the payload's `connections` list, in that order.
+    unsigned: list[UnsignedRow] = field(default_factory=list)
 
 
 def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
@@ -154,11 +157,17 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
     if errors:
         return ValidationResult(False, errors)
     project = Project.from_dict(raw)
+    # Same rule as _isa_from_dict: a present, non-"+"/"-" polarity (here
+    # only null, the rest is rejected above) leaves the row out.
+    positions = [i for i, c in enumerate(connections)
+                 if "polarity" in c and not is_signed(c["polarity"])]
+    unsigned = [UnsignedRow(i, c) for i, c in zip(positions, project.unsigned_on_load,
+                                                  strict=True)]
     # Off-rule links are accepted (as R's validate_connection(strict=FALSE))
     # and logged once per validation call. Not in Project.from_dict, which
     # MosaicSES calls once per compartment.
     log_off_rule_links(project, context="validate_project_payload")
-    return ValidationResult(True, [], project)
+    return ValidationResult(True, [], project, unsigned=unsigned)
 
 
 def save_project_atomic(project: Project, path: Path | str, *,

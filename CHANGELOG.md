@@ -2,6 +2,24 @@
 
 All notable changes to SESPy.
 
+## [Unreleased]
+
+### Changed
+- **A connection without a `+`/`-` sign is never saved, and is left out on
+  load (#41).** `Project.to_dict` (so `save_project_atomic`,
+  `project_to_bytes`, autosave and MosaicSES) skips such a connection and
+  logs an error naming source -> target; the schema stamp is chosen from the
+  connections kept. On load, a connection whose `polarity` is `null` (or,
+  through `Project.from_dict` directly, any value other than `+`/`-`) is left
+  out of the project with a warning, instead of being loaded. The left-out
+  rows are in the new runtime-only `Project.unsigned_on_load` (one load only:
+  `replace`, `with_modified_now` and `from_isa` give `[]`; never saved), and
+  `validate_project_payload` lists them, with their position in the file's
+  `connections`, in the new `ValidationResult.unsigned` (`UnsignedRow`).
+  `load_sample` drops and logs them. A connection with no `polarity` key still
+  loads as `+`, now counted in one INFO line per load. A non-null bad
+  polarity (e.g. `"x"`) is still a validation error. No schema change.
+
 ## [1.24.0] — 2026-12-04
 
 Food-web biomass and keystoneness.
