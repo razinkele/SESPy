@@ -231,6 +231,21 @@ def test_validate_payload_fills_unsigned_with_positions():
         ("A", "B", "+"), ("A", "C", "+"), ("C", "B", "-")]
 
 
+def test_validate_payload_empty_isa_data_with_flat_null_row_does_not_raise():
+    # The validator falls back to the flat shape when isa_data is empty ({}),
+    # but from_dict reads the empty isa_data. Positions must come from the
+    # list from_dict read, so this returns a result instead of raising.
+    raw = {
+        "metadata": {"name": "p"},
+        "isa_data": {},
+        "elements": [{"id": "A", "label": "A", "type": "Drivers"},
+                     {"id": "B", "label": "B", "type": "Activities"}],
+        "connections": [{"source": "A", "target": "B", "polarity": None}],
+    }
+    res = validate_project_payload(raw)
+    assert res.unsigned == []
+
+
 def test_unsigned_row_is_frozen():
     row = UnsignedRow(0, Connection("A", "B", None))
     with pytest.raises(AttributeError):

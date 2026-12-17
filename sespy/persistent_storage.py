@@ -158,8 +158,12 @@ def validate_project_payload(raw: dict[str, Any]) -> ValidationResult:
         return ValidationResult(False, errors)
     project = Project.from_dict(raw)
     # Same rule as _isa_from_dict: a present, non-"+"/"-" polarity (here
-    # only null, the rest is rejected above) leaves the row out.
-    positions = [i for i, c in enumerate(connections)
+    # only null, the rest is rejected above) leaves the row out. Positions
+    # come from the list from_dict read (raw.get("isa_data", raw)), which
+    # differs from `connections` above when isa_data is an empty object.
+    src = raw.get("isa_data", raw)
+    src_conns = src.get("connections", []) if isinstance(src, dict) else []
+    positions = [i for i, c in enumerate(src_conns)
                  if "polarity" in c and not _is_signed(c["polarity"])]
     unsigned = [UnsignedRow(i, c) for i, c in zip(positions, project.unsigned_on_load,
                                                   strict=True)]
