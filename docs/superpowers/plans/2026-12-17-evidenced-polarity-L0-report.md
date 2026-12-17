@@ -1,8 +1,8 @@
 # Evidenced polarity (#41): Task L0 report
 
 Date: 2026-12-17. Branch `feat/evidenced-polarity`, worktree
-`C:/Users/rasin/AppData/Local/sespy-lib-evpol` (locked: "evidenced polarity
-(#41), rasin"), based on `origin/main` 4eaee41 (PR #53 merge, tag `v1.24.0`).
+`<lib worktree>/sespy-lib-evpol` (locked: "evidenced polarity
+(#41)"), based on `origin/main` 4eaee41 (PR #53 merge, tag `v1.24.0`).
 The docs branch `origin/docs/evidenced-polarity-v2` is merged in (b150b06,
 6 docs files only).
 
@@ -16,7 +16,7 @@ The docs branch `origin/docs/evidenced-polarity-v2` is merged in (b150b06,
 
 - `ruff 0.17.7` installed in env `sespy` (`-c razinka -c conda-forge`).
 - `micromamba run -n sespy python -c "import sespy; ..."` from the worktree
-  root prints `1.24.0 C:\Users\rasin\AppData\Local\sespy-lib-evpol\sespy\__init__.py`.
+  root prints `1.24.0 <lib worktree>\sespy\__init__.py`.
 - The env's Python is 3.14.11. The plan says 3.12; CI runs 3.11 and 3.12.
 
 ## Library baseline (full suite)
@@ -123,6 +123,6 @@ it. L4 does not need `test_try_float_overflow_returns_none`.
 ## Notes for later tasks
 
 - The plan's `gh` path (`/c/Program Files/GitHub CLI/gh.exe`) is not where gh
-  is on this laptop. Use `C:/Users/rasin/micromamba/envs/work/Library/bin/gh.exe`.
+  is on this laptop. Use `gh.exe` from the `work` env directly.
 - The branch was created with upstream `origin/main`. Push with
   `git push -u origin feat/evidenced-polarity` at the first stop point.
