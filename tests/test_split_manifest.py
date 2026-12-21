@@ -26,3 +26,8 @@ def test_blocker_blocks_shiny_in_a_child_run():
     finally:
         probe.unlink(missing_ok=True)
     assert r.returncode != 0 and "blocked: shiny" in r.stdout
+
+def test_every_library_test_file_is_listed():
+    on_disk = {f"tests/{p.name}" for p in (ROOT / "tests").glob("test_*.py")}
+    on_disk.discard("tests/test__split_probe_tmp.py")
+    assert sorted(on_disk - set(_entries())) == []
