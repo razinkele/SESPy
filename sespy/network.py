@@ -70,8 +70,10 @@ def feedback_loops(
     MORE than max_loops eligible cycles the truncated subset could in
     principle differ from the pre-3.1 behavior (none observed in fuzzing).
     """
-    g = to_digraph(isa)
     cycles: list[list[str]] = []
+    if max_loops <= 0:
+        return cycles
+    g = to_digraph(isa)
     for cycle in nx.simple_cycles(g, length_bound=max_length):
         cycles.append(cycle)
         if len(cycles) >= max_loops:
@@ -877,7 +879,7 @@ def cascade_vulnerability(
     survivors = list(isa.elements)
     prev = baseline["lccf"]
     prev_degrees = _degrees(isa)
-    for step, victim in enumerate(ranked[:max_steps], start=1):
+    for step, victim in enumerate(ranked[:max(0, max_steps)], start=1):
         survivors = [el for el in survivors if el.id != victim.id]
         ids = {el.id for el in survivors}
         reduced = IsaData(
@@ -899,7 +901,8 @@ def cascade_vulnerability(
         })
         prev, prev_degrees = cur, cur_degrees
 
-    threshold = max(steps, key=lambda r: r["delta_lccf"])["removed_id"]
+    threshold = (max(steps, key=lambda r: r["delta_lccf"])["removed_id"]
+                 if steps else None)
     departure = _kl_departure([r["kl_divergence"] for r in steps])
     return {"baseline": baseline, "steps": steps,
             "cascade_threshold_node": threshold,
@@ -1744,7 +1747,7 @@ def recompute_consensus(connection):
     if not ratings:
         return replace(connection)
 
-    confs = [max(1, min(5, int(r.confidence))) for r in ratings]
+    confs = [_coerce_confidence(r.confidence) for r in ratings]
     confidence = max(1, min(5, round(sum(confs) / len(confs))))
 
     ranks = [_STRENGTH_RANK.get(r.strength, 2) for r in ratings]
@@ -1775,7 +1778,7 @@ def connection_disagreement(connection) -> dict:
         return {"polarity_contested": False, "strength_spread": 0.0,
                 "confidence_spread": 0.0}
     ranks = [_STRENGTH_RANK.get(r.strength, 2) for r in ratings]
-    confs = [max(1, min(5, int(r.confidence))) for r in ratings]
+    confs = [_coerce_confidence(r.confidence) for r in ratings]
     return {
         "polarity_contested": len({r.polarity for r in ratings}) > 1,
         "strength_spread": float(max(ranks) - min(ranks)),
@@ -1833,7 +1836,7 @@ def _rating_weight(rating) -> float:
     """Pseudo-count contributed by one rating: confidence/5, confidence
     clamped to [1, 5]. A confidence-5 rater is one full observation; a
     confidence-1 rater is a fifth of one."""
-    return max(1, min(5, int(rating.confidence))) / 5.0
+    return _coerce_confidence(rating.confidence) / 5.0
 
 
 def _polarity_counts(connection, *, prior: tuple[float, float] = (1.0, 1.0)) -> tuple[float, float]:
@@ -1971,7 +1974,7 @@ def _edge_weight(c) -> float:
     """Composite weight = strength rank × confidence. R uses the same
     multiplicative model in functions/network_analysis.R::edge_weight."""
     s = _STRENGTH_RANK.get(c.strength, 2)
-    conf = max(1, min(5, int(c.confidence)))
+    conf = _coerce_confidence(c.confidence)
     return float(s * conf)
 
 
