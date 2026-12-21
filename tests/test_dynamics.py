@@ -842,3 +842,25 @@ def test_boolean_attractors_default_cap_unchanged():
     from sespy.dynamics import boolean_attractors
     assert boolean_attractors(_isolated_rules(13))["max_nodes"] == 12
     assert "error" not in boolean_attractors(_isolated_rules(3))
+
+
+@pytest.mark.parametrize("direction", ["cols", "rows"])
+def test_stability_class_counts_undirected_parts(direction):
+    """Like R's network_part_count: a directed Laplacian has one zero
+    eigenvalue per source (or sink), so those must not read as parts."""
+    fan_in = np.zeros((3, 3))
+    fan_in[0, 2] = 1.0
+    fan_in[1, 2] = -2.0
+    for mat in (fan_in, fan_in.T, np.zeros((1, 1))):
+        assert dynamics.laplacian_stability(mat, direction)["stability_class"] == "connected"
+    split = np.zeros((4, 4))
+    split[0, 1] = split[2, 3] = 1.0
+    assert dynamics.laplacian_stability(split, direction)["stability_class"] == "disconnected"
+
+
+@pytest.mark.parametrize("kind", ["uniform", "sign_flip", "gaussian"])
+def test_randomize_matrix_does_not_truncate_an_integer_matrix(kind):
+    ints = np.array([[0, 1], [3, 0]])
+    got = dynamics.randomize_matrix(ints, kind, rng=np.random.default_rng(0))
+    want = dynamics.randomize_matrix(ints.astype(float), kind, rng=np.random.default_rng(0))
+    np.testing.assert_array_equal(got, want)
