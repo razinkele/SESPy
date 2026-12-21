@@ -517,3 +517,18 @@ def test_transition_logged(env, caplog):
     assert any("r_kb.transition file=" + KB in m and "from=vendored to=shared" in m
                and "reason=" in m and "hash=" in m for m in msgs)
     assert all(r.levelno == logging.WARNING for r in caplog.records if "r_kb.transition" in r.getMessage())
+
+
+def test_live_r_version_follows_version_info_alone(env):
+    """A new VERSION_INFO.json is picked up even when neither data file changed."""
+    env.write_both()
+    info = env.data.parent / "VERSION_INFO.json"
+    info.write_text(json.dumps({"version": "1.35.6"}), encoding="utf-8")
+    r_kb.refresh()
+    assert r_kb.current().live_r_version == "1.35.6"
+    info.write_text(json.dumps({"version": "1.36.0-next"}), encoding="utf-8")
+    r_kb.refresh()
+    assert r_kb.current().live_r_version == "1.36.0-next"
+    info.unlink()
+    r_kb.refresh()
+    assert r_kb.current().live_r_version is None
