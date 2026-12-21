@@ -14,8 +14,11 @@ Jinja2 + WeasyPrint runs synchronously in the worker thread.
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
+import re
+from dataclasses import fields, is_dataclass
 from datetime import datetime
 from decimal import Decimal
 from functools import lru_cache
@@ -451,6 +454,30 @@ def render_pdf(project: Project, *, snapshot: Snapshot | None = None,
     return HTML(string=html).write_pdf()
 
 
+# Everything outside XML 1.0's Char production; lxml refuses such text.
+_XML_INVALID = re.compile("[^\\t\\n\\r\\x20-\\ud7ff\\ue000-\\ufffd\\U00010000-\\U0010ffff]")
+
+
+def _xml_safe(value: Any) -> Any:
+    """`value` with XML-invalid characters in its strings replaced by a space,
+    through dataclasses, lists, tuples and dict values. The input is left as
+    it is."""
+    if isinstance(value, str):
+        return _XML_INVALID.sub(" ", value)
+    if isinstance(value, list):
+        return [_xml_safe(v) for v in value]
+    if type(value) is tuple:
+        return tuple(_xml_safe(v) for v in value)
+    if isinstance(value, dict):
+        return {k: _xml_safe(v) for k, v in value.items()}
+    if is_dataclass(value) and not isinstance(value, type):
+        out = copy.copy(value)
+        for f in fields(value):         # object.__setattr__: some are frozen
+            object.__setattr__(out, f.name, _xml_safe(getattr(value, f.name)))
+        return out
+    return value
+
+
 def _docx_regional_context(doc, rc: RegionalContext) -> None:
     """R's levels 1-4 shifted to Word Heading 2-5, like the HTML section."""
     h = HEADINGS
@@ -504,6 +531,7 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
     from docx import Document
     from docx.shared import Pt, RGBColor
 
+    project = _xml_safe(project)
     ctx = _build_context(project)
     summary = ctx["summary"]
     doc = Document()
@@ -521,7 +549,7 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
     # ---- Regional Context (K1) -------------------------------------------
     rc = regional_context_for(project, snapshot) if include_regional_context else None
     if rc is not None:
-        _docx_regional_context(doc, rc)
+        _docx_regional_context(doc, _xml_safe(rc))
 
     # ---- Summary ----------------------------------------------------------
     doc.add_heading("Summary", level=1)
@@ -561,7 +589,7 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
             row[2].text = str(cycle["length"])
             row[3].text = cycle["path"]
         if len(ctx["loops"]) > 20:
-            doc.add_paragraph(
+            doc.add_paragraph().add_run(
                 f"… and {len(ctx['loops']) - 20} more (truncated)."
             ).italic = True
 
@@ -583,7 +611,7 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
 
     # ---- Leverage ---------------------------------------------------------
     doc.add_heading("Leverage points", level=1)
-    doc.add_paragraph(
+    doc.add_paragraph().add_run(
         "Composite score = standardised betweenness + eigenvector + PageRank."
     ).italic = True
     lev_table = doc.add_table(rows=1, cols=4)
