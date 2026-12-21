@@ -14,10 +14,13 @@ plugs into the process-wide default below through `set_resolver`.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+_log = logging.getLogger(__name__)
 
 DEFAULT_FALLBACK = "en"
 SUPPORTED_LANGUAGES = (
@@ -27,8 +30,11 @@ SUPPORTED_LANGUAGES = (
 
 def _load_one(path: Path) -> dict[str, dict[str, str]]:
     """Load a single R-format translation file → flat {key: {lang: text}}."""
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    return raw.get("translation", {})
+    raw = json.loads(path.read_text(encoding="utf-8-sig"))  # R-side files may carry a BOM
+    block = raw.get("translation", {}) if isinstance(raw, dict) else None
+    if not isinstance(block, dict):
+        raise ValueError("not an R-format translation file")
+    return block
 
 
 def load_translations(directory: Path | str) -> dict[str, dict[str, str]]:
@@ -45,9 +51,10 @@ def load_translations(directory: Path | str) -> dict[str, dict[str, str]]:
             continue
         try:
             out.update(_load_one(path))
-        except (json.JSONDecodeError, OSError):
-            # Bad JSON in one file shouldn't kill startup; log and skip.
-            continue
+        except (ValueError, OSError) as exc:  # ValueError: bad JSON, encoding or shape
+            # One bad file shouldn't kill startup; log and skip.
+            _log.warning("i18n: skipped translation file %s (%s: %s)",
+                         path, type(exc).__name__, exc)
     return out
 
 
