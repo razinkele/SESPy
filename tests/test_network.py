@@ -2780,7 +2780,7 @@ def test_perturb_prob_tolerates_odd_confidence():
         assert network._perturb_prob(c, 0.5) == 0.5 * (5 - max(1, min(5, c))) / 4.0
 
 
-@pytest.mark.parametrize("stored", [None, "high"])
+@pytest.mark.parametrize("stored", [None, "high", float("inf"), float("nan")])
 def test_non_numeric_confidence_counts_as_three(stored):
     """JSON loading passes confidence through unchanged, so every reader has
     to cope with None or text (network._coerce_confidence)."""

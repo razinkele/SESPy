@@ -922,7 +922,7 @@ def _coerce_confidence(value) -> int:
     may be None or text: int() it, fall back to 3 when that fails, clamp."""
     try:
         c = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # Overflow: JSON 1e999 is inf
         c = 3
     return max(1, min(5, c))
 
