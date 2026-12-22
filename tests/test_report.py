@@ -111,17 +111,6 @@ def _pin_clock(monkeypatch):
             return datetime(2026, 1, 2, 3, 4)
 
     monkeypatch.setattr(rep, "datetime", _FD)
-    # cycle enumeration starts each loop at a hash-order-dependent node: canonicalise
-    orig = rep.net_analysis.feedback_loops
-
-    def canon(isa, *a, **k):
-        out = []
-        for c in orig(isa, *a, **k):
-            i = c.index(min(c))
-            out.append(c[i:] + c[:i])
-        return sorted(out)
-
-    monkeypatch.setattr(rep.net_analysis, "feedback_loops", canon)
 
 
 def _web_project():

@@ -253,6 +253,18 @@ def _canonical_cycles(cycles: list[list[str]]) -> list[list[str]]:
     return out
 
 
+def _numbered_cycles(cycles: list[list[str]]) -> list[list[str]]:
+    """The cycles in the order their "L001", "L002", ... ids are given.
+
+    The one numbering for `classify_loops`, `uncertainty_scores` and
+    `loop_dominance`: `_canonical_cycles` first, so an id names the same loop
+    in all three. Self-loops, which `loop_dominance` leaves out, come after
+    them and so never shift the other ids. Ids agree only between calls given
+    the same set of cycles: other limits in `feedback_loops` find other loops.
+    """
+    return _canonical_cycles(cycles) + sorted(list(c) for c in cycles if len(c) == 1)
+
+
 def _edge_polarity_lookup(isa: IsaData) -> dict[tuple[str, str], str]:
     return {(c.source, c.target): c.polarity for c in isa.connections}
 
@@ -611,9 +623,16 @@ def centrality_metrics(isa: IsaData) -> dict[str, dict[str, float]]:
     Returns a dict keyed by metric name; each value is a `{node_id: float}`
     map. Empty graphs and isolated-node cases return zeros, never raise.
     """
+    return _centrality_with_status(isa)[0]
+
+
+def _centrality_with_status(isa: IsaData) -> tuple[dict[str, dict[str, float]], bool]:
+    """`centrality_metrics`, and whether the eigenvector metric was computed
+    (False: both solvers failed and its zeros are a stand-in)."""
     g = to_digraph(isa)
     if g.number_of_nodes() == 0:
-        return {m: {} for m in CENTRALITY_METRICS}
+        return {m: {} for m in CENTRALITY_METRICS}, True
+    eigenvector_ok = True
 
     degrees: dict[str, dict[str, float]] = {
         "degree":    {n: float(g.degree(n))    for n in g.nodes()},
@@ -650,6 +669,7 @@ def centrality_metrics(isa: IsaData) -> dict[str, dict[str, float]]:
         except Exception as e2:
             logger.warning("network.centrality metric=eigenvector status=fallback_zero reason=%s", type(e2).__name__)
             eigenvector = {n: 0.0 for n in g.nodes()}
+            eigenvector_ok = False
 
     try:
         pagerank = nx.pagerank(g, alpha=0.85)
@@ -663,7 +683,7 @@ def centrality_metrics(isa: IsaData) -> dict[str, dict[str, float]]:
         "closeness":   _safe_floats(closeness),
         "eigenvector": _safe_floats(eigenvector),
         "pagerank":    _safe_floats(pagerank),
-    }
+    }, eigenvector_ok
 
 
 def _zscore(values: dict[str, float]) -> dict[str, float]:
@@ -692,9 +712,14 @@ def leverage_scores(isa: IsaData) -> dict[str, float]:
     actor — if this formula changes, change it there too (a golden test pins
     their equality on the sample data).
     """
-    m = centrality_metrics(isa)
+    return _leverage_from_metrics(centrality_metrics(isa))
+
+
+def _leverage_from_metrics(m: dict[str, dict[str, float]], *,
+                           eigenvector: bool = True) -> dict[str, float]:
+    """The leverage composite; `eigenvector=False` leaves that term out."""
     bz = _zscore(m["betweenness"])
-    ez = _zscore(m["eigenvector"])
+    ez = _zscore(m["eigenvector"]) if eigenvector else {}
     pz = _zscore(m["pagerank"])
     return {nid: bz.get(nid, 0.0) + ez.get(nid, 0.0) + pz.get(nid, 0.0)
             for nid in m["betweenness"]}
@@ -2081,7 +2106,7 @@ def uncertainty_scores(
     *,
     cycles: list[list[str]] | None = None,
     n_samples: int = 500,
-    seed: int | None = None,
+    seed: int | None = 0,
     base: float = 0.5,
     max_length: int = 6,
     max_loops: int = LOOP_ENUMERATION_CAP,
@@ -2099,6 +2124,18 @@ def uncertainty_scores(
     flag (polarity probability inside `contested_band`). With every edge at
     confidence 5 (or base=0) the result collapses to the point estimate.
     flip_mode='posterior' flips by rater posterior (see _flip_prob).
+
+    The same seed gives the same result; `seed=None` draws at random.
+
+    The eigenvector term of the leverage score cannot be computed for every
+    graph (typically one without feedback). `leverage_has_eigenvector` says
+    whether the model itself has it, `leverage_draws_without_eigenvector` in
+    how many draws it could not be computed. If the model lacks the term, no
+    draw uses it. If the model has it, a draw without it counts the term as 0
+    and stays in the intervals: such draws are mostly those that broke the
+    feedback, and leaving them out would report a fragile model as certain.
+
+    Loop ids follow `_numbered_cycles`, as in `classify_loops`.
     """
     import numpy as np
 
@@ -2107,10 +2144,15 @@ def uncertainty_scores(
 
     node_ids = [el.id for el in isa.elements]
     if not node_ids:
-        return {"n_samples": n_samples, "leverage": {}, "loops": []}
+        return {"n_samples": n_samples, "leverage": {}, "loops": [],
+                "leverage_has_eigenvector": True,
+                "leverage_draws_without_eigenvector": 0}
 
     if cycles is None:
         cycles = feedback_loops(isa, max_length=max_length, max_loops=max_loops)
+    cycles = _numbered_cycles(cycles)
+    has_eigenvector = _centrality_with_status(isa)[1]
+    draws_without = 0
 
     rng = np.random.default_rng(seed)
     lev_samples: dict[str, list[float]] = {nid: [] for nid in node_ids}
@@ -2122,7 +2164,9 @@ def uncertainty_scores(
             elements=isa.elements,
             connections=_perturbed_connections(isa, base, rng, flip_mode=flip_mode),
         )
-        lev = leverage_scores(pert)
+        metrics, draw_has_eigenvector = _centrality_with_status(pert)
+        draws_without += not draw_has_eigenvector
+        lev = _leverage_from_metrics(metrics, eigenvector=has_eigenvector)
         for nid in node_ids:
             lev_samples[nid].append(lev.get(nid, 0.0))
         present = {(c.source, c.target) for c in pert.connections}
@@ -2166,15 +2210,20 @@ def uncertainty_scores(
             "contested": contested,
         })
 
-    return {"n_samples": n_samples, "leverage": leverage_out, "loops": loops_out}
+    return {"n_samples": n_samples, "leverage": leverage_out, "loops": loops_out,
+            "leverage_has_eigenvector": has_eigenvector,
+            "leverage_draws_without_eigenvector": draws_without}
 
 
 def classify_loops(cycles: list[list[str]], isa: IsaData) -> list[dict]:
     """Annotate each cycle with id, length, type, delayed, behavior, and a
-    human-readable path."""
+    human-readable path.
+
+    Rows come in id order, whatever the order of `cycles`, and each path starts
+    at its lexicographically-least node id (see `_numbered_cycles`)."""
     label_by_id = {el.id: el.label for el in isa.elements}
     out: list[dict] = []
-    for idx, cycle in enumerate(cycles, start=1):
+    for idx, cycle in enumerate(_numbered_cycles(cycles), start=1):
         loop_type = loop_polarity(cycle, isa)
         delayed = loop_has_delay(cycle, isa)
         if loop_type == "Balancing" and delayed:

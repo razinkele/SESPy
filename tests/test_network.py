@@ -705,7 +705,9 @@ def test_uncertainty_regression_anchor_certain_graph():
 
 def test_uncertainty_empty_graph():
     res = network.uncertainty_scores(IsaData(), n_samples=10, seed=0)
-    assert res == {"n_samples": 10, "leverage": {}, "loops": []}
+    assert res == {"n_samples": 10, "leverage": {}, "loops": [],
+                   "leverage_has_eigenvector": True,
+                   "leverage_draws_without_eigenvector": 0}
 
 
 def test_uncertainty_no_cycles():
@@ -724,6 +726,68 @@ def test_uncertainty_deterministic_seed():
     c = network.uncertainty_scores(isa, n_samples=100, seed=8)
     assert a == b
     assert a != c
+
+
+def test_uncertainty_default_seed_repeats_and_none_is_random():
+    conns = [Connection("A", "B", polarity="+", confidence=1),
+             Connection("B", "C", polarity="+", confidence=1),
+             Connection("C", "A", polarity="+", confidence=1)]
+    isa = _isa(conns)
+    first = network.uncertainty_scores(isa, n_samples=100)
+    assert first == network.uncertainty_scores(isa, n_samples=100)
+    assert first == network.uncertainty_scores(isa, n_samples=100, seed=0)
+    drawn = [network.uncertainty_scores(isa, n_samples=100, seed=None) for _ in range(4)]
+    assert any(d != drawn[0] for d in drawn[1:])
+
+
+def test_uncertainty_counts_draws_without_the_eigenvector_term():
+    ring = [Connection("A", "B", confidence=1), Connection("B", "C", confidence=1),
+            Connection("C", "A", confidence=1)]
+    res = network.uncertainty_scores(_isa(ring), n_samples=100)
+    assert res["leverage_has_eigenvector"] is True
+    assert 0 < res["leverage_draws_without_eigenvector"] < 100
+
+    certain = [Connection(c.source, c.target, confidence=5) for c in ring]
+    res = network.uncertainty_scores(_isa(certain), n_samples=20)
+    assert res["leverage_draws_without_eigenvector"] == 0
+
+
+def test_uncertainty_scores_draws_like_a_model_without_the_eigenvector_term(monkeypatch):
+    # The model lacks the term but every draw has it: no draw may use it.
+    isa = _isa([Connection("A", "B", confidence=5), Connection("B", "C", confidence=5)])
+    real = network._centrality_with_status
+    calls = []
+
+    def fake(x):
+        m, _ = real(x)
+        calls.append(x)
+        if x is isa:
+            return {**m, "eigenvector": {n: 0.0 for n in m["eigenvector"]}}, False
+        return {**m, "eigenvector": {"A": 0.0, "B": 0.0, "C": 1.0}}, True
+
+    monkeypatch.setattr(network, "_centrality_with_status", fake)
+    res = network.uncertainty_scores(isa, n_samples=5)
+    point = network.leverage_scores(isa)
+    assert len(calls) > 5 and res["leverage_has_eigenvector"] is False
+    for nid, lev in res["leverage"].items():
+        assert lev["mean"] == pytest.approx(point[nid])
+
+
+def test_loop_ids_name_the_same_loop_in_every_function():
+    import numpy as np
+
+    pairs = [("A", "B"), ("B", "A"), ("C", "D"), ("D", "E"), ("E", "C"), ("B", "B")]
+    isa = _isa([Connection(a, b, polarity="+", confidence=5) for a, b in pairs])
+    ids = [e.id for e in isa.elements]
+    want = {"L001": ["A", "B"], "L002": ["C", "D", "E"]}
+    for cycles in ([["B"], ["D", "E", "C"], ["B", "A"]],
+                   [["A", "B"], ["B"], ["E", "C", "D"]]):
+        dom = network.loop_dominance(isa, np.ones((3, len(ids))), ids, cycles=cycles)
+        assert {r["loop_id"]: r["nodes"] for r in dom["rows"]} == want
+        for rows in (network.classify_loops(cycles, isa),
+                     network.uncertainty_scores(isa, cycles=cycles, n_samples=2)["loops"]):
+            # The self-loop is kept, after the loops loop_dominance numbers.
+            assert {r["id"]: r["nodes"] for r in rows} == {**want, "L003": ["B"]}
 
 
 def test_uncertainty_low_confidence_widens_and_lowers_existence():
