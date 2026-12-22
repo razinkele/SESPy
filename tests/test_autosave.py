@@ -175,3 +175,12 @@ def test_legacy_shared_files_are_removed_and_never_offered(isolated_home):
     assert not (legacy_dir / "autosave.json").exists()
     assert not (legacy_dir / "recent.json").exists()
     assert autosave.remove_legacy_shared_files() == 0  # idempotent
+
+
+def test_age_seconds_is_never_negative(isolated_home):
+    """The file clock can run slightly ahead of datetime.now() (seen on
+    Windows as -9.5e-07 s), so an age just after a write is clamped at 0."""
+    autosave.write_autosave(ds.load_sample(SAMPLE), token=TOKEN_A)
+    ahead = time.time() + 60
+    os.utime(autosave.autosave_path(TOKEN_A), (ahead, ahead))
+    assert autosave.autosave_age_seconds(token=TOKEN_A) == 0.0

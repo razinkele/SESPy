@@ -275,3 +275,52 @@ def test_report_food_web_biomass_columns_and_notes():
     assert table.rows[0].cells[-1].text == _en("food_web.col_ks")
     para = next(p for p in doc.paragraphs if p.text == FOOD_WEB_KS_MEANING)
     assert para.runs[0].italic is True
+
+
+def test_render_docx_notes_are_italic(project):
+    from io import BytesIO
+
+    from docx import Document
+
+    from sespy.report import render_docx
+
+    doc = Document(BytesIO(render_docx(project)))
+    note = next(p for p in doc.paragraphs if p.text.startswith("Composite score"))
+    assert [r.italic for r in note.runs] == [True]
+
+
+def test_render_docx_survives_control_characters(project):
+    """Text pasted from Excel or Word can carry characters XML 1.0 forbids
+    (a vertical tab, for one); they must not cost the user the report."""
+    import copy
+    from io import BytesIO
+
+    from docx import Document
+
+    from sespy.report import render_docx
+
+    dirty = copy.deepcopy(project)
+    dirty.metadata.name = "Name\x0bone\x00"
+    for el in dirty.isa_data.elements:
+        el.label = f"{el.label}\x0bpasted\ufffe"
+    before = copy.deepcopy(dirty)
+    doc = Document(BytesIO(render_docx(dirty)))
+    cells = [c.text for t in doc.tables for row in t.rows for c in row.cells]
+    assert any("pasted" in c for c in cells)
+    assert dirty == before            # the caller's project is not touched
+
+
+def test_render_docx_keeps_ids_that_differ_only_by_a_control_character():
+    """Cleaning happens after the analysis, so such ids stay two elements."""
+    from io import BytesIO
+
+    from docx import Document
+
+    from sespy.report import render_docx
+
+    web = ds.Project(metadata=ds.ProjectMetadata(name="p"), isa_data=ds.IsaData(elements=[
+        ds.Element("A\x0b", "first", "Drivers"), ds.Element("A ", "second", "Drivers")], connections=[]))
+    doc = Document(BytesIO(render_docx(web)))
+    assert "Elements:    2" in [p.text for p in doc.paragraphs]
+    cells = {c.text for t in doc.tables for row in t.rows for c in row.cells}
+    assert {"first", "second"} <= cells

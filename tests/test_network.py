@@ -2778,3 +2778,46 @@ def test_perturb_prob_tolerates_odd_confidence():
     assert network._perturb_prob("x", 0.5) == 0.25
     for c in range(-1, 8):  # valid ints unchanged
         assert network._perturb_prob(c, 0.5) == 0.5 * (5 - max(1, min(5, c))) / 4.0
+
+
+@pytest.mark.parametrize("stored", [None, "high", float("inf"), float("nan")])
+def test_non_numeric_confidence_counts_as_three(stored):
+    """JSON loading passes confidence through unchanged, so every reader has
+    to cope with None or text (network._coerce_confidence)."""
+    from sespy.data_structure import Connection, Element, IsaData, Rating
+
+    def isa(conf):
+        return IsaData(
+            elements=[Element("D1", "d", "Drivers"), Element("A1", "a", "Activities")],
+            connections=[Connection("D1", "A1", confidence=conf)])
+
+    def rated(conf):
+        return Connection("D1", "A1", ratings=[
+            Rating(rater_id="r1", polarity="+", strength="strong", confidence=conf),
+            Rating(rater_id="r2", polarity="+", strength="weak", confidence=5)])
+
+    assert network.influence_dependence(isa(stored)) == network.influence_dependence(isa(3))
+    got, want = network.recompute_consensus(rated(stored)), network.recompute_consensus(rated(3))
+    assert (got.confidence, got.strength) == (want.confidence, want.strength)
+    assert network.connection_disagreement(rated(stored)) == network.connection_disagreement(rated(3))
+    assert network.strength_posterior(rated(stored)) == network.strength_posterior(rated(3))
+
+
+@pytest.mark.parametrize("steps", [0, -1])
+def test_cascade_vulnerability_without_steps(steps):
+    from sespy.data_structure import Connection, Element, IsaData
+
+    isa = IsaData(elements=[Element(i, i, "Pressures") for i in "ABC"],
+                  connections=[Connection("A", "B"), Connection("B", "C")])
+    out = network.cascade_vulnerability(isa, max_steps=steps)
+    assert out["steps"] == []
+    assert out["cascade_threshold_node"] is None and out["early_warning_node"] is None
+
+
+def test_feedback_loops_max_loops_zero_is_empty():
+    from sespy.data_structure import Connection, Element, IsaData
+
+    isa = IsaData(elements=[Element(i, i, "Pressures") for i in "AB"],
+                  connections=[Connection("A", "B"), Connection("B", "A")])
+    assert network.feedback_loops(isa, max_loops=0) == []
+    assert len(network.feedback_loops(isa, max_loops=1)) == 1

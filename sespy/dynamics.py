@@ -270,8 +270,9 @@ class LaplacianStability(TypedDict):
         dominant: The eigenvalue with the largest modulus |λ|.
         spectral_radius: max |λ| over the spectrum.
         algebraic_connectivity: real part of the second-smallest eigenvalue.
-        stability_class: ``"connected"`` (alg_conn > 1e-9), ``"disconnected"`` (≤),
-            or ``"trivial"`` (empty matrix).
+        stability_class: ``"connected"`` when the network is in one part,
+            ignoring link direction; ``"disconnected"`` when it is in several;
+            ``"trivial"`` for an empty matrix.
     """
     eigenvalues: np.ndarray
     dominant: complex
@@ -348,11 +349,12 @@ def laplacian_stability(mat: np.ndarray, direction: str = "cols") -> LaplacianSt
     else:
         alg_conn = float(eigvals[0].real)
 
-    # For a graph Laplacian: algebraic_connectivity > tolerance ⇔ connected
-    if alg_conn > 1e-9:
-        cls = "connected"
-    else:
-        cls = "disconnected"
+    # Counted on the undirected graph, as R does (network_part_count): "zero
+    # algebraic connectivity ⇔ disconnected" holds for a symmetric Laplacian
+    # only. A directed one has a zero eigenvalue per source (or sink), so any
+    # model with two drivers read as disconnected.
+    parts = nx.number_connected_components(nx.from_numpy_array((mat != 0) | (mat.T != 0)))
+    cls = "connected" if parts == 1 else "disconnected"
 
     return LaplacianStability(
         eigenvalues=eigvals,
@@ -1321,7 +1323,7 @@ def randomize_matrix(
     """
     if rng is None:
         rng = np.random.default_rng()
-    out = mat.copy()
+    out = mat.astype(float)     # a copy; an integer dtype would truncate the noise
     nz = mat != 0
     n_nz = int(nz.sum())
     if n_nz == 0:

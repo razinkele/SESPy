@@ -12,8 +12,8 @@ confidence × polarity scores, or optionally (link_mode="posterior") from the
 rater posteriors with the sign marginalised, and runs exact inference with
 pgmpy.
 
-pgmpy is optional (`pip install "sespy[bayes]"` / `micromamba install -n
-shiny pgmpy`) and is imported lazily inside the two functions that need it;
+pgmpy is optional (`pip install "sespy[bayes]"` / `micromamba install
+pgmpy`) and is imported lazily inside the two functions that need it;
 importing this module never requires it.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Literal
 import networkx as nx
 
 from .data_structure import IsaData
-from .network import _polarity_counts, causal_paths, strength_posterior
+from .network import _coerce_confidence, _polarity_counts, causal_paths, strength_posterior
 
 LinkMode = Literal["stored", "posterior"]
 
@@ -34,7 +34,7 @@ LEAK: float = 0.05
 STRENGTH_LINK: dict[str, float] = {"weak": 0.30, "medium": 0.55, "strong": 0.80}
 
 _INSTALL_HINT = ('Bayesian inference needs the optional pgmpy package: '
-                 'pip install "sespy[bayes]"  or  micromamba install -n shiny pgmpy')
+                 'pip install "sespy[bayes]"  or  micromamba install pgmpy')
 
 
 class BayesUnavailable(ImportError):
@@ -45,9 +45,9 @@ def link_probability(connection) -> float:
     """Noisy-OR link strength q for one edge: STRENGTH_LINK[strength] scaled
     by confidence, q = s·(0.5 + 0.5·(conf − 1)/4); confidence 5 gives s,
     confidence 1 gives s/2. Unknown strength counts as medium; confidence is
-    clamped to [1, 5]; q is clamped to [0.01, 0.99]. Pure."""
+    clamped to [1, 5] and counts as 3 when it is not a number; q is clamped to [0.01, 0.99]. Pure."""
     s = STRENGTH_LINK.get(connection.strength, STRENGTH_LINK["medium"])
-    conf = max(1, min(5, int(connection.confidence)))
+    conf = _coerce_confidence(connection.confidence)
     q = s * (0.5 + 0.5 * (conf - 1) / 4.0)
     return min(0.99, max(0.01, q))
 
