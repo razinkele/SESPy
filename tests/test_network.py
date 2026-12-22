@@ -729,27 +729,40 @@ def test_uncertainty_deterministic_seed():
 
 
 def test_uncertainty_default_seed_repeats_and_none_is_random():
-    conns = [Connection("A", "B", polarity="+", confidence=1),
-             Connection("B", "C", polarity="+", confidence=1),
-             Connection("C", "A", polarity="+", confidence=1)]
-    isa = _isa(conns)
-    first = network.uncertainty_scores(isa, n_samples=100)
-    assert first == network.uncertainty_scores(isa, n_samples=100)
-    assert first == network.uncertainty_scores(isa, n_samples=100, seed=0)
-    drawn = [network.uncertainty_scores(isa, n_samples=100, seed=None) for _ in range(4)]
+    # Not a uniform ring: its scores differ, so the solver's rounding shows.
+    pairs = [("A", "B"), ("B", "C"), ("C", "A"), ("A", "C")]
+    isa = _isa([Connection(a, b, polarity="+", confidence=1) for a, b in pairs])
+
+    def run(**kw):
+        res = network.uncertainty_scores(isa, n_samples=100, **kw)
+        values = [v for lev in res["leverage"].values() for v in lev.values()]
+        return values, [lp["existence_prob"] for lp in res["loops"]]
+
+    first = run()
+    for again in (run(), run(seed=0)):
+        assert again[0] == pytest.approx(first[0], abs=1e-9)
+        assert again[1] == first[1]
+    drawn = [run(seed=None)[1] for _ in range(6)]
     assert any(d != drawn[0] for d in drawn[1:])
 
 
-def test_uncertainty_counts_draws_without_the_eigenvector_term():
-    ring = [Connection("A", "B", confidence=1), Connection("B", "C", confidence=1),
-            Connection("C", "A", confidence=1)]
-    res = network.uncertainty_scores(_isa(ring), n_samples=100)
-    assert res["leverage_has_eigenvector"] is True
-    assert 0 < res["leverage_draws_without_eigenvector"] < 100
+def test_uncertainty_counts_draws_without_the_eigenvector_term(monkeypatch):
+    # Which graphs the solver fails on depends on the networkx version: simulate it.
+    isa = _isa([Connection("A", "B", confidence=5), Connection("B", "A", confidence=5)])
+    real = network._centrality_with_status
+    draws = []
 
-    certain = [Connection(c.source, c.target, confidence=5) for c in ring]
-    res = network.uncertainty_scores(_isa(certain), n_samples=20)
-    assert res["leverage_draws_without_eigenvector"] == 0
+    def fake(x):
+        if x is isa:
+            return real(x)[0], True
+        draws.append(x)
+        return real(x)[0], len(draws) > 3
+
+    monkeypatch.setattr(network, "_centrality_with_status", fake)
+    res = network.uncertainty_scores(isa, n_samples=10)
+    assert len(draws) == 10
+    assert res["leverage_has_eigenvector"] is True
+    assert res["leverage_draws_without_eigenvector"] == 3
 
 
 def test_uncertainty_scores_draws_like_a_model_without_the_eigenvector_term(monkeypatch):

@@ -51,10 +51,13 @@ def build_power_interest_png(stakeholders, *, translate) -> bytes:
     ax.set_title(translate("stakeholders.grid.title"))
     ax.axhline(2, color="gray", lw=1, ls="--")
     ax.axvline(2, color="gray", lw=1, ls="--")
-    plotted = [s for s in stakeholders
-               if grid_position(s.power, s.interest, 0) is not None]
-    for idx, s in enumerate(plotted):
-        x, y = grid_position(s.power, s.interest, idx)   # x = interest, y = power
+    plotted = 0
+    for s in stakeholders:
+        position = grid_position(s.power, s.interest, plotted)
+        if position is None:
+            continue
+        plotted += 1
+        x, y = position   # x = interest, y = power
         ax.scatter([x], [y], s=120, color="#2E86AB", zorder=3)
         ax.annotate(s.name, (x, y), textcoords="offset points",
                     xytext=(0, 8), ha="center", fontsize=8)

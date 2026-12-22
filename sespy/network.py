@@ -2125,7 +2125,9 @@ def uncertainty_scores(
     confidence 5 (or base=0) the result collapses to the point estimate.
     flip_mode='posterior' flips by rater posterior (see _flip_prob).
 
-    The same seed gives the same result; `seed=None` draws at random.
+    The same seed gives the same draws, and so the same result up to rounding
+    in the last digits (the eigenvector solver starts from a random vector).
+    `seed=None` draws at random.
 
     The eigenvector term of the leverage score cannot be computed for every
     graph (typically one without feedback). `leverage_has_eigenvector` says
