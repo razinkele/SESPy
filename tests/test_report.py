@@ -308,3 +308,19 @@ def test_render_docx_survives_control_characters(project):
     cells = [c.text for t in doc.tables for row in t.rows for c in row.cells]
     assert any("pasted" in c for c in cells)
     assert dirty == before            # the caller's project is not touched
+
+
+def test_render_docx_keeps_ids_that_differ_only_by_a_control_character():
+    """Cleaning happens after the analysis, so such ids stay two elements."""
+    from io import BytesIO
+
+    from docx import Document
+
+    from sespy.report import render_docx
+
+    web = ds.Project(metadata=ds.ProjectMetadata(name="p"), isa_data=ds.IsaData(elements=[
+        ds.Element("A\x0b", "first", "Drivers"), ds.Element("A ", "second", "Drivers")], connections=[]))
+    doc = Document(BytesIO(render_docx(web)))
+    assert "Elements:    2" in [p.text for p in doc.paragraphs]
+    cells = {c.text for t in doc.tables for row in t.rows for c in row.cells}
+    assert {"first", "second"} <= cells

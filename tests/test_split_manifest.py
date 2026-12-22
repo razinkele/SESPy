@@ -28,6 +28,10 @@ def test_blocker_blocks_shiny_in_a_child_run():
     assert r.returncode != 0 and "blocked: shiny" in r.stdout
 
 def test_every_library_test_file_is_listed():
-    on_disk = {f"tests/{p.name}" for p in (ROOT / "tests").glob("test_*.py")}
+    # Both of pytest's default file patterns; a listed directory covers its files.
+    listed = _entries()
+    on_disk = {p.relative_to(ROOT).as_posix() for pattern in ("test_*.py", "*_test.py")
+               for p in (ROOT / "tests").rglob(pattern)}
     on_disk.discard("tests/test__split_probe_tmp.py")
-    assert sorted(on_disk - set(_entries())) == []
+    assert sorted(f for f in on_disk
+                  if not any(f == e or f.startswith(e.rstrip("/") + "/") for e in listed)) == []

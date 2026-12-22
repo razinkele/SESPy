@@ -531,8 +531,10 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
     from docx import Document
     from docx.shared import Pt, RGBColor
 
+    # Analysis first, on the stored ids; only the text shown is cleaned.
+    ctx = _xml_safe(_build_context(project))
+    rc = regional_context_for(project, snapshot) if include_regional_context else None
     project = _xml_safe(project)
-    ctx = _build_context(project)
     summary = ctx["summary"]
     doc = Document()
 
@@ -547,7 +549,6 @@ def render_docx(project: Project, *, snapshot: Snapshot | None = None,
         meta.add_run(f"  ·  Last modified {project.metadata.modified_at}").italic = True
 
     # ---- Regional Context (K1) -------------------------------------------
-    rc = regional_context_for(project, snapshot) if include_regional_context else None
     if rc is not None:
         _docx_regional_context(doc, _xml_safe(rc))
 
