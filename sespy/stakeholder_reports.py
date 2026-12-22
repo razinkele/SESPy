@@ -10,7 +10,7 @@ from dataclasses import asdict, fields
 from io import BytesIO
 
 from sespy.data_structure import Communication, Engagement, Stakeholder
-from sespy.stakeholders import level_num
+from sespy.stakeholders import grid_position
 
 
 def build_stakeholder_workbook(stakeholders, engagements, communications) -> bytes:
@@ -52,11 +52,9 @@ def build_power_interest_png(stakeholders, *, translate) -> bytes:
     ax.axhline(2, color="gray", lw=1, ls="--")
     ax.axvline(2, color="gray", lw=1, ls="--")
     plotted = [s for s in stakeholders
-               if level_num(s.power) and level_num(s.interest)]
+               if grid_position(s.power, s.interest, 0) is not None]
     for idx, s in enumerate(plotted):
-        off = ((idx * 0.37) % 1 - 0.5) * 0.3
-        x = level_num(s.interest) + off   # x = interest
-        y = level_num(s.power) + off      # y = power
+        x, y = grid_position(s.power, s.interest, idx)   # x = interest, y = power
         ax.scatter([x], [y], s=120, color="#2E86AB", zorder=3)
         ax.annotate(s.name, (x, y), textcoords="offset points",
                     xytext=(0, 8), ha="center", fontsize=8)

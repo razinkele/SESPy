@@ -104,6 +104,26 @@ def classify_quadrant(power: str, interest: str) -> str | None:
     return "monitor"
 
 
+def grid_position(power: str, interest: str, index: int) -> tuple[float, float] | None:
+    """(x, y) = (interest, power) of the `index`-th point on the Power-Interest
+    grid, or None if either level is unset.
+
+    Points are spread by a fixed offset of up to 0.15 so equal ones do not
+    overlap. MEDIUM lies on the dividing line (2) and counts as high, so its
+    points are spread to the high side only (2.06 to 2.36), clear of the line:
+    a point is always drawn in its `classify_quadrant` quadrant.
+    """
+    p, i = level_num(power), level_num(interest)
+    if p is None or i is None:
+        return None
+    off = ((index * 0.37) % 1 - 0.5) * 0.3
+
+    def place(level: int) -> float:
+        return level + off + (0.21 if level == 2 else 0.0)
+
+    return place(i), place(p)
+
+
 def summarize_quadrants(items: list[Stakeholder]) -> dict[str, list[str]]:
     """Return {quadrant_key: [names]} for the 4 quadrants plus "unplotted"
     (stakeholders missing power or interest). All 5 keys always present."""
