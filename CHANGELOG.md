@@ -32,9 +32,10 @@ Fixes from a review of the library. No schema change.
   a connected model with two drivers used to read as "disconnected".
 
 ### Fixed
-- **A stored confidence that is null, text or infinite counts as 3
-  everywhere**; several analyses (e.g. `influence_dependence`,
-  `link_probability`, consensus) used to raise.
+- **A stored confidence that is null, infinite or not a whole number in text
+  form counts as 3** in the analyses that used to raise on it (e.g.
+  `influence_dependence`, `link_probability`, consensus). Known gap:
+  `propagation_sensitivity` still raises on an infinite confidence.
 - **Word report:** characters that XML forbids (e.g. a vertical tab pasted
   from Excel) become a space instead of stopping the export, and two notes
   are now italic as intended.
@@ -44,8 +45,9 @@ Fixes from a review of the library. No schema change.
   return empty results.
 - `randomize_matrix` no longer truncates its values on an integer matrix.
 - The autosave age is never negative.
-- Translation files with a byte-order mark load; a malformed file is logged
-  and skipped.
+- Translation files with a byte-order mark load; a file with invalid JSON or
+  encoding, or without a proper `translation` block, is logged and skipped.
+  Single entries are not checked.
 - A changed `VERSION_INFO.json` of the R knowledge base is picked up on its
   own.
 
