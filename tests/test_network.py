@@ -705,7 +705,9 @@ def test_uncertainty_regression_anchor_certain_graph():
 
 def test_uncertainty_empty_graph():
     res = network.uncertainty_scores(IsaData(), n_samples=10, seed=0)
-    assert res == {"n_samples": 10, "leverage": {}, "loops": []}
+    assert res == {"n_samples": 10, "leverage": {}, "loops": [],
+                   "leverage_has_eigenvector": True,
+                   "leverage_draws_without_eigenvector": 0}
 
 
 def test_uncertainty_no_cycles():
@@ -724,6 +726,81 @@ def test_uncertainty_deterministic_seed():
     c = network.uncertainty_scores(isa, n_samples=100, seed=8)
     assert a == b
     assert a != c
+
+
+def test_uncertainty_default_seed_repeats_and_none_is_random():
+    # Not a uniform ring: its scores differ, so the solver's rounding shows.
+    pairs = [("A", "B"), ("B", "C"), ("C", "A"), ("A", "C")]
+    isa = _isa([Connection(a, b, polarity="+", confidence=1) for a, b in pairs])
+
+    def run(**kw):
+        res = network.uncertainty_scores(isa, n_samples=100, **kw)
+        values = [v for lev in res["leverage"].values() for v in lev.values()]
+        return values, [lp["existence_prob"] for lp in res["loops"]]
+
+    first = run()
+    for again in (run(), run(seed=0)):
+        assert again[0] == pytest.approx(first[0], abs=1e-9)
+        assert again[1] == first[1]
+    drawn = [run(seed=None)[1] for _ in range(6)]
+    assert any(d != drawn[0] for d in drawn[1:])
+
+
+def test_uncertainty_counts_draws_without_the_eigenvector_term(monkeypatch):
+    # Which graphs the solver fails on depends on the networkx version: simulate it.
+    isa = _isa([Connection("A", "B", confidence=5), Connection("B", "A", confidence=5)])
+    real = network._centrality_with_status
+    draws = []
+
+    def fake(x):
+        if x is isa:
+            return real(x)[0], True
+        draws.append(x)
+        return real(x)[0], len(draws) > 3
+
+    monkeypatch.setattr(network, "_centrality_with_status", fake)
+    res = network.uncertainty_scores(isa, n_samples=10)
+    assert len(draws) == 10
+    assert res["leverage_has_eigenvector"] is True
+    assert res["leverage_draws_without_eigenvector"] == 3
+
+
+def test_uncertainty_scores_draws_like_a_model_without_the_eigenvector_term(monkeypatch):
+    # The model lacks the term but every draw has it: no draw may use it.
+    isa = _isa([Connection("A", "B", confidence=5), Connection("B", "C", confidence=5)])
+    real = network._centrality_with_status
+    calls = []
+
+    def fake(x):
+        m, _ = real(x)
+        calls.append(x)
+        if x is isa:
+            return {**m, "eigenvector": {n: 0.0 for n in m["eigenvector"]}}, False
+        return {**m, "eigenvector": {"A": 0.0, "B": 0.0, "C": 1.0}}, True
+
+    monkeypatch.setattr(network, "_centrality_with_status", fake)
+    res = network.uncertainty_scores(isa, n_samples=5)
+    point = network.leverage_scores(isa)
+    assert len(calls) > 5 and res["leverage_has_eigenvector"] is False
+    for nid, lev in res["leverage"].items():
+        assert lev["mean"] == pytest.approx(point[nid])
+
+
+def test_loop_ids_name_the_same_loop_in_every_function():
+    import numpy as np
+
+    pairs = [("A", "B"), ("B", "A"), ("C", "D"), ("D", "E"), ("E", "C"), ("B", "B")]
+    isa = _isa([Connection(a, b, polarity="+", confidence=5) for a, b in pairs])
+    ids = [e.id for e in isa.elements]
+    want = {"L001": ["A", "B"], "L002": ["C", "D", "E"]}
+    for cycles in ([["B"], ["D", "E", "C"], ["B", "A"]],
+                   [["A", "B"], ["B"], ["E", "C", "D"]]):
+        dom = network.loop_dominance(isa, np.ones((3, len(ids))), ids, cycles=cycles)
+        assert {r["loop_id"]: r["nodes"] for r in dom["rows"]} == want
+        for rows in (network.classify_loops(cycles, isa),
+                     network.uncertainty_scores(isa, cycles=cycles, n_samples=2)["loops"]):
+            # The self-loop is kept, after the loops loop_dominance numbers.
+            assert {r["id"]: r["nodes"] for r in rows} == {**want, "L003": ["B"]}
 
 
 def test_uncertainty_low_confidence_widens_and_lowers_existence():
@@ -2778,3 +2855,46 @@ def test_perturb_prob_tolerates_odd_confidence():
     assert network._perturb_prob("x", 0.5) == 0.25
     for c in range(-1, 8):  # valid ints unchanged
         assert network._perturb_prob(c, 0.5) == 0.5 * (5 - max(1, min(5, c))) / 4.0
+
+
+@pytest.mark.parametrize("stored", [None, "high", float("inf"), float("nan")])
+def test_non_numeric_confidence_counts_as_three(stored):
+    """JSON loading passes confidence through unchanged, so every reader has
+    to cope with None or text (network._coerce_confidence)."""
+    from sespy.data_structure import Connection, Element, IsaData, Rating
+
+    def isa(conf):
+        return IsaData(
+            elements=[Element("D1", "d", "Drivers"), Element("A1", "a", "Activities")],
+            connections=[Connection("D1", "A1", confidence=conf)])
+
+    def rated(conf):
+        return Connection("D1", "A1", ratings=[
+            Rating(rater_id="r1", polarity="+", strength="strong", confidence=conf),
+            Rating(rater_id="r2", polarity="+", strength="weak", confidence=5)])
+
+    assert network.influence_dependence(isa(stored)) == network.influence_dependence(isa(3))
+    got, want = network.recompute_consensus(rated(stored)), network.recompute_consensus(rated(3))
+    assert (got.confidence, got.strength) == (want.confidence, want.strength)
+    assert network.connection_disagreement(rated(stored)) == network.connection_disagreement(rated(3))
+    assert network.strength_posterior(rated(stored)) == network.strength_posterior(rated(3))
+
+
+@pytest.mark.parametrize("steps", [0, -1])
+def test_cascade_vulnerability_without_steps(steps):
+    from sespy.data_structure import Connection, Element, IsaData
+
+    isa = IsaData(elements=[Element(i, i, "Pressures") for i in "ABC"],
+                  connections=[Connection("A", "B"), Connection("B", "C")])
+    out = network.cascade_vulnerability(isa, max_steps=steps)
+    assert out["steps"] == []
+    assert out["cascade_threshold_node"] is None and out["early_warning_node"] is None
+
+
+def test_feedback_loops_max_loops_zero_is_empty():
+    from sespy.data_structure import Connection, Element, IsaData
+
+    isa = IsaData(elements=[Element(i, i, "Pressures") for i in "AB"],
+                  connections=[Connection("A", "B"), Connection("B", "A")])
+    assert network.feedback_loops(isa, max_loops=0) == []
+    assert len(network.feedback_loops(isa, max_loops=1)) == 1

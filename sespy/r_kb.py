@@ -338,7 +338,12 @@ class _Registry:
             except OSError as exc:
                 keys[row.name] = None
                 problems[row.name] = f"stat failed: {type(exc).__name__}"
-        seen = (str(directory), tuple(sorted(keys.items())))
+        try:
+            st = os.stat(directory.parent / VERSION_INFO_NAME)
+            version_key = (st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        except OSError:                 # optional file: absent or unreadable
+            version_key = None
+        seen = (str(directory), tuple(sorted(keys.items())), version_key)
         if not problems and seen == self._seen:
             return
 

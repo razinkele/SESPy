@@ -134,7 +134,8 @@ def autosave_age_seconds(*, token: str | None) -> float | None:
     path = autosave_path(token)
     if not path.exists():
         return None
-    return (datetime.now(timezone.utc).timestamp() - path.stat().st_mtime)
+    # Clamped: the file clock can run slightly ahead of now() on Windows.
+    return max(0.0, datetime.now(timezone.utc).timestamp() - path.stat().st_mtime)
 
 
 def clear_autosave(*, token: str | None) -> None:

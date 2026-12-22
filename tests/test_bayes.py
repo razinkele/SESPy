@@ -586,3 +586,10 @@ def test_sample_goldens_hold_in_posterior_mode_because_nothing_is_rated():
             assert math.isclose(g, e, abs_tol=1e-5), (node, got, expected)
     gb = next(x for x in bayes.query_path_bbn(model, info, {"D001": 1})["rows"] if x["id"] == "GB01")
     assert math.isclose(gb["delta"], -0.0503, abs_tol=1e-3)
+
+
+@pytest.mark.parametrize("stored", [None, "high"])
+def test_link_probability_tolerates_a_non_numeric_confidence(stored):
+    # JSON loading passes confidence through unchanged; it counts as 3.
+    assert bayes.link_probability(Connection("a", "b", confidence=stored)) == \
+        bayes.link_probability(Connection("a", "b", confidence=3))

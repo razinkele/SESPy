@@ -465,3 +465,17 @@ def test_nav_responses_is_the_r_register_title():
     vendored = json.loads((base / "modules" / "response_measures.json")
                           .read_text(encoding="utf-8"))["translation"]
     assert core["nav.responses"] == vendored["modules.response.measures.response_register"]
+
+
+def test_loader_reads_a_bom_and_skips_bad_files_with_a_warning(tmp_path, caplog):
+    good = '{"translation": {"%s": {"en": "x"}}}'
+    (tmp_path / "bom.json").write_text(good % "k.bom", encoding="utf-8-sig")
+    (tmp_path / "ok.json").write_text(good % "k.ok", encoding="utf-8")
+    (tmp_path / "broken.json").write_text("{", encoding="utf-8")
+    (tmp_path / "list.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "null.json").write_text('{"translation": null}', encoding="utf-8")
+    (tmp_path / "cp1257.json").write_bytes((good % "k.ž").encode("cp1257"))
+    with caplog.at_level("WARNING", logger="sespy.i18n"):
+        assert set(load_translations(tmp_path)) == {"k.bom", "k.ok"}
+    for name in ("broken.json", "list.json", "null.json", "cp1257.json"):
+        assert name in caplog.text

@@ -241,3 +241,9 @@ Report depth next to the z-score composite in the Leverage module and allow sort
 - Existing composite ranking unchanged; depth is additive.
 
 **Effort:** Moderate. **Labels:** enhancement, analysis, leverage, decision-support.
+
+---
+
+## 2026-12-22 run — no new proposals
+
+No High/Medium items this week, so no issues were opened. The only new entry is a Low documentation note on sign-free FCM weights (`10.1186/s40594-026-00669-0`), not filed. See `LITERATURE/2026-12-22.md`.
