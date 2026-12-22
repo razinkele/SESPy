@@ -522,3 +522,19 @@ def test_count_by_first_seen_order_and_blanks():
     ]
     assert count_by(sh, "stakeholder_type") == {"ngo": 2, "government": 1, "": 1}
     assert count_by([], "sector") == {}
+
+
+def test_grid_position_stays_in_the_stakeholders_quadrant():
+    from itertools import product
+
+    from sespy.stakeholders import classify_quadrant, grid_position
+
+    names = {(True, True): "key_players", (True, False): "keep_satisfied",
+             (False, True): "keep_informed", (False, False): "monitor"}
+    for power, interest in product(("LOW", "MEDIUM", "HIGH"), repeat=2):
+        for idx in range(200):
+            x, y = grid_position(power, interest, idx)
+            assert 0.5 < x < 3.5 and 0.5 < y < 3.5
+            assert min(abs(x - 2), abs(y - 2)) > 0.05      # clear of the dividing lines
+            assert names[(y > 2, x > 2)] == classify_quadrant(power, interest)
+    assert grid_position("", "HIGH", 0) is None and grid_position("LOW", "", 0) is None
