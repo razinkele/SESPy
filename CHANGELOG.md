@@ -2,6 +2,14 @@
 
 All notable changes to SESPy.
 
+## [Unreleased]
+
+### Fixed
+- `propagation_sensitivity` counts an infinite confidence as 3, like the other
+  analyses, instead of raising.
+- **Excel import: a confidence that is not a number** (e.g. "high") is reported
+  with its row, like an invalid magnitude, instead of raising.
+
 ## [1.24.1] — 2026-12-22
 
 Fixes from a review of the library. No schema change.

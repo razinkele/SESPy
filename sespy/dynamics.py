@@ -1903,8 +1903,8 @@ def propagation_sensitivity(
     n_runs is clamped to [1, 2000] and base to [0, 1]; both are echoed
     clamped. flip_mode must be "confidence" or "posterior" (ValueError).
     "n_default_confidence" counts connections whose confidence int() fails
-    (None or non-numeric text); out-of-range values are clamped and not
-    counted. An empty baseline returns the full shape with rows []. Same
+    (None, non-numeric text, NaN or infinity); other out-of-range values are
+    clamped and not counted. An empty baseline returns the full shape with rows []. Same
     seed, same output. Pure apart from the seeded RNGs.
     """
     from dataclasses import replace
@@ -1922,7 +1922,7 @@ def propagation_sensitivity(
     for c in isa.connections:
         try:
             int(c.confidence)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):  # Overflow: infinity
             n_default_conf += 1
 
     baseline = signed_propagation(

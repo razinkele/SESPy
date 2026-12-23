@@ -385,6 +385,18 @@ def test_default_confidence_counts_unparseable_only():
     assert r["n_default_confidence"] == 2
 
 
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_confidence_counts_as_3(bad):
+    links = [("S", "A"), ("A", "B")]
+    isa, plain = _isa("SAB", links), _isa("SAB", links)
+    isa.connections[0].confidence = bad
+    plain.connections[0].confidence = 3
+    r = dynamics.propagation_sensitivity(isa, "S", n_runs=20)
+    want = dynamics.propagation_sensitivity(plain, "S", n_runs=20)
+    assert r["rows"] and r["rows"] == want["rows"]
+    assert r["n_default_confidence"] == 1
+
+
 def test_bad_flip_mode_raises():
     isa = _isa("SA", [("S", "A")])
     with pytest.raises(ValueError):
