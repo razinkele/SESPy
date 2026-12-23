@@ -222,6 +222,18 @@ def _try_float(value) -> float | None:
     return f if math.isfinite(f) else None
 
 
+def _confidence_cell(raw: Any, where: str, errors: list[str]) -> int:
+    """A confidence cell as an int, 3 when blank. A cell int() cannot read
+    ("high", infinity) is reported in `errors` instead of raising."""
+    if raw is None or str(raw).strip() == "":
+        return 3
+    try:
+        return int(raw)
+    except (TypeError, ValueError, OverflowError):
+        errors.append(f"{where}: invalid confidence {raw!r} (expected a whole number from 1 to 5)")
+        return 3
+
+
 def parse_excel(path: Path | str) -> ValidationResult:
     """Parse an .xlsx into a `Project`. Returns `ValidationResult`:
     * `result.valid` — schema check passed
@@ -286,7 +298,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
             label=str(_pick(row, ELEMENT_LABEL_COLS, default=eid)),
             type=el_type,
             description=str(_pick(row, ELEMENT_DESC_COLS, default="")),
-            confidence=int(el_conf if el_conf is not None and el_conf != "" else 3),
+            confidence=_confidence_cell(el_conf, f"Elements row {i + 2}", errors),
             r_extra=r_extra,
             biomass=biomass,
             **{f: indicator_text(_pick_casefold(row, header, default=None))
@@ -324,7 +336,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
             target=str(tgt),
             polarity=polarity,
             strength=strength,
-            confidence=int(conn_conf if conn_conf is not None and conn_conf != "" else 3),
+            confidence=_confidence_cell(conn_conf, f"Connections row {i + 2}", errors),
             delay=normalize_delay(_pick(row, CONN_DELAY_COLS, default="immediate")),
             # An empty/NaN cell is "" (as for element descriptions), so one
             # numeric cell never fails a whole workbook.
