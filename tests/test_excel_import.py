@@ -810,3 +810,32 @@ def test_all_unsigned_file_is_valid(tmp_path):
     assert res.project.isa_data.element_count() == 2
     assert res.project.isa_data.connections == []
     assert [u.position for u in res.unsigned] == [0, 1]
+
+
+def _confidence_workbook(tmp_path, element_conf, connection_conf):
+    path = tmp_path / "conf.xlsx"
+    with pd.ExcelWriter(path) as w:
+        pd.DataFrame([
+            {"id": "a", "label": "A", "type": "Drivers", "confidence": element_conf},
+            {"id": "b", "label": "B", "type": "Activities", "confidence": 4},
+        ]).to_excel(w, sheet_name="Elements", index=False)
+        pd.DataFrame([
+            {"source": "a", "target": "b", "polarity": "+", "confidence": connection_conf},
+        ]).to_excel(w, sheet_name="Connections", index=False)
+    return parse_excel(path)
+
+
+@pytest.mark.parametrize("bad", ["high", float("inf")])
+def test_unreadable_confidence_is_a_row_error(tmp_path, bad):
+    result = _confidence_workbook(tmp_path, bad, bad)
+    assert not result.valid
+    assert [e.split(":")[0] for e in result.errors] == ["Elements row 2", "Connections row 2"]
+    assert all("invalid confidence" in e and str(bad) in e for e in result.errors)
+
+
+@pytest.mark.parametrize("cell, want", [(None, 3), ("", 3), (" ", 3), (3.7, 3), ("3.7", 3), ("4", 4), (5, 5)])
+def test_readable_or_blank_confidence_imports(tmp_path, cell, want):
+    result = _confidence_workbook(tmp_path, cell, cell)
+    assert result.valid, result.errors
+    isa = result.project.isa_data
+    assert (isa.elements[0].confidence, isa.connections[0].confidence) == (want, want)
