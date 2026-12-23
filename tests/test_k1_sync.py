@@ -153,6 +153,7 @@ def test_git_mode_vendors_runtime_inputs_raw_and_pins_all_kinds(tmp_path):
 
 def test_k1b_sources_pinned():
     assert C.K1B_R_SOURCES == ("data/ses_connection_knowledge_base.R",
+                               "functions/polarity_evidence.R",
                                "modules/ai_isa/connection_generator.R")
     pin = json.loads((T.ROOT / C.PIN_PATH).read_text(encoding="utf-8"))
     for r in C.K1B_R_SOURCES:

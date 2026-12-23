@@ -8,8 +8,10 @@
 # <R_APP> is the MarineSABRES_SES_Shiny directory (not the SESToolbox root).
 # The output directory is resolved from this script's own location.
 #
-# Harness: only two R files are sourced, data/ses_connection_knowledge_base.R
-# and modules/ai_isa/connection_generator.R, with stubs for debug_log and
+# Harness: only three R files are sourced, data/ses_connection_knowledge_base.R,
+# functions/polarity_evidence.R (evidenced_polarity, called by detect_polarity
+# and generate_smart_connections since v1.36.0) and
+# modules/ai_isa/connection_generator.R, with stubs for debug_log and
 # `%||%`. This keeps ML off no matter whether torch is installed (the full app
 # can switch ML on through a back door, see docs/parity/k1b/R_SCORER_NOTES.md
 # section 4). Every value is recorded by calling R's own functions; nothing is
@@ -21,7 +23,7 @@
 # its selection logic are not touched. Every case is also run once WITHOUT the
 # observer and the two results must be identical.
 
-K1B_TAG <- "v1.35.6"
+K1B_TAG <- "v1.37.16"
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1) stop("usage: Rscript scripts/capture_k1b_fixtures.R <R_APP>")
@@ -34,7 +36,8 @@ out_dir <- file.path(sespy_root, "tests", "parity", "r_fixtures", "k1b")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 # ---- Guards: exact tag, and the sourced files + template data untouched ----
-sourced <- c("data/ses_connection_knowledge_base.R", "modules/ai_isa/connection_generator.R")
+sourced <- c("data/ses_connection_knowledge_base.R", "functions/polarity_evidence.R",
+             "modules/ai_isa/connection_generator.R")
 template_stems <- c("Aquaculture", "Caribbean", "ClimateChange", "Fisheries",
                     "OffshoreWind", "Pollution", "Tourism")
 template_files <- sprintf("data/%s_SES_Template.json", template_stems)
@@ -112,7 +115,8 @@ run_case <- function(id, el) {
     rel <- get(key_of(cn$from_type, cn$from_name, cn$to_type, cn$to_name), envir = rel_env)
     list(from_type = cn$from_type, from_index = cn$from_index, from_name = cn$from_name,
          to_type = cn$to_type, to_index = cn$to_index, to_name = cn$to_name,
-         polarity = cn$polarity, strength = cn$strength, confidence = cn$confidence,
+         polarity = cn$polarity, polarity_source = cn$polarity_source,
+         strength = cn$strength, confidence = cn$confidence,
          scoring_method = cn$scoring_method, rationale = cn$rationale, relevance = rel)
   })
   cat(sprintf("case %-24s %3d rows, %2d double-negative skips\n", id, length(rows), n_skipped))
@@ -186,23 +190,25 @@ names(cases) <- vapply(cases, function(c) c$id, "")
 
 # ---- Case self-checks ----------------------------------------------------------
 # R notes section 1: the worked example has exactly these 16 rows, in order.
+# Since v1.36.0 only an exact, sourced KB match is signed (confidence 4); the
+# synonym (confidence 3) and keyword rows are unsigned (NA).
 expected_worked <- c(
   "drivers|Food security|activities|Commercial fishing|+|strong|4|kb",
   "drivers|Economic growth|activities|Commercial fishing|+|strong|4|kb",
   "activities|Commercial fishing|pressures|Overfishing|+|strong|4|kb",
-  "activities|Commercial fishing|pressures|Nutrient enrichment|+|strong|3|kb",
+  "activities|Commercial fishing|pressures|Nutrient enrichment|NA|strong|3|kb",
   "pressures|Overfishing|states|Fish stock decline|-|strong|4|kb",
   "pressures|Nutrient enrichment|states|Eutrophication|+|strong|4|kb",
-  "pressures|Nutrient enrichment|states|Fish stock decline|+|strong|3|kb",
-  "pressures|Overfishing|states|Eutrophication|-|medium|3|kb",
-  "impacts|Reduced fish provisioning|welfare|Income|-|strong|3|kb",
+  "pressures|Nutrient enrichment|states|Fish stock decline|NA|strong|3|kb",
+  "pressures|Overfishing|states|Eutrophication|NA|medium|3|kb",
+  "impacts|Reduced fish provisioning|welfare|Income|NA|strong|3|kb",
   "responses|Fishing quotas|pressures|Overfishing|-|strong|4|kb",
-  "responses|Wastewater treatment|pressures|Nutrient enrichment|-|strong|3|kb",
-  "welfare|Food security loss|drivers|Food security|+|medium|3|keyword",
-  "welfare|Food security loss|drivers|Economic growth|+|medium|3|keyword",
-  "welfare|Income|drivers|Food security|+|medium|3|keyword",
-  "welfare|Income|drivers|Economic growth|+|medium|3|keyword",
-  "responses|Fishing quotas|activities|Commercial fishing|-|strong|3|kb")
+  "responses|Wastewater treatment|pressures|Nutrient enrichment|NA|strong|3|kb",
+  "welfare|Food security loss|drivers|Food security|NA|medium|3|keyword",
+  "welfare|Food security loss|drivers|Economic growth|NA|medium|3|keyword",
+  "welfare|Income|drivers|Food security|NA|medium|3|keyword",
+  "welfare|Income|drivers|Economic growth|NA|medium|3|keyword",
+  "responses|Fishing quotas|activities|Commercial fishing|NA|strong|3|kb")
 got_worked <- vapply(cases$wizard_worked_example$rows, function(r)
   paste(r$from_type, r$from_name, r$to_type, r$to_name, r$polarity, r$strength,
         r$confidence, r$scoring_method, sep = "|"), "")
@@ -249,7 +255,8 @@ lookup_row <- function(fn, ft, tn, tt) {
   list(from_name = fn, from_type = ft, to_name = tn, to_type = tt,
        match = if (is.null(m)) NA else list(polarity = m$polarity, strength = m$strength,
                                             match_quality = m$match_quality,
-                                            probability = m$probability),
+                                            probability = m$probability,
+                                            source = m$source %||% NA_character_),
        relevance = calculate_enhanced_relevance(from_name = fn, to_name = tn,
                                                 from_type = ft, to_type = tt))
 }
@@ -330,7 +337,7 @@ s3 <- c(thing, "Qzx decline", "Qzx growth", "No qzx decline", "Qzx growth and de
 for (f in s3) for (t in s3) add_pol(f, t, "states", "impacts")
 # I-W reads the source's sentiment keywords.
 for (f in kw_phrase(c(negative_keywords, positive_keywords))) add_pol(f, thing, "impacts", "welfare")
-# No-rule pairs (default "+") and R-P ("-" always).
+# Every pair over small phrases (evidence only since v1.36.0: no KB hit, no sign).
 small <- c(thing, "Qzx decline", "Qzx growth")
 for (p in pairs10) for (f in small) for (t in small) add_pol(f, t, p[1], p[2])
 # KB-first polarity: every kept row of the worked example and of the stress
@@ -347,8 +354,8 @@ for (p in pairs10) {
   k <- paste(p, collapse = ">")
   sel <- pp == k & kb_free
   v <- vapply(pol[sel], function(r) r$polarity, "")
-  cat(sprintf("  %-22s rows %3d kb-free %3d  plus %3d minus %3d\n", k, sum(pp == k), sum(sel),
-              sum(v == "+"), sum(v == "-")))
+  cat(sprintf("  %-22s rows %3d kb-free %3d  plus %3d minus %3d  unsigned %3d\n", k, sum(pp == k),
+              sum(sel), sum(v == "+", na.rm = TRUE), sum(v == "-", na.rm = TRUE), sum(is.na(v))))
 }
 if (length(pol) < 150) stop("polarity coverage")
 

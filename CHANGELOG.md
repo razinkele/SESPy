@@ -2,6 +2,124 @@
 
 All notable changes to SESPy.
 
+## [Unreleased]
+
+### Added
+- 29 translation keys for the sign picker and unsigned connections (#41) in
+  all nine languages. Seven (`polarity.reinforcing`, `opposing`,
+  `choose_sign`, `from_source`, `affects`, `remove_link`,
+  `sign_dialog_title`) copy R v1.37.16's wording in every language, checked
+  against `tests/fixtures/r_v1_37_16_polarity_strings.json` (captured by
+  `scripts/capture_r_polarity_strings.py`); R's non-English strings still
+  await native-speaker review. The rest (`polarity.add_needs_sign`,
+  `rating_needs_sign`, `finish_needs_sign`, `isa.connection_*`, `import.*`
+  for the choose-signs step, preview and result, `load.unsigned_left_out`)
+  carry the English text in every language until translated.
+
+### Changed
+- **R parity pin moves from v1.35.6 to v1.37.16 (#41).** The K1/K1b
+  fixtures, the KB export and the template sync now record R v1.37.16
+  (eb7c33d); the k1b fixtures carry R's evidence-only signs
+  (`polarity_source`). The KB, the 7 converted templates and the English
+  strings are unchanged; 6 Lithuanian/Greek strings of
+  `translations/modules/response_measures.json` follow R. The 197 R paths
+  changed since v1.35.6 are triaged in `docs/parity/R_SYNC.md`.
+- **A connection without a `+`/`-` sign is never saved, and is left out on
+  load (#41).** `Project.to_dict` (so `save_project_atomic`,
+  `project_to_bytes`, autosave and MosaicSES) skips such a connection and
+  logs an error naming source -> target; the schema stamp is chosen from the
+  connections kept. On load, a connection whose `polarity` is `null` (or,
+  through `Project.from_dict` directly, any value other than `+`/`-`) is left
+  out of the project with a warning, instead of being loaded. The left-out
+  rows are in the new runtime-only `Project.unsigned_on_load` (one load only:
+  `replace`, `with_modified_now` and `from_isa` give `[]`; never saved), and
+  `validate_project_payload` lists them, with their position in the file's
+  `connections`, in the new `ValidationResult.unsigned` (`UnsignedRow`).
+  `load_sample` drops and logs them. A connection with no `polarity` key still
+  loads as `+`, now counted in one INFO line per load. A non-null bad
+  polarity (e.g. `"x"`) is still a validation error. No schema change.
+- **Consensus ignores ratings without a sign, and confidence breaks a tie
+  (#41).** In `recompute_consensus` a rating whose polarity is not `+` or `-`
+  no longer counts as a `-` vote. A tied vote is decided by the raters'
+  summed confidence per sign (`_rating_weight`) instead of defaulting to `+`;
+  only a tie in both the count and the confidence (or no signed rating at
+  all) keeps the connection's stored sign. Strength, confidence and delay
+  still use every rating.
+- **The Bayesian view and the contested marks ignore ratings without a sign
+  too (#41).** `_polarity_counts` (so `polarity_posterior`,
+  `uncertainty_scores(flip_mode="posterior")` and `bayes.link_params`) no
+  longer counts such a rating as `-`, and `connection_disagreement` and
+  `bayesian_contested` no longer read it as a disagreement. When none of the
+  ratings has a sign, the connection's stored sign is used. The strength
+  posterior and the strength and confidence spreads still use every rating.
+  `polarity_posterior`'s `n` counts the signed ratings.
+- **Excel/Kumu import: an explicit sign wins, and a row without one comes
+  back unsigned (#41).** Per row, `parse_excel` takes the first non-blank
+  polarity cell (stripped; `+`, `-` or U+2212), else a Kumu Label's first
+  character after stripping (`+`, `-` or U+2212, as R's
+  `import_label_polarity`), and only then the sign of a non-zero numeric
+  Strength. So `{Strength: 2, Polarity: "-"}` now imports as `-` (was `+`),
+  with a warning in `ValidationResult.warnings` naming the row when the two
+  signs differ; the numeric Strength still sets the strength. Polarity text
+  that is not a sign (e.g. `"positive"`) no longer fails the whole file: the
+  row is unsigned and a warning names the row and the value. A Label without
+  a leading sign (or no Label) no longer means `+`, and a Label is now
+  stripped (`" -"` is `-`). A Strength of 0 gives `weak` and no sign
+  (`fcm_weight_to_fields(0)` returns `(None, "weak")`). Unsigned rows keep
+  their strength, confidence, delay, description and magnitude, are left out
+  of the project and are listed in `ValidationResult.unsigned` at their row
+  position; a file whose rows are all unsigned is still valid.
+- **QSEM import: only `positive`/`negative`, in any capitalisation, give a
+  sign (#41).** A link whose `polarity` is absent, `neutral` or any other
+  value used to import as `+`; it now has no sign. `qsem_to_isa` returns it with `polarity=None`
+  (direct callers may now see `None`), and `build_project`/`parse_qsem`
+  leave it out of the project and list it in `ValidationResult.unsigned`,
+  keeping its strength and delay. `UnsignedRow.position` is the link's index
+  in `qsem_to_isa`'s connection list (skipped dangling/self-loop links take
+  no position), the same with or without a DAPSIWRM theme map. A file whose
+  links are all unsigned is still valid.
+- **Rule-based wizard scorer: a sign only from exact KB evidence, with its
+  citation (#41, R v1.37.16 `evidenced_polarity`).** A suggestion is signed
+  only when the knowledge base's single best match for the pair is exact,
+  has a `+`/`-` polarity and a non-blank citation; otherwise its polarity is
+  `None`. Synonym matches (also when a weaker exact entry exists), the
+  keyword/phrase heuristics, the per-pair type rules and the final `+` no
+  longer give a sign. `detect_polarity` returns `str | None`;
+  `_polarity_from_match(kb)` takes only the match and returns `(sign,
+  citation)`. `ConnectionSuggestion.polarity` is `str | None` and gains
+  `polarity_source` (the citation, `""` when unsigned; in memory only, never
+  saved); `KBMatch` gains `source` (last field). An unsigned suggestion's
+  rationale reads `<from> affects <to>`. Strength and confidence are
+  unchanged. The heuristic lists, `_analyze_polarity_phrase` and `_any_match`
+  are removed.
+- **Claude wizard backend: no sign from the model (#41 D6).** The
+  `record_connection_suggestions` schema drops `polarity` (no longer
+  allowed or required), and the system prompt drops the sign rules, the
+  worked sign examples and the polarity wording in the confidence rubric
+  and the one-per-pair rule; it now asks for a sign-neutral rationale
+  ("describe the mechanism, not its direction"). Every suggestion arrives
+  with `polarity=None` and `polarity_source=""`, so the user picks the sign.
+  `DropReason` loses `invalid_polarity` (eight members; `drops_by_reason`
+  still has every one as a key), and a stray `polarity` key from the model
+  is ignored, not dropped.
+- **`RuleTarget.rule_id` strings follow R's rules v1.2 numbering (#41).**
+  `link_rules.rule_id` (and `DAPSIWRM_ADJACENCY_RULES`) now give the numbers
+  of R's `DAPSIWRM_FRAMEWORK_RULES.md` v1.2 (R v1.36.0): GB->D "6-7" -> "6",
+  GB->R "8" -> "7", R->D "9" -> "8", R->A "10" -> "9", R->P "11" -> "10",
+  R->MPF "12" -> "11", R->R "14" -> "13", MPF->MPF "16" -> "15", P->P
+  "17" -> "16", A->A "18" -> "17"; "1"-"5" and "ExUP" are unchanged. No
+  rule's sign or validity changes. The docstrings now say the rule table
+  decides only which transitions are valid; `default_polarity` and
+  `seed_polarity` are marked legacy, pending removal.
+- **R template mapper: a link without a sign is refused (#41).**
+  `convert_r_template` raises `ValueError` ("`<key>: connections[<i>]
+  <from>-><to>: no polarity ...`") for a connection whose `polarity` is
+  absent or `null`, instead of defaulting it to `+` (R removed its
+  `%||% "+"`). This runs only in the template sync; the 7 R templates are
+  all signed, so the shipped templates do not change. A new test checks
+  that every connection in the 11 shipped templates (389 links) carries an
+  explicit `+`/`-`.
+
 ## [1.24.2] — 2026-12-23
 
 Two crashes on a confidence value that cannot be read. No schema change.

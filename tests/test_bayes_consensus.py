@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 from scipy.stats import beta as _beta
@@ -53,6 +54,49 @@ def test_polarity_counts_matches_posterior_parameters():
 def test_rating_weight_clamps():
     assert network._rating_weight(Rating("r", confidence=9)) == 1.0
     assert network._rating_weight(Rating("r", confidence=0)) == 0.2
+
+
+def test_null_rating_is_ignored():
+    # A rating without a sign casts no vote, so the one '+' wins.
+    c = network.recompute_consensus(replace(_conn(
+        Rating("r1", polarity="+"), Rating("r2", polarity=None),
+        Rating("r3", polarity=None)), polarity="-"))
+    assert c.polarity == "+"
+
+
+def test_no_valid_rating_keeps_sign():
+    c = network.recompute_consensus(replace(_conn(
+        Rating("r1", polarity=None, confidence=5),
+        Rating("r2", polarity=None, confidence=1)), polarity="-"))
+    assert c.polarity == "-"
+    assert c.confidence == 3      # strength/confidence still use every rating
+    c = network.recompute_consensus(_conn(Rating("r1", polarity=None)))
+    assert c.polarity == "+"
+
+
+def test_count_tie_broken_by_confidence():
+    c = network.recompute_consensus(_conn(
+        Rating("r1", polarity="+", confidence=1),
+        Rating("r2", polarity="-", confidence=5)))
+    assert c.polarity == "-"
+
+
+def test_exact_double_tie_keeps_stored_sign():
+    tied = (Rating("r1", polarity="+", confidence=3),
+            Rating("r2", polarity="-", confidence=3))
+    assert network.recompute_consensus(
+        replace(_conn(*tied), polarity="-")).polarity == "-"
+    assert network.recompute_consensus(_conn(*tied)).polarity == "+"
+    # 0.6+0.4+0.2 != 0.4+0.4+0.4 in floats; still an exact tie in confidence.
+    tied3 = (Rating("a", polarity="+", confidence=3),
+             Rating("b", polarity="+", confidence=2),
+             Rating("c", polarity="+", confidence=1),
+             Rating("d", polarity="-", confidence=2),
+             Rating("e", polarity="-", confidence=2),
+             Rating("f", polarity="-", confidence=2))
+    assert network.recompute_consensus(
+        replace(_conn(*tied3), polarity="-")).polarity == "-"
+    assert network.recompute_consensus(_conn(*tied3)).polarity == "+"
 
 
 def test_strength_posterior_no_ratings_is_flat_prior():
@@ -145,14 +189,16 @@ def test_flip_prob_posterior_mode_is_prob_stored_sign_wrong_and_falls_with_agree
 
 
 def test_flip_prob_posterior_mode_uses_the_stored_sign_not_the_posterior_mode():
-    # recompute_consensus is an UNWEIGHTED majority (tie -> '+'); the posterior
-    # weights by confidence. Here the stored sign is '+' but the posterior says
-    # p_plus = 0.375, so the stored sign is wrong with probability 0.625 —
-    # NOT min(p, 1-p) = 0.375.
+    # recompute_consensus is a majority by count (confidence only breaks a
+    # tie); the posterior weights every vote by confidence. Two '+'(1) against
+    # one '-'(5): the stored sign is '+' but the posterior says
+    # p_plus = 1.4/3.4, so the stored sign is wrong with probability 2/3.4 —
+    # NOT min(p, 1-p) = 1.4/3.4.
     c = network.recompute_consensus(Connection("A", "B", ratings=[
-        Rating("r1", polarity="+", confidence=1), Rating("r2", polarity="-", confidence=5)]))
+        Rating("r1", polarity="+", confidence=1), Rating("r2", polarity="+", confidence=1),
+        Rating("r3", polarity="-", confidence=5)]))
     assert c.polarity == "+"
-    assert math.isclose(network._flip_prob(c, 0.5, "posterior"), 0.625)
+    assert math.isclose(network._flip_prob(c, 0.5, "posterior"), 2 / 3.4)
 
 
 def test_flip_prob_posterior_mode_falls_back_when_unrated():
@@ -175,3 +221,41 @@ def test_uncertainty_scores_default_mode_unchanged_and_posterior_mode_runs():
 def test_uncertainty_scores_rejects_unknown_flip_mode():
     with pytest.raises(ValueError):
         network.uncertainty_scores(_isa([Connection("A", "B")]), n_samples=5, flip_mode="x")
+
+
+# Ratings without a sign in the posterior and the contested tests (#41).
+def test_unsigned_rating_is_no_vote_in_posterior():
+    one = _conn(Rating("r1", polarity="+", confidence=5))
+    c = _conn(Rating("r1", polarity="+", confidence=5),
+              Rating("r2", polarity=None, confidence=5),
+              Rating("r3", polarity="?", confidence=5))
+    assert network._polarity_counts(c) == (2.0, 1.0)
+    assert network.polarity_posterior(c) == network.polarity_posterior(one)
+    assert network.polarity_posterior(c)["n"] == 1            # signed ratings only
+    assert network.strength_posterior(c)["n"] == 3            # strength: all of them
+
+
+def test_unsigned_rating_does_not_contest_the_sign():
+    c = _conn(Rating("r1", polarity="+", confidence=5, strength="weak"),
+              Rating("r2", polarity=None, confidence=1, strength="strong"))
+    assert network.connection_disagreement(c) == {
+        "polarity_contested": False, "strength_spread": 2.0, "confidence_spread": 4.0}
+    assert network.bayesian_contested(c) is False
+    assert network.displayed_pairs([c], contested_only=True) == []
+    # A real +/- split stays contested beside an unsigned rating.
+    split = _conn(Rating("r1", polarity="+"), Rating("r2", polarity="-"),
+                  Rating("r3", polarity=None))
+    assert network.connection_disagreement(split)["polarity_contested"] is True
+    assert network.bayesian_contested(split) is True
+
+
+@pytest.mark.parametrize("stored", ["+", "-"])
+def test_only_unsigned_ratings_keep_the_stored_sign(stored):
+    """No signed rating is no evidence: the 50/50 prior must not become a
+    '+', nor flip the edge half of the time. Strength is still rated."""
+    c = replace(_conn(Rating("r1", polarity=None, confidence=5, strength="strong"),
+                      Rating("r2", polarity=None, confidence=5, strength="strong")),
+                polarity=stored)
+    out = network.bayesian_consensus(c)
+    assert (out.polarity, out.confidence, out.strength) == (stored, 3, "strong")
+    assert network._flip_prob(c, 0.5, "posterior") == network._perturb_prob(3, 0.5)

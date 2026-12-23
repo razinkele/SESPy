@@ -7,7 +7,7 @@
 # this script's own location. Every value is recorded by calling R's own
 # functions; nothing is computed on the Python side.
 
-K1_TAG <- "v1.35.6"
+K1_TAG <- "v1.37.16"
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1) stop("usage: Rscript scripts/capture_k1_fixtures.R <R_APP>")

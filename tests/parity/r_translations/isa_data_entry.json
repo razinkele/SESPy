@@ -132,17 +132,6 @@
       "no": "KI-foreslåtte alternativer",
       "el": "Επιλογές που προτείνονται από τεχνητή νοημοσύνη"
     },
-    "modules.isa.ai_assistant.all_connections_approved": {
-      "en": "All connections approved!",
-      "es": "¡Todas las conexiones aprobadas!",
-      "fr": "Toutes les connexions approuvées !",
-      "de": "Alle Anschlüsse genehmigt!",
-      "lt": "Visos jungtys patvirtintos!",
-      "pt": "Todas as conexões aprovadas!",
-      "it": "Tutti i collegamenti approvati!",
-      "no": "Alle tilkoblinger godkjent!",
-      "el": "Όλα Συνδέσεις approved!"
-    },
     "modules.isa.ai_assistant.analyzing_your_elements_and_generating_connections": {
       "en": "Analyzing your elements and generating connections...",
       "es": "Analizando tus elementos y generando conexiones...",
@@ -185,7 +174,7 @@
       "pt": "Escolha um cenário pré-construído:",
       "it": "Scegli uno scenario predefinito:",
       "no": "Velg et ferdigbygget scenario:",
-      "el": "Επιλέξτε a pre-built scenario:"
+      "el": "Επιλέξτε ένα έτοιμο σενάριο:"
     },
     "modules.isa.ai_assistant.click_to_selectdeselect_multiple_selections_allowed": {
       "en": "Click to select/deselect. Multiple selections allowed.",
@@ -273,7 +262,7 @@
       "pt": "conexões salvas! Navegando para o painel...",
       "it": "connessioni salvate! Navigazione alla dashboard...",
       "no": "tilkoblinger lagret! Navigerer til kontrollpanelet...",
-      "el": "Συνδέσεις saved! Navigating to dashboard..."
+      "el": "συνδέσεις αποθηκεύτηκαν! Μετάβαση στον πίνακα ελέγχου..."
     },
     "modules.isa.ai_assistant.connections_transferred_to_isa_data_entry": {
       "en": "connections saved to the project. Open 'SES Visualization' to see the diagram.",
@@ -361,7 +350,7 @@
       "pt": "Continuar para Mudanças de Estado",
       "it": "Continua con Cambiamenti di stato",
       "no": "Fortsett til tilstandsendringer",
-      "el": "Συνέχεια to State Changes"
+      "el": "Συνέχεια στις αλλαγές κατάστασης"
     },
     "modules.isa.ai_assistant.continue_to_welfare": {
       "en": "Continue to Welfare",
@@ -405,14 +394,14 @@
       "pt": "Você quer restaurá-lo?",
       "it": "Vuoi ripristinarlo?",
       "no": "Vil du gjenopprette den?",
-      "el": "Θέλετε to restore it?"
+      "el": "Θέλετε να την επαναφέρετε;"
     },
     "modules.isa.ai_assistant.drivers_societal_needs": {
       "en": "Drivers - Societal Needs",
       "es": "Impulsores: necesidades sociales",
       "fr": "Facteurs - Besoins sociétaux",
       "de": "Treiber – gesellschaftliche Bedürfnisse",
-      "lt": "Vairuotojai – visuomenės poreikiai",
+      "lt": "Veiksniai – visuomenės poreikiai",
       "pt": "Motivadores - Necessidades Sociais",
       "it": "Driver: bisogni della società",
       "no": "Drivkrefter - Samfunnsbehov",
@@ -515,7 +504,7 @@
       "pt": "Impactos - Efeitos nos Serviços Ecossistêmicos",
       "it": "Impatti – Effetti sui Servizi Ecosistemici",
       "no": "Påvirkninger - Effekter på økosystemtjenester",
-      "el": "Επιπτώσεις - Effects on Ecosystem Services"
+      "el": "Επιπτώσεις - Επιδράσεις στις υπηρεσίες οικοσυστήματος"
     },
     "modules.isa.ai_assistant.load_example_template": {
       "en": "Load Example Template",
@@ -636,7 +625,7 @@
       "pt": "Outro (insira o seu)",
       "it": "Altro (inserisci il tuo)",
       "no": "Annet (skriv inn eget)",
-      "el": "Άλλο (enter your own)"
+      "el": "Άλλο (εισαγάγετε το δικό σας)"
     },
     "modules.isa.ai_assistant.overfishing_in_coastal_waters": {
       "en": "Overfishing in Coastal Waters",
@@ -724,7 +713,7 @@
       "pt": "Restaure sua última sessão salva",
       "it": "Ripristina l'ultima sessione salvata",
       "no": "Gjenopprett din siste lagrede økt",
-      "el": "Επαναφορά your last saved session"
+      "el": "Επαναφορά της τελευταίας αποθηκευμένης συνεδρίας σας"
     },
     "modules.isa.ai_assistant.review_each_connection_below_and_approve_or_reject_them": {
       "en": "Review each connection below and approve or reject them.",
@@ -790,7 +779,7 @@
       "pt": "Salve seu progresso atual no armazenamento do navegador",
       "it": "Salva i tuoi progressi attuali nella memoria del browser",
       "no": "Lagre din nåværende fremdrift i nettleserlagring",
-      "el": "Αποθήκευση your current progress to browser storage"
+      "el": "Αποθήκευση της τρέχουσας προόδου σας στον χώρο αποθήκευσης του περιηγητή"
     },
     "modules.isa.ai_assistant.seconds_ago": {
       "en": "seconds ago",
@@ -944,7 +933,7 @@
       "pt": "Digite sua resposta aqui...",
       "it": "Scrivi la tua risposta qui...",
       "no": "Skriv inn svaret ditt her...",
-      "el": "Πληκτρολογήστε your answer here..."
+      "el": "Πληκτρολογήστε την απάντησή σας εδώ..."
     },
     "modules.isa.ai_assistant.welfare": {
       "en": "Welfare:",
@@ -966,7 +955,7 @@
       "pt": "Bem-estar - Efeitos no bem-estar humano",
       "it": "Welfare: effetti sul benessere umano",
       "no": "Velferd - Effekter på menneskelig trivsel",
-      "el": "Ευημερία - Human Well-being Effects"
+      "el": "Ευημερία - Επιδράσεις στην ανθρώπινη ευημερία"
     },
     "modules.isa.ai_assistant.what_type_of_marine_ecosystem_are_you_studying": {
       "en": "What type of marine ecosystem are you studying?",
@@ -1021,7 +1010,7 @@
       "pt": "Tem certeza de que deseja recomeçar? Todo o progresso atual será perdido.",
       "it": "Sei sicuro di voler ricominciare da capo? Tutti i progressi attuali andranno persi.",
       "no": "Er du sikker på at du vil starte på nytt? All nåværende fremdrift vil gå tapt.",
-      "el": "Είστε σίγουροι you want to start over? All current progress will be lost."
+      "el": "Είστε σίγουροι ότι θέλετε να ξεκινήσετε από την αρχή; Όλη η τρέχουσα πρόοδος θα χαθεί."
     },
     "modules.isa.click_quick_options_to_add_more_or_click_the_green": {
       "en": "Click quick options to add more, or click the green button to continue.",
@@ -1043,84 +1032,84 @@
       "pt": "Modelo de Turismo Costeiro carregado com exemplos de conexões!",
       "it": "Modello di turismo costiero caricato con collegamenti di esempio!",
       "no": "Kystturismemal lastet med eksempeltilkoblinger!",
-      "el": "Παράκτιο Tourism template loaded with example connections!"
+      "el": "Το πρότυπο Παράκτιου Τουρισμού φορτώθηκε με παραδείγματα συνδέσεων!"
     },
-    "modules.isa.complete_columns_ac_am_in_the_master_dat_sheet_lin": {
-      "en": "Complete columns AC-AM in the Master Data Sheet. Link Pressures to MPF from Exercise 2b.",
-      "es": "Complete las columnas AC-AM en la Hoja de Datos Maestra. Vincule Presiones con PFM del Ejercicio 2b.",
-      "fr": "Remplissez les colonnes AC-AM dans la Feuille de Données Principale. Liez les Pressions aux PFM de l'Exercice 2b.",
-      "de": "Vervollständigen Sie die Spalten AC-AM im Master-Datenblatt. Verknüpfen Sie Belastungen mit MPF aus Übung 2b.",
-      "lt": "Užpildykite AC-AM stulpelius Pagrindinėje duomenų lentelėje. Susieti Spaudimus su JPF iš Pratimo 2b.",
-      "pt": "Complete as colunas AC-AM na Folha de Dados Mestre. Ligue Pressões aos PFM do Exercício 2b.",
-      "it": "Completare le colonne AC-AM nel Foglio Dati Principale. Collegare le Pressioni ai PFM dell'Esercizio 2b.",
-      "no": "Fyll ut kolonnene AC-AM i hoveddataarket. Koble press til MPF fra øvelse 2b.",
-      "el": "Ολοκληρώθηκε columns AC-AM in the Master Data Sheet. Link Pressures to MPF from Exercise 2b."
+    "modules.isa.data_entry.instructions.ex3": {
+      "en": "Add the pressures that change these marine processes. In \"Linked to MPF\", choose the marine processes from Exercise 2b that each pressure affects.",
+      "es": "Añada las presiones que alteran estos procesos marinos. En «Vinculado a MPF», elija los procesos marinos del Ejercicio 2b a los que afecta cada presión.",
+      "fr": "Ajoutez les pressions qui modifient ces processus marins. Dans « Lié aux MPF », choisissez les processus marins de l'Exercice 2b affectés par chaque pression.",
+      "de": "Fügen Sie die Belastungen hinzu, die diese marinen Prozesse verändern. Wählen Sie unter „Verknüpft mit MPF“ die marinen Prozesse aus Übung 2b, auf die jede Belastung wirkt.",
+      "lt": "Pridėkite spaudimus, kurie keičia šiuos jūrinius procesus. Lauke „Susieta su MPF“ pasirinkite 2b pratimo jūrinius procesus, kuriuos veikia kiekvienas spaudimas.",
+      "pt": "Adicione as pressões que alteram estes processos marinhos. Em «Ligado a MPF», escolha os processos marinhos do Exercício 2b afetados por cada pressão.",
+      "it": "Aggiungere le pressioni che modificano questi processi marini. In «Collegato a MPF», scegliere i processi marini dell'Esercizio 2b su cui agisce ciascuna pressione.",
+      "no": "Legg til påvirkningene som endrer disse marine prosessene. Under «Koblet til MPF» velger du de marine prosessene fra øvelse 2b som hver påvirkning virker på.",
+      "el": "Προσθέστε τις πιέσεις που μεταβάλλουν αυτές τις θαλάσσιες διεργασίες. Στο «Συνδεδεμένο με ΘΔΛ», επιλέξτε τις θαλάσσιες διεργασίες της Άσκησης 2b που επηρεάζει κάθε πίεση."
     },
-    "modules.isa.complete_columns_ao_ay_in_the_master_dat_sheet_lin": {
-      "en": "Complete columns AO-AY in the Master Data Sheet. Link Activities to Pressures from Exercise 3.",
-      "es": "Complete las columnas AO-AY en la Hoja de Datos Maestra. Vincule Actividades con Presiones del Ejercicio 3.",
-      "fr": "Remplissez les colonnes AO-AY dans la Feuille de Données Principale. Liez les Activités aux Pressions de l'Exercice 3.",
-      "de": "Vervollständigen Sie die Spalten AO-AY im Master-Datenblatt. Verknüpfen Sie Aktivitäten mit Belastungen aus Übung 3.",
-      "lt": "Užpildykite AO-AY stulpelius Pagrindinėje duomenų lentelėje. Susieti Veiklas su Spaudimais iš Pratimo 3.",
-      "pt": "Complete as colunas AO-AY na Folha de Dados Mestre. Ligue Atividades às Pressões do Exercício 3.",
-      "it": "Completare le colonne AO-AY nel Foglio Dati Principale. Collegare le Attività alle Pressioni dell'Esercizio 3.",
-      "no": "Fyll ut kolonnene AO-AY i hoveddataarket. Koble aktiviteter til press fra øvelse 3.",
-      "el": "Ολοκληρώθηκε columns AO-AY in the Master Data Sheet. Link Activities to Pressures from Exercise 3."
+    "modules.isa.data_entry.instructions.ex4": {
+      "en": "Add the human activities that cause these pressures. In \"Linked to Pressure\", choose the pressures from Exercise 3 that each activity causes.",
+      "es": "Añada las actividades humanas que causan estas presiones. En «Vinculado a presión», elija las presiones del Ejercicio 3 que causa cada actividad.",
+      "fr": "Ajoutez les activités humaines qui causent ces pressions. Dans « Lié à la pression », choisissez les pressions de l'Exercice 3 causées par chaque activité.",
+      "de": "Fügen Sie die menschlichen Aktivitäten hinzu, die diese Belastungen verursachen. Wählen Sie unter „Verknüpft mit Belastung“ die Belastungen aus Übung 3, die jede Aktivität verursacht.",
+      "lt": "Pridėkite žmonių veiklas, kurios sukelia šiuos spaudimus. Lauke „Susieta su spaudimu“ pasirinkite 3 pratimo spaudimus, kuriuos sukelia kiekviena veikla.",
+      "pt": "Adicione as atividades humanas que causam estas pressões. Em «Ligado a pressão», escolha as pressões do Exercício 3 causadas por cada atividade.",
+      "it": "Aggiungere le attività umane che causano queste pressioni. In «Collegato alla pressione», scegliere le pressioni dell'Esercizio 3 causate da ciascuna attività.",
+      "no": "Legg til de menneskelige aktivitetene som forårsaker disse påvirkningene. Under «Koblet til press» velger du påvirkningene fra øvelse 3 som hver aktivitet forårsaker.",
+      "el": "Προσθέστε τις ανθρώπινες δραστηριότητες που προκαλούν αυτές τις πιέσεις. Στο «Συνδεδεμένο με πίεση», επιλέξτε τις πιέσεις της Άσκησης 3 που προκαλεί κάθε δραστηριότητα."
     },
-    "modules.isa.complete_columns_b_h_in_the_master_dat_sheet_each_": {
-      "en": "Complete columns B-H in the Master Data Sheet. Each Good/Benefit should have a unique ID and classification.",
-      "es": "Complete las columnas B-H en la Hoja de Datos Maestra. Cada Bien/Beneficio debe tener un ID único y clasificación.",
-      "fr": "Remplissez les colonnes B-H dans la Feuille de Données Principale. Chaque Bien/Avantage doit avoir un ID unique et une classification.",
-      "de": "Vervollständigen Sie die Spalten B-H im Master-Datenblatt. Jedes Gut/Vorteil sollte eine eindeutige ID und Klassifizierung haben.",
-      "lt": "Užpildykite B-H stulpelius Pagrindinėje duomenų lentelėje. Kiekviena Gėrybė/Nauda turėtų turėti unikalų ID ir klasifikaciją.",
-      "pt": "Complete as colunas B-H na Folha de Dados Mestre. Cada Bem/Benefício deve ter um ID único e classificação.",
-      "it": "Completare le colonne B-H nel Foglio Dati Principale. Ogni Bene/Beneficio deve avere un ID univoco e una classificazione.",
-      "no": "Fyll ut kolonnene B-H i hoveddataarket. Hvert gode/fordel bør ha en unik ID og klassifisering.",
-      "el": "Ολοκληρώθηκε columns B-H in the Master Data Sheet. Each Good/Benefit should have a unique ID and classification."
+    "modules.isa.data_entry.instructions.ex1": {
+      "en": "Add one entry for each good or benefit people get from the marine environment. Choose its type and, where you can, add the stakeholders who benefit, its importance and its trend.",
+      "es": "Añada una entrada por cada bien o beneficio que las personas obtienen del medio marino. Elija su tipo y, si puede, indique las partes interesadas que se benefician, su importancia y su tendencia.",
+      "fr": "Ajoutez une entrée pour chaque bien ou avantage que les personnes tirent du milieu marin. Choisissez son type et, si possible, indiquez les parties prenantes qui en bénéficient, son importance et sa tendance.",
+      "de": "Legen Sie für jedes Gut und jeden Nutzen, den Menschen aus der Meeresumwelt ziehen, einen Eintrag an. Wählen Sie den Typ und geben Sie nach Möglichkeit die begünstigten Akteure, die Bedeutung und den Trend an.",
+      "lt": "Kiekvienai gėrybei ar naudai, kurią žmonės gauna iš jūrinės aplinkos, pridėkite atskirą įrašą. Pasirinkite jos tipą ir, jei galite, nurodykite suinteresuotąsias šalis, kurioms ji naudinga, jos svarbą ir tendenciją.",
+      "pt": "Adicione uma entrada para cada bem ou benefício que as pessoas obtêm do meio marinho. Escolha o seu tipo e, se puder, indique as partes interessadas que beneficiam, a sua importância e a sua tendência.",
+      "it": "Aggiungere una voce per ogni bene o beneficio che le persone ottengono dall'ambiente marino. Sceglierne il tipo e, se possibile, indicare i portatori di interesse che ne beneficiano, l'importanza e la tendenza.",
+      "no": "Legg til én oppføring for hvert gode eller hver fordel folk får fra havmiljøet. Velg type og, om mulig, legg til interessentene som har nytte av det, viktigheten og trenden.",
+      "el": "Προσθέστε μία καταχώριση για κάθε αγαθό ή όφελος που αποκομίζουν οι άνθρωποι από το θαλάσσιο περιβάλλον. Επιλέξτε τον τύπο του και, αν μπορείτε, προσθέστε τους ενδιαφερόμενους που ωφελούνται, τη σημασία και την τάση του."
     },
-    "modules.isa.complete_columns_bc_bk_in_the_master_dat_sheet_lin": {
-      "en": "Complete columns BC-BK in the Master Data Sheet. Link Drivers to Activities from Exercise 4.",
-      "es": "Complete las columnas BC-BK en la Hoja de Datos Maestra. Vincule Impulsores con Actividades del Ejercicio 4.",
-      "fr": "Remplissez les colonnes BC-BK dans la Feuille de Données Principale. Liez les Facteurs aux Activités de l'Exercice 4.",
-      "de": "Vervollständigen Sie die Spalten BC-BK im Master-Datenblatt. Verknüpfen Sie Treiber mit Aktivitäten aus Übung 4.",
-      "lt": "Užpildykite BC-BK stulpelius Pagrindinėje duomenų lentelėje. Susieti Veiksnius su Veiklomis iš Pratimo 4.",
-      "pt": "Complete as colunas BC-BK na Folha de Dados Mestre. Ligue Impulsores às Atividades do Exercício 4.",
-      "it": "Completare le colonne BC-BK nel Foglio Dati Principale. Collegare i Fattori alle Attività dell'Esercizio 4.",
-      "no": "Fyll ut kolonnene BC-BK i hoveddataarket. Koble drivkrefter til aktiviteter fra øvelse 4.",
-      "el": "Ολοκληρώθηκε columns BC-BK in the Master Data Sheet. Link Drivers to Activities from Exercise 4."
+    "modules.isa.data_entry.instructions.ex5": {
+      "en": "Add the drivers that lead people to carry out these activities. In \"Linked to Activity\", choose the activities from Exercise 4 that each driver leads to.",
+      "es": "Añada los impulsores que llevan a las personas a realizar estas actividades. En «Vinculado a actividad», elija las actividades del Ejercicio 4 a las que da lugar cada impulsor.",
+      "fr": "Ajoutez les moteurs qui amènent les personnes à mener ces activités. Dans « Lié à l'activité », choisissez les activités de l'Exercice 4 auxquelles conduit chaque moteur.",
+      "de": "Fügen Sie die Treiber hinzu, die Menschen zu diesen Aktivitäten veranlassen. Wählen Sie unter „Verknüpft mit Aktivität“ die Aktivitäten aus Übung 4, zu denen jeder Treiber führt.",
+      "lt": "Pridėkite veiksnius, kurie skatina žmones vykdyti šias veiklas. Lauke „Susieta su veikla“ pasirinkite 4 pratimo veiklas, kurias lemia kiekvienas veiksnys.",
+      "pt": "Adicione os fatores determinantes que levam as pessoas a realizar estas atividades. Em «Ligado a atividade», escolha as atividades do Exercício 4 a que cada fator conduz.",
+      "it": "Aggiungere i fattori determinanti che spingono le persone a svolgere queste attività. In «Collegato all'attività», scegliere le attività dell'Esercizio 4 a cui porta ciascun fattore.",
+      "no": "Legg til drivkreftene som får folk til å utføre disse aktivitetene. Under «Koblet til aktivitet» velger du aktivitetene fra øvelse 4 som hver drivkraft fører til.",
+      "el": "Προσθέστε τους κινητήριους παράγοντες που οδηγούν τους ανθρώπους σε αυτές τις δραστηριότητες. Στο «Συνδεδεμένο με δραστηριότητα», επιλέξτε τις δραστηριότητες της Άσκησης 4 στις οποίες οδηγεί κάθε παράγοντας."
     },
-    "modules.isa.complete_columns_l_r_in_the_master_dat_sheet_link_": {
-      "en": "Complete columns L-R in the Master Data Sheet. Link ES to the G&B identified in Exercise 1.",
-      "es": "Complete las columnas L-R en la Hoja de Datos Maestra. Vincule SE con los B&B identificados en el Ejercicio 1.",
-      "fr": "Remplissez les colonnes L-R dans la Feuille de Données Principale. Liez les SE aux B&A identifiés dans l'Exercice 1.",
-      "de": "Vervollständigen Sie die Spalten L-R im Master-Datenblatt. Verknüpfen Sie ÖL mit den in Übung 1 identifizierten G&V.",
-      "lt": "Užpildykite L-R stulpelius Pagrindinėje duomenų lentelėje. Susieti EP su Pratime 1 nustatytomis G&N.",
-      "pt": "Complete as colunas L-R na Folha de Dados Mestre. Ligue SE aos B&B identificados no Exercício 1.",
-      "it": "Completare le colonne L-R nel Foglio Dati Principale. Collegare i SE ai B&B identificati nell'Esercizio 1.",
-      "no": "Fyll ut kolonnene L-R i hoveddataarket. Koble ØT til G&F identifisert i øvelse 1.",
-      "el": "Ολοκληρώθηκε columns L-R in the Master Data Sheet. Link ES to the G&B identified in Exercise 1."
+    "modules.isa.data_entry.instructions.ex2a": {
+      "en": "Add the ecosystem services that produce these goods and benefits. In \"Linked to G&B\", choose the goods and benefits from Exercise 1 that each service supports.",
+      "es": "Añada los servicios ecosistémicos que producen estos bienes y beneficios. En «Vinculado a G&B», elija los bienes y beneficios del Ejercicio 1 a los que contribuye cada servicio.",
+      "fr": "Ajoutez les services écosystémiques qui produisent ces biens et avantages. Dans « Lié aux G&B », choisissez les biens et avantages de l'Exercice 1 auxquels contribue chaque service.",
+      "de": "Fügen Sie die Ökosystemleistungen hinzu, die diese Güter und Nutzen erbringen. Wählen Sie unter „Verknüpft mit G&B“ die Güter und Nutzen aus Übung 1, zu denen jede Leistung beiträgt.",
+      "lt": "Pridėkite ekosistemų paslaugas, kurios teikia šias gėrybes ir naudą. Lauke „Susieta su G&B“ pasirinkite 1 pratimo gėrybes ir naudą, kurias teikia kiekviena paslauga.",
+      "pt": "Adicione os serviços ecossistémicos que produzem estes bens e benefícios. Em «Ligado a G&B», escolha os bens e benefícios do Exercício 1 para os quais cada serviço contribui.",
+      "it": "Aggiungere i servizi ecosistemici che producono questi beni e benefici. In «Collegato a G&B», scegliere i beni e benefici dell'Esercizio 1 a cui contribuisce ciascun servizio.",
+      "no": "Legg til økosystemtjenestene som gir disse godene og fordelene. Under «Koblet til G&F» velger du godene og fordelene fra øvelse 1 som hver tjeneste bidrar til.",
+      "el": "Προσθέστε τις οικοσυστημικές υπηρεσίες που παράγουν αυτά τα αγαθά και οφέλη. Στο «Συνδεδεμένο με Α&Ο», επιλέξτε τα αγαθά και οφέλη της Άσκησης 1 στα οποία συμβάλλει κάθε υπηρεσία."
     },
-    "modules.isa.complete_columns_u_aa_in_the_master_dat_sheet_link": {
-      "en": "Complete columns U-AA in the Master Data Sheet. Link MPF to ES from Exercise 2a.",
-      "es": "Complete las columnas U-AA en la Hoja de Datos Maestra. Vincule PFM con SE del Ejercicio 2a.",
-      "fr": "Remplissez les colonnes U-AA dans la Feuille de Données Principale. Liez PFM aux SE de l'Exercice 2a.",
-      "de": "Vervollständigen Sie die Spalten U-AA im Master-Datenblatt. Verknüpfen Sie MPF mit ÖL aus Übung 2a.",
-      "lt": "Užpildykite U-AA stulpelius Pagrindinėje duomenų lentelėje. Susieti JPF su EP iš Pratimo 2a.",
-      "pt": "Complete as colunas U-AA na Folha de Dados Mestre. Ligue PFM aos SE do Exercício 2a.",
-      "it": "Completare le colonne U-AA nel Foglio Dati Principale. Collegare PFM ai SE dell'Esercizio 2a.",
-      "no": "Fyll ut kolonnene U-AA i hoveddataarket. Koble MPF til ØT fra øvelse 2a.",
-      "el": "Ολοκληρώθηκε columns U-AA in the Master Data Sheet. Link MPF to ES from Exercise 2a."
+    "modules.isa.data_entry.instructions.ex2b": {
+      "en": "Add the marine processes and functions that sustain these ecosystem services. In \"Linked to ES\", choose the ecosystem services from Exercise 2a that each process supports.",
+      "es": "Añada los procesos y funciones marinos que sostienen estos servicios ecosistémicos. En «Vinculado a ES», elija los servicios ecosistémicos del Ejercicio 2a que sostiene cada proceso.",
+      "fr": "Ajoutez les processus et fonctions marins qui soutiennent ces services écosystémiques. Dans « Lié aux ES », choisissez les services écosystémiques de l'Exercice 2a que soutient chaque processus.",
+      "de": "Fügen Sie die marinen Prozesse und Funktionen hinzu, die diese Ökosystemleistungen tragen. Wählen Sie unter „Verknüpft mit ES“ die Ökosystemleistungen aus Übung 2a, die jeder Prozess trägt.",
+      "lt": "Pridėkite jūrinius procesus ir funkcijas, kurie palaiko šias ekosistemų paslaugas. Lauke „Susieta su ES“ pasirinkite 2a pratimo ekosistemų paslaugas, kurias palaiko kiekvienas procesas.",
+      "pt": "Adicione os processos e funções marinhos que sustentam estes serviços ecossistémicos. Em «Ligado a ES», escolha os serviços ecossistémicos do Exercício 2a que cada processo sustenta.",
+      "it": "Aggiungere i processi e le funzioni marine che sostengono questi servizi ecosistemici. In «Collegato a ES», scegliere i servizi ecosistemici dell'Esercizio 2a sostenuti da ciascun processo.",
+      "no": "Legg til de marine prosessene og funksjonene som opprettholder disse økosystemtjenestene. Under «Koblet til ØT» velger du økosystemtjenestene fra øvelse 2a som hver prosess opprettholder.",
+      "el": "Προσθέστε τις θαλάσσιες διεργασίες και λειτουργίες που στηρίζουν αυτές τις οικοσυστημικές υπηρεσίες. Στο «Συνδεδεμένο με ΥΟ», επιλέξτε τις οικοσυστημικές υπηρεσίες της Άσκησης 2a που στηρίζει κάθε διεργασία."
     },
     "modules.isa.complete_the_feedback_loop_by_linking_drivers_back": {
-      "en": "Complete the feedback loop by linking Drivers back to Goods & Benefits.",
-      "es": "Complete el bucle de retroalimentación vinculando los Impulsores con los Bienes y Beneficios.",
-      "fr": "Complétez la boucle de rétroaction en reliant les Facteurs aux Biens et Avantages.",
-      "de": "Schließen Sie die Rückkopplungsschleife, indem Sie Treiber mit Gütern und Vorteilen verknüpfen.",
-      "lt": "Užbaikite grįžtamojo ryšio ciklą susiedami Veiksnius su Gėrybėmis ir Nauda.",
-      "pt": "Complete o ciclo de feedback ligando os Impulsores aos Bens e Benefícios.",
-      "it": "Completare il ciclo di feedback collegando i Fattori ai Beni e Benefici.",
-      "no": "Fullfør tilbakekoblingsløkken ved å koble drivkrefter tilbake til goder og fordeler.",
-      "el": "Ολοκληρώθηκε the feedback loop by linking Drivers back to Goods & Benefits."
+      "en": "Complete the feedback loop by linking Goods & Benefits back to the Drivers they influence.",
+      "es": "Complete el bucle de retroalimentación vinculando los Bienes y Beneficios con los Impulsores en los que influyen.",
+      "fr": "Complétez la boucle de rétroaction en reliant les Biens et Avantages aux Facteurs qu'ils influencent.",
+      "de": "Schließen Sie die Rückkopplungsschleife, indem Sie Güter und Vorteile mit den Treibern verknüpfen, auf die sie Einfluss haben.",
+      "lt": "Užbaikite grįžtamojo ryšio ciklą susiedami Gėrybes ir Naudą su Veiksniais, kuriuos jos veikia.",
+      "pt": "Complete o ciclo de feedback ligando os Bens e Benefícios aos Impulsores que estes influenciam.",
+      "it": "Completare il ciclo di feedback collegando i Beni e Benefici ai Fattori su cui influiscono.",
+      "no": "Fullfør tilbakekoblingsløkken ved å koble goder og fordeler tilbake til drivkreftene de påvirker.",
+      "el": "Ολοκληρώστε τον βρόχο ανατροφοδότησης συνδέοντας τα αγαθά και οφέλη με τις κινητήριες δυνάμεις τις οποίες επηρεάζουν."
     },
     "modules.isa.comprehensive_guides_for_using_the_isa_dat_entry_m": {
       "en": "Comprehensive guides for using the ISA Data Entry module:",
@@ -1406,7 +1395,7 @@
       "pt": "Criação e Exportação de Diagramas de Ciclos Causais",
       "it": "Creazione ed Esportazione di Diagrammi di Cicli Causali",
       "no": "Oppretting og eksport av årsaksløkkediagram",
-      "el": "Διάγραμμα αιτιακών βρόχων Creation and Export"
+      "el": "Δημιουργία και εξαγωγή διαγράμματος αιτιακών βρόχων"
     },
     "modules.isa.data_entry.common.choose_excel_file_xlsx": {
       "en": "Choose Excel File (.xlsx):",
@@ -1549,7 +1538,7 @@
       "pt": "Transferir Ficheiros CSV Kumu",
       "it": "Scarica File CSV Kumu",
       "no": "Last ned Kumu CSV-filer",
-      "el": "Λήψη Kumu CSV Files"
+      "el": "Λήψη αρχείων CSV για το Kumu"
     },
     "modules.isa.data_entry.common.eg_2000_2024": {
       "en": "e.g., 2000-2024",
@@ -1682,17 +1671,6 @@
       "it": "Importa Dati",
       "no": "Importer data",
       "el": "Εισαγωγή Δεδομένα"
-    },
-    "modules.isa.data_entry.common.import_links_defaulted": {
-      "en": "Connections were rebuilt with default values (positive, medium strength) because this file did not store link strengths. Re-export to preserve them.",
-      "es": "Las conexiones se reconstruyeron con valores predeterminados (positivo, fuerza media) porque este archivo no almacenaba las intensidades de los vínculos. Vuelva a exportar para conservarlos.",
-      "fr": "Les connexions ont été reconstruites avec des valeurs par défaut (positif, intensité moyenne) car ce fichier ne contenait pas les intensités des liens. Ré-exportez pour les conserver.",
-      "de": "Verbindungen wurden mit Standardwerten (positiv, mittlere Stärke) neu erstellt, da diese Datei keine Verbindungsstärken enthielt. Erneut exportieren, um sie zu erhalten.",
-      "lt": "Ryšiai buvo atstatyti su numatytomis reikšmėmis (teigiami, vidutinis stiprumas), nes šiame faile nebuvo saugomi ryšių stiprumai. Eksportuokite iš naujo, kad juos išsaugotumėte.",
-      "pt": "As conexões foram reconstruídas com valores predefinidos (positivo, força média) porque este ficheiro não armazenava as intensidades dos vínculos. Exporte novamente para as preservar.",
-      "it": "Le connessioni sono state ricostruite con valori predefiniti (positivo, intensità media) perché questo file non memorizzava le intensità dei collegamenti. Riesportare per conservarle.",
-      "no": "Forbindelsene ble gjenoppbygd med standardverdier (positiv, middels styrke) fordi denne filen ikke lagret koblingsstyrker. Eksporter på nytt for å bevare dem.",
-      "el": "Οι συνδέσεις αναδημιουργήθηκαν με προεπιλεγμένες τιμές (θετικές, μέτρια ισχύς) επειδή αυτό το αρχείο δεν αποθήκευε τις εντάσεις των συνδέσεων. Εξαγάγετε ξανά για να τις διατηρήσετε."
     },
     "modules.isa.data_entry.common.import_no_connections": {
       "en": "Imported elements, but no connections were found — the diagram will have no links.",
@@ -1978,7 +1956,7 @@
       "pt": "Guardar análise ISA atual no livro Excel:",
       "it": "Salvare l'analisi ISA corrente nella cartella di lavoro Excel:",
       "no": "Lagre nåværende ISA-analyse til Excel-arbeidsbok:",
-      "el": "Αποθήκευση current ISA analysis to Excel workbook:"
+      "el": "Αποθήκευση της τρέχουσας ανάλυσης ISA σε βιβλίο εργασίας Excel:"
     },
     "modules.isa.data_entry.common.save_exercises_10_12": {
       "en": "Save Exercises 10-12",
@@ -2101,6 +2079,17 @@
       "no": "Øvelse 0: Kompleksitet",
       "el": "Άσκηση 0: Πολυπλοκότητα"
     },
+    "modules.isa.data_entry.ex0.sets_context": {
+      "en": "This first step sets the context of your case: its scope, the period it covers, the people involved and how their welfare is affected. You add the elements and their links in the exercises that follow.",
+      "es": "Este primer paso establece el contexto de su caso: su alcance, el periodo que abarca, las personas implicadas y cómo se ve afectado su bienestar. Los elementos y sus vínculos se añaden en los ejercicios siguientes.",
+      "fr": "Cette première étape fixe le contexte de votre cas : son périmètre, la période couverte, les personnes concernées et la manière dont leur bien-être est affecté. Vous ajoutez les éléments et leurs liens dans les exercices suivants.",
+      "de": "Dieser erste Schritt legt den Rahmen Ihres Falls fest: seinen Umfang, den betrachteten Zeitraum, die beteiligten Menschen und wie ihr Wohlergehen betroffen ist. Die Elemente und ihre Verbindungen fügen Sie in den folgenden Übungen hinzu.",
+      "lt": "Šis pirmasis žingsnis nustato jūsų atvejo kontekstą: jo apimtį, laikotarpį, susijusius žmones ir tai, kaip paveikiama jų gerovė. Elementus ir jų ryšius pridėsite tolesniuose pratimuose.",
+      "pt": "Este primeiro passo define o contexto do seu caso: o seu âmbito, o período abrangido, as pessoas envolvidas e a forma como o seu bem-estar é afetado. Os elementos e as suas ligações são adicionados nos exercícios seguintes.",
+      "it": "Questo primo passo definisce il contesto del vostro caso: il suo ambito, il periodo considerato, le persone coinvolte e come ne viene influenzato il benessere. Gli elementi e i loro collegamenti si aggiungono negli esercizi successivi.",
+      "no": "Dette første steget fastsetter rammene for caset ditt: omfanget, perioden det gjelder, menneskene som er involvert og hvordan velferden deres påvirkes. Elementene og koblingene mellom dem legger du til i øvelsene som følger.",
+      "el": "Αυτό το πρώτο βήμα ορίζει το πλαίσιο της περίπτωσής σας: το εύρος της, την περίοδο που καλύπτει, τους ανθρώπους που εμπλέκονται και πώς επηρεάζεται η ευημερία τους. Τα στοιχεία και τις συνδέσεις τους τα προσθέτετε στις ασκήσεις που ακολουθούν."
+    },
     "modules.isa.data_entry.ex0.save_exercise_0": {
       "en": "Save Exercise 0",
       "es": "Guardar Ejercicio 0",
@@ -2135,15 +2124,15 @@
       "el": "Προσθήκη Κινητήριες δυνάμεις"
     },
     "modules.isa.data_entry.ex1.closing_the_loop_drivers_to_goods_benefits": {
-      "en": "Closing the Loop: Drivers to Goods & Benefits",
-      "es": "Cierre del Bucle: Impulsores a Bienes y Beneficios",
-      "fr": "Fermeture de la Boucle : Facteurs vers Biens et Avantages",
-      "de": "Schließen der Schleife: Treiber zu Gütern und Vorteilen",
-      "lt": "Ciklo uždarymas: Veiksniai į gėrybes ir naudą",
-      "pt": "Fecho do Ciclo: Impulsores para Bens e Benefícios",
-      "it": "Chiusura del Ciclo: Fattori verso Beni e Benefici",
-      "no": "Lukke løkken: Drivkrefter til goder og fordeler",
-      "el": "Κλείσιμο του βρόχου: Κινητήριες δυνάμεις προς αγαθά και οφέλη"
+      "en": "Closing the Loop: Goods & Benefits to Drivers",
+      "es": "Cierre del Bucle: Bienes y Beneficios a Impulsores",
+      "fr": "Fermeture de la Boucle : Biens et Avantages vers Facteurs",
+      "de": "Schließen der Schleife: Güter und Vorteile zu Treibern",
+      "lt": "Ciklo uždarymas: Gėrybės ir nauda į veiksnius",
+      "pt": "Fecho do Ciclo: Bens e Benefícios para Impulsores",
+      "it": "Chiusura del Ciclo: Beni e Benefici verso Fattori",
+      "no": "Lukke løkken: Goder og fordeler til drivkrefter",
+      "el": "Κλείσιμο του βρόχου: Αγαθά και οφέλη προς κινητήριες δυνάμεις"
     },
     "modules.isa.data_entry.ex1.current_drivers": {
       "en": "Current Drivers",
@@ -2157,15 +2146,15 @@
       "el": "Τρέχουσες κινητήριες δυνάμεις"
     },
     "modules.isa.data_entry.ex1.driver_to_goodsbenefits_connections": {
-      "en": "Driver to Goods/Benefits Connections",
-      "es": "Conexiones de Impulsores a Bienes/Beneficios",
-      "fr": "Connexions Facteurs vers Biens/Avantages",
-      "de": "Treiber zu Güter/Vorteile Verbindungen",
-      "lt": "Veiksnių ir gėrybių/naudos ryšiai",
-      "pt": "Ligações de Impulsores para Bens/Benefícios",
-      "it": "Connessioni Fattori-Beni/Benefici",
-      "no": "Tilkoblinger fra drivkraft til goder/fordeler",
-      "el": "Κινητήρια δύναμη to Goods/Benefits Connections"
+      "en": "Goods/Benefits to Driver Connections",
+      "es": "Conexiones de Bienes/Beneficios a Impulsores",
+      "fr": "Connexions Biens/Avantages vers Facteurs",
+      "de": "Verbindungen von Gütern/Vorteilen zu Treibern",
+      "lt": "Gėrybių/naudos ir veiksnių ryšiai",
+      "pt": "Ligações de Bens/Benefícios para Impulsores",
+      "it": "Connessioni Beni/Benefici-Fattori",
+      "no": "Tilkoblinger fra goder/fordeler til drivkraft",
+      "el": "Συνδέσεις αγαθών/οφελών προς κινητήριες δυνάμεις"
     },
     "modules.isa.data_entry.ex1.drivers_giving_rise_to_activities": {
       "en": "Drivers giving rise to Activities",
@@ -2176,7 +2165,7 @@
       "pt": "Impulsores que dão origem a Atividades",
       "it": "Fattori che danno origine alle Attività",
       "no": "Drivkrefter som gir opphav til aktiviteter",
-      "el": "Κινητήριες δυνάμεις giving rise to Activities"
+      "el": "Κινητήριες δυνάμεις που προκαλούν δραστηριότητες"
     },
     "modules.isa.data_entry.ex1.exercise_10": {
       "en": "Exercise 10:",
@@ -2528,7 +2517,7 @@
       "pt": "Serviços Ecossistémicos (SE) que afetam Bens e Benefícios",
       "it": "Servizi Ecosistemici (SE) che influenzano Beni e Benefici",
       "no": "Økosystemtjenester (ES) som påvirker goder og fordeler",
-      "el": "Υπηρεσίες οικοσυστήματος (ES) affecting Goods and Benefits"
+      "el": "Υπηρεσίες οικοσυστήματος (ES) που επηρεάζουν αγαθά και οφέλη"
     },
     "modules.isa.data_entry.ex789.exercise_7": {
       "en": "Exercise 7:",
@@ -2660,7 +2649,7 @@
       "pt": "Modelo de Poluição Marinha carregado com exemplos de conexões!",
       "it": "Modello di inquinamento marino caricato con collegamenti di esempio!",
       "no": "Marin forurensningsmal lastet med eksempeltilkoblinger!",
-      "el": "Θαλάσσιο Pollution template loaded with example connections!"
+      "el": "Το πρότυπο Θαλάσσιας Ρύπανσης φορτώθηκε με παραδείγματα συνδέσεων!"
     },
     "modules.isa.overfishing_template_loaded_with_example_connectio": {
       "en": "Overfishing template loaded with example connections! You can now preview or modify it.",
@@ -2696,15 +2685,15 @@
       "el": "Καταγράψτε ανατροφοδότηση ενδιαφερομένων, αποτελέσματα εργαστηρίων επικύρωσης, αξιολογήσεις εμπειρογνωμόνων..."
     },
     "modules.isa.select_drivers_and_the_goodsbenefits_they_influenc": {
-      "en": "Select drivers and the goods/benefits they influence (positively or negatively):",
-      "es": "Seleccione los impulsores y los bienes/beneficios que influyen (positiva o negativamente):",
-      "fr": "Sélectionnez les facteurs et les biens/avantages qu'ils influencent (positivement ou négativement) :",
-      "de": "Wählen Sie Treiber und die Güter/Vorteile aus, die sie beeinflussen (positiv oder negativ):",
-      "lt": "Pasirinkite veiksnius ir gėrybes/naudą, kurioms jie turi įtakos (teigiamą arba neigiamą):",
-      "pt": "Selecione os impulsores e os bens/benefícios que influenciam (positiva ou negativamente):",
-      "it": "Selezionare i fattori e i beni/benefici che influenzano (positivamente o negativamente):",
-      "no": "Velg drivkrefter og godene/fordelene de påvirker (positivt eller negativt):",
-      "el": "Επιλογή Κινητήριες δυνάμεις and the goods/benefits they influence (positively or negatively):"
+      "en": "Select a good/benefit and the driver it influences (positively or negatively):",
+      "es": "Seleccione un bien/beneficio y el impulsor en el que influye (positiva o negativamente):",
+      "fr": "Sélectionnez un bien/avantage et le facteur qu'il influence (positivement ou négativement) :",
+      "de": "Wählen Sie ein Gut bzw. einen Vorteil und den Treiber, auf den es Einfluss hat (positiv oder negativ):",
+      "lt": "Pasirinkite gėrybę/naudą ir veiksnį, kurį ji veikia (teigiamai arba neigiamai):",
+      "pt": "Selecione um bem/benefício e o impulsor que este influencia (positiva ou negativamente):",
+      "it": "Selezionare un bene/beneficio e il fattore su cui influisce (positivamente o negativamente):",
+      "no": "Velg et gode/en fordel og drivkraften det påvirker (positivt eller negativt):",
+      "el": "Επιλέξτε ένα αγαθό/όφελος και την κινητήρια δύναμη την οποία επηρεάζει (θετικά ή αρνητικά):"
     },
     "modules.isa.these_connections_will_be_included_in_your_saved_i": {
       "en": "These connections will be included in your saved ISA data.",
@@ -2792,7 +2781,7 @@
       "pt": "Visualize como os indicadores mudam ao longo do tempo para compreender a dinâmica do sistema.",
       "it": "Visualizzare come gli indicatori cambiano nel tempo per comprendere le dinamiche del sistema.",
       "no": "Visualiser hvordan indikatorer endres over tid for å forstå systemdynamikk.",
-      "el": "Οπτικοποίηση how indicators change over time to understand system dynamics."
+      "el": "Οπτικοποιήστε πώς μεταβάλλονται οι δείκτες με τον χρόνο για να κατανοήσετε τη δυναμική του συστήματος."
     },
     "modules.isa.what_detailed_processes_can_be_simplified_or_group": {
       "en": "What detailed processes can be simplified or grouped?",
@@ -2949,15 +2938,15 @@
       "el": "Ελεγξιμότητα"
     },
     "modules.isa.data_entry.common.effect": {
-      "en": "Climate change effects on marine ecosystems",
-      "es": "Efectos del cambio climático en ecosistemas marinos",
-      "fr": "Effets du changement climatique sur les écosystèmes marins",
-      "de": "Klimawandeleffekte auf marine Ökosysteme",
-      "lt": "Klimato kaitos poveikis jūrų ekosistemoms",
-      "pt": "Efeitos das mudanças climáticas em ecossistemas marinhos",
-      "it": "Effetti del cambiamento climatico sugli ecosistemi marini",
-      "no": "Klimaendringseffekter på marine økosystemer",
-      "el": "Επιπτώσεις κλιματικής αλλαγής στα θαλάσσια οικοσυστήματα"
+      "en": "Effect",
+      "es": "Efecto",
+      "fr": "Effet",
+      "de": "Wirkung",
+      "lt": "Poveikis",
+      "pt": "Efeito",
+      "it": "Effetto",
+      "no": "Effekt",
+      "el": "Επίδραση"
     },
     "modules.isa.data_entry.common.eg_commercial_fishing": {
       "en": "e.g., Commercial fishing",
@@ -3125,15 +3114,15 @@
       "el": "Προσδιορίστε τις κινητήριες δυνάμεις – τις υποκείμενες οικονομικές, κοινωνικές, τεχνολογικές, πολιτικές ή δημογραφικές δυνάμεις – που γεννούν τις δραστηριότητες της Άσκησης 4. Συνδέστε κάθε κινητήρια δύναμη με τις δραστηριότητες που ωθεί και περιγράψτε την τάση και την ελεγξιμότητά της."
     },
     "modules.isa.data_entry.common.ex6_help_text": {
-      "en": "Close the loop by linking Drivers back to the Goods & Benefits they influence. These connections create feedback loops; note whether each loop is reinforcing (amplifying) or balancing (stabilising).",
-      "es": "Cierre el bucle vinculando los Impulsores con los Bienes y Beneficios en los que influyen. Estas conexiones crean bucles de retroalimentación; indique si cada bucle es de refuerzo (amplificador) o de equilibrio (estabilizador).",
-      "fr": "Fermez la boucle en reliant les Facteurs aux Biens et Avantages qu'ils influencent. Ces connexions créent des boucles de rétroaction ; indiquez si chaque boucle est de renforcement (amplificatrice) ou d'équilibrage (stabilisatrice).",
-      "de": "Schließen Sie die Schleife, indem Sie Treiber mit den Gütern und Vorteilen verknüpfen, die sie beeinflussen. Diese Verbindungen erzeugen Rückkopplungsschleifen; geben Sie an, ob jede Schleife verstärkend oder ausgleichend (stabilisierend) ist.",
-      "lt": "Uždarykite ciklą susiedami veiksnius su gėrybėmis ir nauda, kurias jie veikia. Šie ryšiai sukuria grįžtamojo ryšio ciklus; nurodykite, ar kiekvienas ciklas yra stiprinantis, ar balansuojantis (stabilizuojantis).",
-      "pt": "Feche o ciclo ligando os Impulsores aos Bens e Benefícios que influenciam. Estas ligações criam ciclos de retroalimentação; indique se cada ciclo é de reforço (amplificador) ou de equilíbrio (estabilizador).",
-      "it": "Chiudi il ciclo collegando i Fattori ai Beni e Benefici che influenzano. Questi collegamenti creano cicli di retroazione; indica se ciascun ciclo è di rinforzo (amplificante) o di bilanciamento (stabilizzante).",
-      "no": "Lukk løkken ved å koble drivkrefter tilbake til godene og fordelene de påvirker. Disse koblingene skaper tilbakekoblingsløkker; angi om hver løkke er forsterkende eller balanserende (stabiliserende).",
-      "el": "Κλείστε τον βρόχο συνδέοντας τις κινητήριες δυνάμεις με τα αγαθά και οφέλη που επηρεάζουν. Αυτές οι συνδέσεις δημιουργούν βρόχους ανατροφοδότησης· σημειώστε αν κάθε βρόχος είναι ενισχυτικός ή εξισορροπητικός (σταθεροποιητικός)."
+      "en": "Close the loop by linking Goods & Benefits back to the Drivers they influence. These connections create feedback loops; note whether each loop is reinforcing (amplifying) or balancing (stabilising).",
+      "es": "Cierre el bucle vinculando los Bienes y Beneficios con los Impulsores en los que influyen. Estas conexiones crean bucles de retroalimentación; indique si cada bucle es de refuerzo (amplificador) o de equilibrio (estabilizador).",
+      "fr": "Fermez la boucle en reliant les Biens et Avantages aux Facteurs qu'ils influencent. Ces connexions créent des boucles de rétroaction ; indiquez si chaque boucle est de renforcement (amplificatrice) ou d'équilibrage (stabilisatrice).",
+      "de": "Schließen Sie die Schleife, indem Sie Güter und Vorteile mit den Treibern verknüpfen, auf die sie Einfluss haben. Diese Verbindungen erzeugen Rückkopplungsschleifen; geben Sie an, ob jede Schleife verstärkend oder ausgleichend (stabilisierend) ist.",
+      "lt": "Uždarykite ciklą susiedami gėrybes ir naudą su veiksniais, kuriuos jos veikia. Šie ryšiai sukuria grįžtamojo ryšio ciklus; nurodykite, ar kiekvienas ciklas yra stiprinantis, ar balansuojantis (stabilizuojantis).",
+      "pt": "Feche o ciclo ligando os Bens e Benefícios aos Impulsores que estes influenciam. Estas ligações criam ciclos de retroalimentação; indique se cada ciclo é de reforço (amplificador) ou de equilíbrio (estabilizador).",
+      "it": "Chiudi il ciclo collegando i Beni e Benefici ai Fattori su cui influiscono. Questi collegamenti creano cicli di retroazione; indica se ciascun ciclo è di rinforzo (amplificante) o di bilanciamento (stabilizzante).",
+      "no": "Lukk løkken ved å koble goder og fordeler tilbake til drivkreftene de påvirker. Disse koblingene skaper tilbakekoblingsløkker; angi om hver løkke er forsterkende eller balanserende (stabiliserende).",
+      "el": "Κλείστε τον βρόχο συνδέοντας τα αγαθά και οφέλη με τις κινητήριες δυνάμεις τις οποίες επηρεάζουν. Αυτές οι συνδέσεις δημιουργούν βρόχους ανατροφοδότησης· σημειώστε αν κάθε βρόχος είναι ενισχυτικός ή εξισορροπητικός (σταθεροποιητικός)."
     },
     "modules.isa.data_entry.common.ex789_help_text": {
       "en": "Build and refine your causal loop diagram (CLD): create an impact-based CLD from your exercise data, turn causal chains into feedback loops, and export the CLD (e.g., to Kumu or Excel) for further analysis.",
@@ -3367,15 +3356,15 @@
       "el": "Κλίμακα"
     },
     "modules.isa.data_entry.common.sector": {
-      "en": "EP2: Activity Sectors",
-      "es": "EP2: Sectores de Actividad",
-      "fr": "EP2: Secteurs d'Activité",
-      "de": "EP2: Aktivitätssektoren",
-      "lt": "EP2: Veiklos sektoriai",
-      "pt": "EP2: Setores de Atividade",
-      "it": "EP2: Settori di Attività",
-      "no": "ØP2: Aktivitetssektorer",
-      "el": "ΑΣ2: Τομείς δραστηριότητας"
+      "en": "Sector",
+      "es": "Sector",
+      "fr": "Secteur",
+      "de": "Sektor",
+      "lt": "Sektorius",
+      "pt": "Setor",
+      "it": "Settore",
+      "no": "Sektor",
+      "el": "Τομέας"
     },
     "modules.isa.data_entry.common.select_element": {
       "en": "Select Element",
@@ -4048,6 +4037,28 @@
       "no": "Mekanisme",
       "el": "Μηχανισμός"
     },
+    "modules.isa.data_entry.common.mechanism_hint_es": {
+      "en": "How this service provides the benefit",
+      "es": "Cómo este servicio aporta el beneficio",
+      "fr": "Comment ce service fournit l'avantage",
+      "de": "Wie diese Leistung den Nutzen erbringt",
+      "lt": "Kaip ši paslauga teikia naudą",
+      "pt": "Como este serviço proporciona o benefício",
+      "it": "Come questo servizio fornisce il beneficio",
+      "no": "Hvordan tjenesten gir fordelen",
+      "el": "Πώς αυτή η υπηρεσία παρέχει το όφελος"
+    },
+    "modules.isa.data_entry.common.mechanism_hint_mpf": {
+      "en": "How this process supports the service",
+      "es": "Cómo este proceso sostiene el servicio",
+      "fr": "Comment ce processus soutient le service",
+      "de": "Wie dieser Prozess die Leistung trägt",
+      "lt": "Kaip šis procesas palaiko paslaugą",
+      "pt": "Como este processo sustenta o serviço",
+      "it": "Come questo processo sostiene il servizio",
+      "no": "Hvordan prosessen opprettholder tjenesten",
+      "el": "Πώς αυτή η διεργασία στηρίζει την υπηρεσία"
+    },
     "modules.isa.data_entry.ex1.driver": {
       "en": "Driver",
       "es": "Impulsor",
@@ -4152,7 +4163,7 @@
       "es": "Identifiquemos los IMPULSORES: estas son las necesidades humanas básicas o demandas sociales que impulsan las actividades en su área. ¿Cuáles son las principales necesidades sociales?",
       "fr": "Identifions les MOTEURS - ce sont les besoins humains fondamentaux ou les demandes sociétales qui motivent les activités dans votre zone. Quels sont les principaux besoins sociétaux ?",
       "de": "Lassen Sie uns die TREIBER identifizieren - dies sind die grundlegenden menschlichen Bedürfnisse oder gesellschaftlichen Anforderungen, die Aktivitäten in Ihrem Gebiet antreiben. Was sind die wichtigsten gesellschaftlichen Bedürfnisse?",
-      "lt": "Identifikuokime VAROMĄSIAS JĖGAS - tai pagrindiniai žmonių poreikiai arba visuomenės poreikiai, skatinantys veiklas jūsų rajone. Kokie pagrindiniai visuomenės poreikiai?",
+      "lt": "Identifikuokime VEIKSNIUS - tai pagrindiniai žmonių poreikiai arba visuomenės poreikiai, skatinantys veiklas jūsų rajone. Kokie pagrindiniai visuomenės poreikiai?",
       "pt": "Vamos identificar os IMPULSIONADORES - estas são as necessidades humanas básicas ou demandas sociais que impulsionam as atividades em sua área. Quais são as principais necessidades sociais?",
       "it": "Identifichiamo i FATTORI TRAINANTI - questi sono i bisogni umani fondamentali o le richieste sociali che guidano le attività nella tua area. Quali sono i principali bisogni sociali?",
       "no": "La oss identifisere DRIVKREFTENE - dette er de grunnleggende menneskelige behovene eller samfunnskravene som driver aktiviteter i ditt område. Hva er de viktigste samfunnsbehovene?",
@@ -4167,7 +4178,7 @@
       "pt": "Agora vamos identificar ATIVIDADES - as ações humanas tomadas para atender a essas necessidades. Quais atividades estão acontecendo em sua área marinha?",
       "it": "Ora identifichiamo le ATTIVITÀ - le azioni umane intraprese per soddisfare questi bisogni. Quali attività stanno avvenendo nella tua area marina?",
       "no": "La oss nå identifisere AKTIVITETER - de menneskelige handlingene som utføres for å møte disse behovene. Hvilke aktiviteter foregår i ditt marine område?",
-      "el": "Τώρα let's identify ACTIVITIES - the human actions taken to meet those needs. What activities are happening in your marine area?"
+      "el": "Τώρα ας εντοπίσουμε τις ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ - τις ανθρώπινες δράσεις που γίνονται για να καλυφθούν αυτές οι ανάγκες. Ποιες δραστηριότητες γίνονται στη θαλάσσια περιοχή σας;"
     },
     "modules.isa.ai_assistant.connection_review_intro": {
       "en": "Great! Now I'll suggest logical connections between the elements you've identified. These connections represent causal relationships in your social-ecological system. You can review and approve/reject each suggestion.",
@@ -4222,7 +4233,7 @@
       "pt": "os ecossistemas têm características únicas que considerarei em minhas sugestões.",
       "it": "gli ecosistemi hanno caratteristiche uniche che prenderò in considerazione nei miei suggerimenti.",
       "no": "økosystemer har unike egenskaper som jeg vil ta hensyn til i mine forslag.",
-      "el": "Οικοσυστήματα have unique characteristics that I'll consider in my suggestions."
+      "el": "οικοσυστήματα έχουν μοναδικά χαρακτηριστικά που θα λάβω υπόψη στις προτάσεις μου."
     },
     "modules.isa.ai_assistant.understood_focus_suggestions": {
       "en": "Understood. I'll focus suggestions on",
@@ -4244,7 +4255,7 @@
       "pt": "Agora vamos começar a construir sua estrutura DAPSI(W)R(M)!",
       "it": "Ora iniziamo a costruire il tuo framework DAPSI(W)R(M)!",
       "no": "La oss nå begynne å bygge ditt DAPSI(W)R(M)-rammeverk!",
-      "el": "Τώρα let's start building your DAPSI(W)R(M) framework!"
+      "el": "Τώρα ας αρχίσουμε να χτίζουμε το πλαίσιο DAPSI(W)R(M)!"
     },
     "modules.isa.ai_assistant.great_focus_on_issues": {
       "en": "Noted. Your study focuses on:",
@@ -4598,6 +4609,39 @@
       "no": "Jeg har identifisert %d potensielle forbindelser basert på DAPSI(W)R(M)-rammeverket.",
       "el": "Έχω εντοπίσει %d πιθανές συνδέσεις με βάση το πλαίσιο DAPSI(W)R(M)."
     },
+    "modules.isa.ai_assistant.connections_kept_count": {
+      "en": "Your elements have not changed, so your %d connections and your review so far are kept.",
+      "es": "Sus elementos no han cambiado, así que se conservan sus %d conexiones y la revisión hecha hasta ahora.",
+      "fr": "Vos éléments n'ont pas changé : vos %d connexions et votre revue en cours sont conservées.",
+      "de": "Ihre Elemente haben sich nicht geändert, daher bleiben Ihre %d Verbindungen und Ihre bisherige Prüfung erhalten.",
+      "lt": "Jūsų elementai nepasikeitė, todėl jūsų %d ryšiai ir iki šiol atlikta peržiūra išsaugomi.",
+      "pt": "Os seus elementos não mudaram, por isso as suas %d conexões e a revisão feita até agora são mantidas.",
+      "it": "I vostri elementi non sono cambiati, quindi le vostre %d connessioni e la revisione fatta finora restano invariate.",
+      "no": "Elementene dine er uendret, så dine %d forbindelser og gjennomgangen så langt beholdes.",
+      "el": "Τα στοιχεία σας δεν άλλαξαν, οπότε οι %d συνδέσεις σας και ο έλεγχος που κάνατε μέχρι τώρα διατηρούνται."
+    },
+    "modules.isa.ai_assistant.connections_regenerated_after_change": {
+      "en": "Your elements changed, so the connections were suggested again. Please review them again.",
+      "es": "Sus elementos cambiaron, así que las conexiones se han sugerido de nuevo. Revíselas otra vez.",
+      "fr": "Vos éléments ont changé : les connexions ont été proposées à nouveau. Veuillez les revoir.",
+      "de": "Ihre Elemente haben sich geändert, daher wurden die Verbindungen neu vorgeschlagen. Bitte prüfen Sie sie erneut.",
+      "lt": "Jūsų elementai pasikeitė, todėl ryšiai pasiūlyti iš naujo. Peržiūrėkite juos dar kartą.",
+      "pt": "Os seus elementos mudaram, por isso as conexões foram sugeridas novamente. Reveja-as outra vez.",
+      "it": "I vostri elementi sono cambiati, quindi le connessioni sono state proposte di nuovo. Rivedetele.",
+      "no": "Elementene dine er endret, så forbindelsene er foreslått på nytt. Gå gjennom dem igjen.",
+      "el": "Τα στοιχεία σας άλλαξαν, οπότε οι συνδέσεις προτάθηκαν ξανά. Ελέγξτε τες πάλι."
+    },
+    "modules.isa.ai_assistant.connections_regenerated_kept_count": {
+      "en": "Your elements changed, so the connections were suggested again. The %d connections you had approved are kept; please review the new suggestions.",
+      "es": "Sus elementos cambiaron, así que las conexiones se han sugerido de nuevo. Se conservan las %d conexiones que había aprobado; revise las nuevas sugerencias.",
+      "fr": "Vos éléments ont changé : les connexions ont été proposées à nouveau. Les %d connexions que vous aviez approuvées sont conservées ; veuillez revoir les nouvelles suggestions.",
+      "de": "Ihre Elemente haben sich geändert, daher wurden die Verbindungen neu vorgeschlagen. Die %d Verbindungen, die Sie genehmigt hatten, bleiben erhalten; bitte prüfen Sie die neuen Vorschläge.",
+      "lt": "Jūsų elementai pasikeitė, todėl ryšiai pasiūlyti iš naujo. Jūsų patvirtinti ryšiai (%d) išsaugoti; peržiūrėkite naujus pasiūlymus.",
+      "pt": "Os seus elementos mudaram, por isso as conexões foram sugeridas novamente. As %d conexões que tinha aprovado são mantidas; reveja as novas sugestões.",
+      "it": "I vostri elementi sono cambiati, quindi le connessioni sono state proposte di nuovo. Le %d connessioni che avevate approvato sono mantenute; rivedete i nuovi suggerimenti.",
+      "no": "Elementene dine er endret, så forbindelsene er foreslått på nytt. De %d forbindelsene du hadde godkjent, beholdes; gå gjennom de nye forslagene.",
+      "el": "Τα στοιχεία σας άλλαξαν, οπότε οι συνδέσεις προτάθηκαν ξανά. Οι %d συνδέσεις που είχατε εγκρίνει διατηρούνται· ελέγξτε τις νέες προτάσεις."
+    },
     "modules.isa_data_entry.loop_diagram_title": {
       "en": "DAPSI(W)R(M) Loop Closure Diagram",
       "es": "Diagrama de Cierre de Bucle DAPSI(W)R(M)",
@@ -4654,15 +4698,15 @@
       "el": "Αποκρίσεις και μέτρα"
     },
     "modules.isa.data_entry.responses.purpose": {
-      "en": "Responses/Measures (R) are management actions that address the system — distinct from Exercise 6 Closing Loop (Drivers → Goods & Benefits).",
-      "es": "Las respuestas/medidas (R) son acciones de gestión que actúan sobre el sistema, distintas del Ejercicio 6 «Cierre del bucle» (Motores → Bienes y beneficios).",
-      "fr": "Les réponses/mesures (R) sont des actions de gestion qui agissent sur le système, distinctes de l'Exercice 6 « Boucle de rétroaction » (Moteurs → Biens et bénéfices).",
-      "de": "Reaktionen/Maßnahmen (R) sind Managementmaßnahmen, die auf das System einwirken – im Unterschied zu Übung 6 „Schließen des Kreislaufs“ (Antriebskräfte → Güter und Nutzen).",
-      "lt": "Atsakai/priemonės (R) yra valdymo veiksmai, veikiantys sistemą; jie skiriasi nuo 6 pratimo „Ciklo užbaigimas“ (Varikliai → Gėrybės ir nauda).",
-      "pt": "As respostas/medidas (R) são ações de gestão que atuam sobre o sistema, distintas do Exercício 6 «Fecho do ciclo» (Motores → Bens e benefícios).",
-      "it": "Le risposte/misure (R) sono azioni di gestione che agiscono sul sistema, distinte dall'Esercizio 6 «Chiusura del ciclo» (Driver → Beni e benefici).",
-      "no": "Responser/tiltak (R) er forvaltningstiltak som virker på systemet – i motsetning til Øvelse 6 «Lukke sløyfen» (Drivkrefter → Goder og fordeler).",
-      "el": "Οι αποκρίσεις/μέτρα (R) είναι ενέργειες διαχείρισης που επιδρούν στο σύστημα — διακριτές από την Άσκηση 6 «Κλείσιμο του βρόχου» (Κινητήριες δυνάμεις → Αγαθά και οφέλη)."
+      "en": "Responses/Measures (R) are management actions that address the system — distinct from Exercise 6 Closing Loop (Goods & Benefits → Drivers).",
+      "es": "Las respuestas/medidas (R) son acciones de gestión que actúan sobre el sistema, distintas del Ejercicio 6 «Cierre del bucle» (Bienes y beneficios → Motores).",
+      "fr": "Les réponses/mesures (R) sont des actions de gestion qui agissent sur le système, distinctes de l'Exercice 6 « Boucle de rétroaction » (Biens et bénéfices → Moteurs).",
+      "de": "Reaktionen/Maßnahmen (R) sind Managementmaßnahmen, die auf das System einwirken – im Unterschied zu Übung 6 „Schließen des Kreislaufs“ (Güter und Nutzen → Antriebskräfte).",
+      "lt": "Atsakai/priemonės (R) yra valdymo veiksmai, veikiantys sistemą; jie skiriasi nuo 6 pratimo „Ciklo užbaigimas“ (Gėrybės ir nauda → Veiksniai).",
+      "pt": "As respostas/medidas (R) são ações de gestão que atuam sobre o sistema, distintas do Exercício 6 «Fecho do ciclo» (Bens e benefícios → Motores).",
+      "it": "Le risposte/misure (R) sono azioni di gestione che agiscono sul sistema, distinte dall'Esercizio 6 «Chiusura del ciclo» (Beni e benefici → Driver).",
+      "no": "Responser/tiltak (R) er forvaltningstiltak som virker på systemet – i motsetning til Øvelse 6 «Lukke sløyfen» (Goder og fordeler → Drivkrefter).",
+      "el": "Οι αποκρίσεις/μέτρα (R) είναι ενέργειες διαχείρισης που επιδρούν στο σύστημα — διακριτές από την Άσκηση 6 «Κλείσιμο του βρόχου» (Αγαθά και οφέλη → Κινητήριες δυνάμεις)."
     },
     "modules.isa.data_entry.responses.add": {
       "en": "Add Response",
@@ -4713,7 +4757,7 @@
       "es": "Avanzado: vincular a Motores / Actividades / Presiones / Procesos marinos / otras Respuestas",
       "fr": "Avancé : lier aux Moteurs / Activités / Pressions / Processus marins / autres Réponses",
       "de": "Erweitert: Verknüpfung mit Antriebskräften / Aktivitäten / Belastungen / marinen Prozessen / anderen Maßnahmen",
-      "lt": "Išplėstiniai: susieti su Varikliais / Veiklomis / Spaudimais / Jūriniais procesais / kitais Atsakais",
+      "lt": "Išplėstiniai: susieti su Veiksniais / Veiklomis / Spaudimais / Jūriniais procesais / kitais Atsakais",
       "pt": "Avançado: ligar a Motores / Atividades / Pressões / Processos marinhos / outras Respostas",
       "it": "Avanzato: collega a Driver / Attività / Pressioni / Processi marini / altre Risposte",
       "no": "Avansert: koble til Drivkrefter / Aktiviteter / Påvirkninger / Marine prosesser / andre Tiltak",
@@ -4735,7 +4779,7 @@
       "es": "Motores vinculados",
       "fr": "Moteurs liés",
       "de": "Verknüpfte Antriebskräfte",
-      "lt": "Susieti varikliai",
+      "lt": "Susieti veiksniai",
       "pt": "Motores ligados",
       "it": "Driver collegati",
       "no": "Tilknyttede drivkrefter",
@@ -4801,7 +4845,7 @@
       "es": "Añada respuestas de gestión y vincule cada una a los bienes y beneficios que mejora y, opcionalmente, a los motores, actividades o presiones a los que se dirige, a los procesos marinos que restaura o protege y a otras respuestas que apoya.",
       "fr": "Ajoutez des réponses de gestion et liez chacune aux biens et bénéfices qu'elle améliore et, le cas échéant, aux moteurs, activités ou pressions qu'elle vise, aux processus marins qu'elle restaure ou protège et aux autres réponses qu'elle soutient.",
       "de": "Fügen Sie Managementreaktionen hinzu und verknüpfen Sie jede mit den Gütern und dem Nutzen, die sie verbessert, sowie optional mit den Antriebskräften, Aktivitäten oder Belastungen, auf die sie abzielt, den marinen Prozessen, die sie wiederherstellt oder schützt, und anderen Maßnahmen, die sie unterstützt.",
-      "lt": "Pridėkite valdymo atsakus ir kiekvieną susiekite su gėrybėmis ir nauda, kurią jis pagerina, o pasirinktinai – su varikliais, veiklomis ar spaudimais, į kuriuos jis nukreiptas, jūriniais procesais, kuriuos jis atkuria ar saugo, ir kitais atsakais, kuriuos jis remia.",
+      "lt": "Pridėkite valdymo atsakus ir kiekvieną susiekite su gėrybėmis ir nauda, kurią jis pagerina, o pasirinktinai – su veiksniais, veiklomis ar spaudimais, į kuriuos jis nukreiptas, jūriniais procesais, kuriuos jis atkuria ar saugo, ir kitais atsakais, kuriuos jis remia.",
       "pt": "Adicione respostas de gestão e ligue cada uma aos bens e benefícios que melhora e, opcionalmente, aos motores, atividades ou pressões a que se dirige, aos processos marinhos que restaura ou protege e a outras respostas que apoia.",
       "it": "Aggiungi risposte di gestione e collega ciascuna ai beni e benefici che migliora e, facoltativamente, ai driver, attività o pressioni a cui è rivolta, ai processi marini che ripristina o protegge e alle altre risposte che sostiene.",
       "no": "Legg til forvaltningsresponser og koble hver enkelt til godene og fordelene den forbedrer, og eventuelt til drivkreftene, aktivitetene eller påvirkningene den retter seg mot, de marine prosessene den gjenoppretter eller beskytter, og andre tiltak den støtter.",
@@ -4883,6 +4927,72 @@
       "it": "%1$d Risposte non sono collegate da alcun elemento di Beni e Benefici, quindi non rispondono a nessun risultato.",
       "no": "%1$d Respons(er) er ikke koblet fra noen Goder og fordeler, og reagerer derfor ikke på noe utfall.",
       "el": "%1$d Απόκριση(εις) δεν συνδέονται από κανένα Αγαθό & Όφελος, επομένως δεν ανταποκρίνονται σε κανένα αποτέλεσμα."
+    },
+    "modules.isa.data_entry.ex6.delete_selected": {
+      "en": "Delete selected",
+      "es": "Eliminar seleccionadas",
+      "fr": "Supprimer la sélection",
+      "de": "Auswahl löschen",
+      "lt": "Ištrinti pasirinktas",
+      "pt": "Eliminar selecionadas",
+      "it": "Elimina selezionate",
+      "no": "Slett valgte",
+      "el": "Διαγραφή επιλεγμένων"
+    },
+    "modules.isa.data_entry.ex6.no_loop_connections": {
+      "en": "No loop connections yet",
+      "es": "Todavía no hay conexiones de cierre del bucle",
+      "fr": "Aucune connexion de bouclage pour l'instant",
+      "de": "Noch keine Schleifenverbindungen",
+      "lt": "Ciklo ryšių dar nėra",
+      "pt": "Ainda não há ligações de fecho do ciclo",
+      "it": "Ancora nessuna connessione di chiusura del ciclo",
+      "no": "Ingen sløyfekoblinger ennå",
+      "el": "Δεν υπάρχουν ακόμη συνδέσεις κλεισίματος βρόχου"
+    },
+    "modules.isa.data_entry.ex6.select_loops_to_delete": {
+      "en": "Select one or more connections in the table first.",
+      "es": "Seleccione primero una o más conexiones en la tabla.",
+      "fr": "Sélectionnez d'abord une ou plusieurs connexions dans le tableau.",
+      "de": "Wählen Sie zuerst eine oder mehrere Verbindungen in der Tabelle aus.",
+      "lt": "Pirmiausia lentelėje pasirinkite vieną ar kelis ryšius.",
+      "pt": "Selecione primeiro uma ou mais ligações na tabela.",
+      "it": "Selezionare prima una o più connessioni nella tabella.",
+      "no": "Velg først én eller flere koblinger i tabellen.",
+      "el": "Επιλέξτε πρώτα μία ή περισσότερες συνδέσεις στον πίνακα."
+    },
+    "modules.isa.data_entry.ex6.loop_connections_deleted": {
+      "en": "loop connection(s) deleted",
+      "es": "conexión(es) del bucle eliminada(s)",
+      "fr": "connexion(s) de bouclage supprimée(s)",
+      "de": "Schleifenverbindung(en) gelöscht",
+      "lt": "ciklo ryšys (-iai) ištrintas (-i)",
+      "pt": "ligação(ões) do ciclo eliminada(s)",
+      "it": "connessione/i del ciclo eliminata/e",
+      "no": "sløyfekobling(er) slettet",
+      "el": "σύνδεση(-εις) βρόχου διαγράφηκε(-αν)"
+    },
+    "modules.isa.ai_assistant.prefilled_from_getting_started": {
+      "en": "Pre-selected from your answers in “{page}”. Check them and change them as needed.",
+      "es": "Preseleccionado a partir de sus respuestas en «{page}». Revíselas y cámbielas si es necesario.",
+      "fr": "Présélectionné d'après vos réponses dans « {page} ». Vérifiez-les et modifiez-les si nécessaire.",
+      "de": "Vorausgewählt anhand Ihrer Antworten unter „{page}“. Prüfen Sie sie und ändern Sie sie bei Bedarf.",
+      "lt": "Iš anksto pažymėta pagal jūsų atsakymus skiltyje „{page}“. Patikrinkite juos ir prireikus pakeiskite.",
+      "pt": "Pré-selecionado a partir das suas respostas em «{page}». Verifique-as e altere-as se necessário.",
+      "it": "Preselezionato in base alle risposte in «{page}». Controllale e modificale se necessario.",
+      "no": "Forhåndsvalgt ut fra svarene dine i «{page}». Sjekk dem og endre ved behov.",
+      "el": "Προεπιλέχθηκε από τις απαντήσεις σας στο «{page}». Ελέγξτε τες και αλλάξτε τες αν χρειάζεται."
+    },
+    "modules.isa.ai_assistant.clear_prefill": {
+      "en": "Clear pre-selection",
+      "es": "Quitar preselección",
+      "fr": "Effacer la présélection",
+      "de": "Vorauswahl entfernen",
+      "lt": "Panaikinti išankstinį pasirinkimą",
+      "pt": "Limpar pré-seleção",
+      "it": "Cancella preselezione",
+      "no": "Fjern forhåndsvalg",
+      "el": "Κατάργηση προεπιλογής"
     }
   }
 }

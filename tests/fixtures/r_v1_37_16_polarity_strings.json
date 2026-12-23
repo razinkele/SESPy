@@ -1,0 +1,110 @@
+{
+  "r_tag": "v1.37.16",
+  "keys": {
+    "polarity.reinforcing": {
+      "r_file": "translations/common/choices.json",
+      "r_key": "common.choices.polarity_reinforcing",
+      "text": {
+        "en": "Reinforcing (+)",
+        "es": "Reforzante (+)",
+        "fr": "Renforçant (+)",
+        "de": "Verstärkend (+)",
+        "lt": "Stiprinantis (+)",
+        "pt": "Reforçador (+)",
+        "it": "Rinforzante (+)",
+        "no": "Forsterkende (+)",
+        "el": "Ενισχυτική (+)"
+      }
+    },
+    "polarity.opposing": {
+      "r_file": "translations/common/choices.json",
+      "r_key": "common.choices.polarity_opposing",
+      "text": {
+        "en": "Opposing (-)",
+        "es": "Opuesto (-)",
+        "fr": "Opposé (-)",
+        "de": "Gegenläufig (-)",
+        "lt": "Priešingas (-)",
+        "pt": "Oposto (-)",
+        "it": "Opposto (-)",
+        "no": "Motvirkende (-)",
+        "el": "Αντίθετη (-)"
+      }
+    },
+    "polarity.choose_sign": {
+      "r_file": "translations/common/labels.json",
+      "r_key": "common.polarity.choose_sign",
+      "text": {
+        "en": "Choose a sign",
+        "es": "Elija un signo",
+        "fr": "Choisissez un signe",
+        "de": "Vorzeichen wählen",
+        "lt": "Pasirinkite ženklą",
+        "pt": "Escolha um sinal",
+        "it": "Scegli un segno",
+        "no": "Velg et fortegn",
+        "el": "Επιλέξτε πρόσημο"
+      }
+    },
+    "polarity.from_source": {
+      "r_file": "translations/common/labels.json",
+      "r_key": "common.polarity.from_source",
+      "text": {
+        "en": "from:",
+        "es": "de:",
+        "fr": "de :",
+        "de": "aus:",
+        "lt": "šaltinis:",
+        "pt": "de:",
+        "it": "da:",
+        "no": "fra:",
+        "el": "από:"
+      }
+    },
+    "polarity.affects": {
+      "r_file": "translations/common/labels.json",
+      "r_key": "common.polarity.affects",
+      "text": {
+        "en": "affects",
+        "es": "afecta a",
+        "fr": "affecte",
+        "de": "beeinflusst",
+        "lt": "veikia",
+        "pt": "afeta",
+        "it": "influenza",
+        "no": "påvirker",
+        "el": "επηρεάζει"
+      }
+    },
+    "polarity.remove_link": {
+      "r_file": "translations/common/labels.json",
+      "r_key": "common.polarity.remove_link",
+      "text": {
+        "en": "Remove this link",
+        "es": "Eliminar este vínculo",
+        "fr": "Supprimer ce lien",
+        "de": "Diese Verbindung entfernen",
+        "lt": "Pašalinti šį ryšį",
+        "pt": "Remover esta ligação",
+        "it": "Rimuovi questo collegamento",
+        "no": "Fjern denne koblingen",
+        "el": "Αφαίρεση αυτής της σύνδεσης"
+      }
+    },
+    "polarity.sign_dialog_title": {
+      "r_file": "translations/common/labels.json",
+      "r_key": "common.polarity.sign_dialog_title",
+      "text": {
+        "en": "Choose the sign for new connections",
+        "es": "Elija el signo de las nuevas conexiones",
+        "fr": "Choisissez le signe des nouvelles connexions",
+        "de": "Vorzeichen für neue Verbindungen wählen",
+        "lt": "Pasirinkite naujų ryšių ženklą",
+        "pt": "Escolha o sinal das novas conexões",
+        "it": "Scegli il segno per le nuove connessioni",
+        "no": "Velg fortegn for nye forbindelser",
+        "el": "Επιλέξτε το πρόσημο των νέων συνδέσεων"
+      }
+    }
+  }
+}

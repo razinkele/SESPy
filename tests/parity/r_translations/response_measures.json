@@ -71,7 +71,7 @@
       "es": "Documentar respuestas para abordar presiones, actividades e impulsores en su sistema.",
       "fr": "Documenter les réponses pour traiter les pressions, activités et facteurs dans votre système.",
       "de": "Dokumentieren Sie Antworten zur Bewältigung von Belastungen, Aktivitäten und Treibern in Ihrem System.",
-      "lt": "Dokumentuoti atsakus, kad būtų sprendžiami spaudimai, veiklos ir varomosios jėgos jūsų sistemoje.",
+      "lt": "Dokumentuoti atsakus, kad būtų sprendžiami spaudimai, veiklos ir veiksniai jūsų sistemoje.",
       "pt": "Documentar respostas para enfrentar pressões, atividades e impulsionadores no seu sistema.",
       "it": "Documentare le risposte per affrontare pressioni, attività e fattori nel vostro sistema.",
       "no": "Dokumenter responser for å håndtere press, aktiviteter og drivkrefter i systemet ditt.",
@@ -130,7 +130,7 @@
       "pt": "Adicionar classificações de eficácia e viabilidade",
       "it": "Aggiungi valutazioni di efficacia e fattibilità",
       "no": "Legg til vurderinger av effektivitet og gjennomførbarhet",
-      "el": "Προσθήκη effectiveness and feasibility ratings"
+      "el": "Προσθέστε βαθμολογίες αποτελεσματικότητας και εφικτότητας"
     },
     "modules.response.measures.add_impact_link": {
       "en": "Add Impact Link",
@@ -801,7 +801,7 @@
       "pt": "Medidas de Gestão e Intervenções Políticas",
       "it": "Misure di Gestione e Interventi Politici",
       "no": "Forvaltningstiltak og politiske virkemidler",
-      "el": "Διαχείριση Μέτρα and Policy Interventions"
+      "el": "Μέτρα διαχείρισης και παρεμβάσεις πολιτικής"
     },
     "modules.response.measures.mechanism_of_action": {
       "en": "Mechanism of Action:",
@@ -922,7 +922,7 @@
       "pt": "Novas tecnologias, melhores práticas, inovação",
       "it": "Nuove tecnologie, migliori pratiche, innovazione",
       "no": "Ny teknologi, beste praksis, innovasjon",
-      "el": "Νέο technologies, best practices, innovation"
+      "el": "Νέες τεχνολογίες, βέλτιστες πρακτικές, καινοτομία"
     },
     "modules.response.measures.notesactions_required": {
       "en": "Notes/Actions Required:",
@@ -1226,7 +1226,7 @@
       "es": "Impulsor Específico",
       "fr": "Facteur Spécifique",
       "de": "Spezifischer Treiber",
-      "lt": "Specifinė Varomoji Jėga",
+      "lt": "Konkretus veiksnys",
       "pt": "Impulsionador Específico",
       "it": "Fattore Specifico",
       "no": "Spesifikk drivkraft",
@@ -1439,7 +1439,7 @@
       "pt": "As medidas de resposta (R) e as medidas de gestão (M) completam o quadro DAPSI(W)R(M) identificando intervenções para resolver problemas do sistema.",
       "it": "Le misure di risposta (R) e le misure di gestione (M) completano il quadro DAPSI(W)R(M) identificando interventi per affrontare i problemi del sistema.",
       "no": "Responstiltak (R) og forvaltningstiltak (M) fullfører DAPSI(W)R(M)-rammeverket ved å identifisere tiltak for å håndtere problemer i systemet.",
-      "el": "Απόκριση Μέτρα (R) and Management measures (M) complete the DAPSI(W)R(M) framework by identifying interventions to address system problems."
+      "el": "Τα μέτρα απόκρισης (R) και τα μέτρα διαχείρισης (M) ολοκληρώνουν το πλαίσιο DAPSI(W)R(M), εντοπίζοντας παρεμβάσεις για την αντιμετώπιση των προβλημάτων του συστήματος."
     },
     "modules.response.track_validation_activities_and_model_confidence_a": {
       "en": "Track validation activities and model confidence assessment.",

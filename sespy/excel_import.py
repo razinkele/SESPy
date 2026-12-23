@@ -64,8 +64,9 @@ CONN_CONF_COLS     = ("confidence", "Confidence")
 CONN_MAGNITUDE_COLS = ("magnitude", "Magnitude", "numeric_weight", "Numeric weight")
 CONN_DELAY_COLS    = ("delay", "Delay", "lag", "Lag")
 CONN_DESC_COLS     = ("description", "Description", "rationale", "Rationale")
-# Kumu's edge Label: decides polarity only when the row has neither a numeric
-# weight nor a non-empty polarity cell (R excel_import_helpers.R:432-437).
+# Kumu's edge Label: its leading sign decides polarity when the row has no
+# non-blank polarity cell (R import_label_polarity); it beats a numeric
+# Strength (#41, _row_polarity).
 CONN_LABEL_COLS    = ("Label", "label")
 
 _MPF = "Marine Processes & Functioning"
@@ -181,15 +182,29 @@ def _resolve_type(raw: Any) -> tuple[str, dict[str, Any]]:
     return text, {}
 
 
-def _row_polarity(row: pd.Series) -> str:
-    """Polarity for a row without a numeric FCM weight: the first non-empty
-    polarity cell (stripped), else the Kumu Label cell (not stripped, as R:
-    a value starting with "-" or U+2212 is negative), else "+"."""
+def _sign_of(text: str) -> str | None:
+    """"+" or "-" (U+2212 read as "-") for a one-character sign, else None."""
+    if text == "+":
+        return "+"
+    return "-" if text in _NEGATIVE_LABEL_PREFIXES else None
+
+
+def _row_polarity(row: pd.Series) -> tuple[str | None, str | None]:
+    """The explicit sign of a row (#41), as (sign, bad polarity cell).
+
+    The first non-blank polarity cell, stripped, decides when there is one:
+    "+", "-" or U+2212 give that sign; any other text gives (None, text), an
+    unsigned row the caller warns about. Otherwise the Kumu Label decides,
+    as R's import_label_polarity: its first character after stripping, "+"
+    or "-" (and U+2212, a SESPy divergence); anything else, or no Label,
+    gives (None, None): no explicit sign."""
     cell = _pick(row, CONN_POLARITY_COLS, default="", skip_blank=True)
     if cell != "":
-        return str(cell).strip()
-    label = _pick(row, CONN_LABEL_COLS, default="")
-    return "-" if str(label).startswith(_NEGATIVE_LABEL_PREFIXES) else "+"
+        text = str(cell).strip()
+        sign = _sign_of(text)
+        return (sign, None) if sign else (None, text)
+    label = str(_pick(row, CONN_LABEL_COLS, default="")).strip()
+    return _sign_of(label[:1]), None
 
 
 def _resolve_sheet(workbook: pd.ExcelFile, candidates: Sequence[str]) -> str | None:
@@ -201,12 +216,12 @@ def _resolve_sheet(workbook: pd.ExcelFile, candidates: Sequence[str]) -> str | N
     return None
 
 
-def fcm_weight_to_fields(weight: float) -> tuple[str, str]:
+def fcm_weight_to_fields(weight: float) -> tuple[str | None, str]:
     """Map a signed FCM weight to (polarity, strength). Sign → polarity;
     |weight| (clamped to [0, 1]) → weak/medium/strong by the 1/3, 2/3
-    thresholds. weight 0 → ('+', 'weak'); |weight| > 1 → clamped to 'strong'.
-    Pure."""
-    polarity = "+" if weight >= 0 else "-"
+    thresholds. weight 0 → (None, 'weak'): 0 has no sign (#41);
+    |weight| > 1 → clamped to 'strong'. Pure."""
+    polarity = None if weight == 0 else ("+" if weight > 0 else "-")
     mag = min(abs(weight), 1.0)
     strength = "weak" if mag <= 1 / 3 else ("medium" if mag <= 2 / 3 else "strong")
     return polarity, strength
@@ -239,6 +254,8 @@ def parse_excel(path: Path | str) -> ValidationResult:
     * `result.valid` — schema check passed
     * `result.project` — populated Project (only if valid)
     * `result.errors` — list of string errors (e.g. missing sheets, bad refs)
+    * `result.unsigned` — rows without a sign (#41), left out of the project
+    * `result.warnings` — non-fatal notes (sign conflicts, ignored cells)
     """
     path = Path(path)
     if not path.exists():
@@ -306,6 +323,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
         ))
 
     connections: list[Connection] = []
+    sign_warnings: list[str] = []
     for i, row in connections_df.iterrows():
         src = _pick(row, CONN_SOURCE_COLS)
         tgt = _pick(row, CONN_TARGET_COLS)
@@ -314,11 +332,27 @@ def parse_excel(path: Path | str) -> ValidationResult:
             continue
         raw_strength = _pick(row, CONN_STRENGTH_COLS, default="")
         fcm = _try_float(raw_strength)
-        if fcm is not None:                       # numeric → FCM weight decides the sign
-            polarity, strength = fcm_weight_to_fields(fcm)
-        else:                                     # polarity column, else Kumu Label
-            polarity = _row_polarity(row)
-            strength = str(raw_strength) or "medium"
+        if fcm is not None:                       # a numeric Strength sets the strength
+            fcm_sign, strength = fcm_weight_to_fields(fcm)
+        else:
+            fcm_sign, strength = None, str(raw_strength) or "medium"
+        # #41: an explicit sign (polarity cell, else signed Label) first; a
+        # non-zero numeric Strength only without one. No evidence → None.
+        explicit, bad_cell = _row_polarity(row)
+        polarity: str | None
+        if bad_cell is not None:
+            polarity = None
+            sign_warnings.append(
+                f"Connections row {i + 2}: polarity {bad_cell!r} is not "
+                "'+' or '-'; the connection has no sign.")
+        elif explicit is not None:
+            polarity = explicit
+            if fcm_sign is not None and fcm_sign != explicit:
+                sign_warnings.append(
+                    f"Connections row {i + 2}: sign {explicit!r} kept; the "
+                    f"numeric Strength {raw_strength!r} has the other sign.")
+        else:
+            polarity = fcm_sign
         raw_mag = _pick(row, CONN_MAGNITUDE_COLS, default="")
         weight: float | None = None
         if str(raw_mag).strip() != "":
@@ -334,7 +368,9 @@ def parse_excel(path: Path | str) -> ValidationResult:
         connections.append(Connection(
             source=str(src),
             target=str(tgt),
-            polarity=polarity,
+            # None: validate_project_payload leaves the row out of the
+            # project and returns it in `unsigned`, at its row position.
+            polarity=polarity,  # type: ignore[arg-type]
             strength=strength,
             confidence=_confidence_cell(conn_conf, f"Connections row {i + 2}", errors),
             delay=normalize_delay(_pick(row, CONN_DELAY_COLS, default="immediate")),
@@ -363,6 +399,7 @@ def parse_excel(path: Path | str) -> ValidationResult:
         },
     }
     result = validate_project_payload(payload)
+    result.warnings.extend(sign_warnings)
     if bad_biomass:
         result.warnings.append(
             f"Elements: biomass ignored in {', '.join(bad_biomass)} "

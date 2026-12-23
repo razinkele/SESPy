@@ -136,7 +136,7 @@ def test_fcm_weight_to_fields_magnitude_bins():
     assert fcm_weight_to_fields(0.2) == ("+", "weak")
     assert fcm_weight_to_fields(0.5) == ("+", "medium")
     assert fcm_weight_to_fields(0.7) == ("+", "strong")
-    assert fcm_weight_to_fields(0.0) == ("+", "weak")
+    assert fcm_weight_to_fields(0.0) == (None, "weak")     # 0 has no sign (#41)
 
 
 def test_fcm_weight_to_fields_sign():
@@ -180,7 +180,7 @@ def test_parse_excel_fcm_numeric_weights(tmp_path):
             {"source": "D001", "target": "P001",
              "polarity": "+", "strength": "medium"},                # categorical: unchanged
             {"source": "P001", "target": "A001",
-             "weight": 0.5, "polarity": "-"},                       # numeric weight wins → +
+             "weight": 0.5, "polarity": "-"},                       # explicit sign wins → - (#41)
         ],
     )
     result = parse_excel(f)
@@ -197,7 +197,8 @@ def test_parse_excel_fcm_numeric_weights(tmp_path):
     assert cat.polarity == "+" and cat.strength == "medium"
 
     wins = conns[("P001", "A001")]
-    assert wins.polarity == "+" and wins.strength == "medium"  # weight sign (+0.5) overrides polarity "-"
+    assert wins.polarity == "-" and wins.strength == "medium"  # polarity "-" beats +0.5; strength from it
+    assert len(result.warnings) == 1 and "Connections row 5" in result.warnings[0]
 
     # downstream sanity: an FCM strong lands as a real strength rank, not a degraded default.
     from sespy import network
@@ -234,14 +235,15 @@ def _one_conn(tmp_path, conn: dict, elements=TWO):
 
 @pytest.mark.parametrize("col", ["description", "Description", "rationale", "Rationale"])
 def test_connection_description_columns(tmp_path, col):
-    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", col: "demand drives boating"})
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "polarity": "+",
+                             col: "demand drives boating"})
     assert c.description == "demand drives boating"
 
 
 def test_connection_description_empty_or_numeric_cell(tmp_path):
     f = _write_workbook(tmp_path, elements=TWO, connections=[
-        {"source": "D001", "target": "A001", "description": None},
-        {"source": "A001", "target": "D001", "description": 42}])
+        {"source": "D001", "target": "A001", "polarity": "+", "description": None},
+        {"source": "A001", "target": "D001", "polarity": "+", "description": 42}])
     res = parse_excel(f)
     assert res.valid, res.errors
     # pandas reads a column holding NaN and 42 as float: str() gives "42.0".
@@ -254,18 +256,29 @@ BASE = {"source": "D001", "target": "A001", "strength": "medium"}
 @pytest.mark.parametrize("conn,want", [
     ({**BASE, "polarity": None, "Label": "-"}, "-"),        # blank polarity cell
     ({**BASE, "polarity": "   ", "Label": "-"}, "-"),       # whitespace-only polarity cell
-    ({**BASE, "Label": " -"}, "+"),                          # Label is not stripped (as R)
+    ({**BASE, "Label": " -"}, "-"),                          # Label is stripped (as R, #41)
     ({**BASE, "Label": "\u2212"}, "-"),                      # U+2212 (SESPy divergence)
     ({**BASE, "label": "--"}, "-"),                          # lowercase column, starts with -
-    ({**BASE, "Label": "increases"}, "+"),
-    ({**BASE}, "+"),                                         # nothing at all
+    ({**BASE, "Label": "+"}, "+"),
     ({**BASE, "polarity": "+", "Label": "-"}, "+"),         # polarity beats Label
     ({**BASE, "polarity": " -"}, "-"),                       # polarity cell is stripped
     ({**BASE, "polarity": "  ", "Sign": "-", "Label": "+"}, "-"),  # next alias column first
-    ({"source": "D001", "target": "A001", "strength": -0.8, "Label": "+"}, "-"),  # weight wins
+    ({"source": "D001", "target": "A001", "strength": -0.8, "Label": "+"}, "+"),  # sign wins
+    ({"source": "D001", "target": "A001", "strength": -0.8}, "-"),  # else weight's sign
 ])
 def test_polarity_precedence_with_kumu_label(tmp_path, conn, want):
     assert _one_conn(tmp_path, conn).polarity == want
+
+
+@pytest.mark.parametrize("conn", [
+    {**BASE, "Label": "increases"},                         # Label without a leading sign
+    {**BASE},                                               # nothing at all
+])
+def test_no_sign_evidence_gives_unsigned_row(tmp_path, conn):
+    res = parse_excel(_write_workbook(tmp_path, elements=TWO, connections=[conn]))
+    assert res.valid, res.errors
+    assert res.project.isa_data.connections == []
+    assert res.unsigned[0].connection.polarity is None
 
 
 @pytest.mark.parametrize("cell,want", [
@@ -365,7 +378,7 @@ def test_off_rule_link_imports_with_a_logged_warning(tmp_path, caplog):
            {"id": "G1", "label": "g", "type": "Goods & Benefits"}]
     with caplog.at_level(logging.WARNING, logger="sespy.link_rules"):
         res = parse_excel(_write_workbook(tmp_path, elements=els, connections=[
-            {"source": "D001", "target": "G1"}]))
+            {"source": "D001", "target": "G1", "polarity": "+"}]))
     assert res.valid
     assert any("D001->G1" in r.getMessage() for r in caplog.records
                if r.name == "sespy.link_rules")
@@ -376,7 +389,8 @@ def test_off_rule_link_imports_with_a_logged_warning(tmp_path, caplog):
 # ---------------------------------------------------------------------------
 
 def test_magnitude_column_sets_weight(tmp_path):
-    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "magnitude": 0.25})
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "polarity": "+",
+                             "magnitude": 0.25})
     assert c.weight == 0.25
     assert c.strength == "medium"
 
@@ -459,7 +473,8 @@ def test_connection_headers_any_case(tmp_path):
 
 @pytest.mark.parametrize("header", ["NUMERIC WEIGHT", "Numeric_Weight", "mAgNiTuDe"])
 def test_magnitude_header_any_case(tmp_path, header):
-    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", header: 0.3})
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "polarity": "+",
+                             header: 0.3})
     assert c.weight == 0.3
 
 
@@ -493,7 +508,7 @@ def test_uppercase_magnitude_column_keeps_cell_types(tmp_path):
 
 def test_exact_spelling_beats_other_case(tmp_path):
     c = _one_conn(tmp_path, {"source": "D001", "SOURCE": "A001", "target": "A001",
-                             "TARGET": "D001"})
+                             "TARGET": "D001", "polarity": "+"})
     assert (c.source, c.target) == ("D001", "A001")
 
 
@@ -533,7 +548,8 @@ def test_magnitude_cells_line_up_past_a_blank_row(tmp_path):
 @pytest.mark.parametrize("cell", ["N/A", "NA", "null", "#N/A", "nan", "None"])
 def test_na_text_in_magnitude_means_no_weight(tmp_path, cell):
     # As pandas' default NA strings did in 1.23.0, before cells were read raw.
-    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "magnitude": cell})
+    c = _one_conn(tmp_path, {"source": "D001", "target": "A001", "polarity": "+",
+                             "magnitude": cell})
     assert c.weight is None
 
 
@@ -546,8 +562,8 @@ def test_error_cell_in_magnitude_means_no_weight(tmp_path):
     for r in [["id", "label", "type"], ["D001", "d", "Drivers"], ["A001", "a", "Activities"]]:
         el.append(r)
     cn = wb.create_sheet("Connections")
-    cn.append(["source", "target", "magnitude"])
-    cn.append(["D001", "A001", "#DIV/0!"])
+    cn.append(["source", "target", "magnitude", "polarity"])
+    cn.append(["D001", "A001", "#DIV/0!", "+"])
     assert cn["C2"].data_type == "e"
     wb.save(out)
     res = parse_excel(out)
@@ -557,7 +573,8 @@ def test_error_cell_in_magnitude_means_no_weight(tmp_path):
 
 def test_exact_header_beats_other_case_of_an_earlier_candidate(tmp_path):
     # 1.23.0 took `from`; a `Source` column holding a citation must not win.
-    c = _one_conn(tmp_path, {"from": "D001", "Source": "Smith 2020", "to": "A001"})
+    c = _one_conn(tmp_path, {"from": "D001", "Source": "Smith 2020", "to": "A001",
+                             "polarity": "+"})
     assert (c.source, c.target) == ("D001", "A001")
 
 
@@ -660,6 +677,139 @@ def test_try_float_oversized_int_is_not_numeric():
     non-numeric, so a biomass cell takes the warning path."""
     assert _try_float(10**400) is None
     assert _try_float(-(10**400)) is None
+
+
+# ---------------------------------------------------------------------------
+# #41 L4: explicit sign first; rows without evidence come back unsigned
+# ---------------------------------------------------------------------------
+
+def _parse(tmp_path, conns, elements=TWO):
+    res = parse_excel(_write_workbook(tmp_path, elements=elements, connections=conns))
+    assert res.valid, res.errors
+    return res
+
+
+def _unsigned_one(tmp_path, conn: dict):
+    """Parse one row that must come back unsigned; return (result, connection)."""
+    res = _parse(tmp_path, [conn])
+    assert res.project.isa_data.connections == []
+    assert [u.position for u in res.unsigned] == [0]
+    c = res.unsigned[0].connection
+    assert c.polarity is None
+    return res, c
+
+
+def test_explicit_sign_beats_numeric_strength_and_warns(tmp_path):
+    res = _parse(tmp_path, [{"source": "D001", "target": "A001",
+                             "Strength": 2, "Polarity": "-"}])
+    c = res.project.isa_data.connections[0]
+    assert (c.polarity, c.strength) == ("-", "strong")   # strength from the number
+    assert res.unsigned == []
+    assert res.warnings == [
+        "Connections row 2: sign '-' kept; the numeric Strength 2 has the other sign."]
+
+
+def test_signed_label_beats_numeric_strength_and_warns(tmp_path):
+    res = _parse(tmp_path, [{"source": "D001", "target": "A001",
+                             "strength": -0.8, "Label": "+"}])
+    c = res.project.isa_data.connections[0]
+    assert (c.polarity, c.strength) == ("+", "strong")
+    assert res.warnings == [
+        "Connections row 2: sign '+' kept; the numeric Strength -0.8 has the other sign."]
+
+
+def test_explicit_sign_agreeing_with_strength_no_warning(tmp_path):
+    res = _parse(tmp_path, [{"source": "D001", "target": "A001",
+                             "Strength": -0.5, "Polarity": "-"}])
+    c = res.project.isa_data.connections[0]
+    assert (c.polarity, c.strength) == ("-", "medium")
+    assert res.warnings == []
+
+
+def test_word_polarity_makes_row_unsigned_with_warning(tmp_path):
+    res, c = _unsigned_one(tmp_path, {"source": "D001", "target": "A001",
+                                      "polarity": "positive", "strength": "strong"})
+    assert c.strength == "strong"
+    assert res.warnings == [
+        "Connections row 2: polarity 'positive' is not '+' or '-'; "
+        "the connection has no sign."]
+
+
+def test_word_polarity_cell_is_not_overridden_by_label_or_strength(tmp_path):
+    """A non-blank polarity cell that is not a sign makes the row unsigned:
+    neither a signed Label nor a numeric Strength fills it in."""
+    res = _parse(tmp_path, [
+        {"source": "D001", "target": "A001", "polarity": "positive", "Label": "-"},
+        {"source": "A001", "target": "D001", "polarity": "negative", "strength": -0.5},
+    ])
+    assert res.project.isa_data.connections == []
+    assert [u.position for u in res.unsigned] == [0, 1]
+    assert [u.connection.polarity for u in res.unsigned] == [None, None]
+    assert res.unsigned[1].connection.strength == "medium"
+    assert len(res.warnings) == 2
+    assert "Connections row 2" in res.warnings[0]
+    assert "Connections row 3" in res.warnings[1]
+
+
+def test_plain_label_is_unsigned(tmp_path):
+    res, _c = _unsigned_one(tmp_path, {"source": "D001", "target": "A001",
+                                       "Label": "medium:3"})
+    assert res.warnings == []
+
+
+def test_strength_zero_gives_weak_and_no_sign(tmp_path):
+    res, c = _unsigned_one(tmp_path, {"source": "D001", "target": "A001",
+                                      "Strength": 0})
+    assert c.strength == "weak"
+    assert res.warnings == []
+
+
+def test_strength_zero_with_polarity_cell(tmp_path):
+    res = _parse(tmp_path, [{"source": "D001", "target": "A001",
+                             "Strength": 0, "Polarity": "-"}])
+    c = res.project.isa_data.connections[0]
+    assert (c.polarity, c.strength) == ("-", "weak")
+    assert res.warnings == []           # 0 has no sign, so no conflict
+
+
+def test_minus_sign_u2212_cell(tmp_path):
+    c = _one_conn(tmp_path, {**BASE, "polarity": " \u2212 "})
+    assert c.polarity == "-"
+
+
+def test_label_leading_spaces_plus(tmp_path):
+    assert _one_conn(tmp_path, {**BASE, "Label": "  +strong:4"}).polarity == "+"
+
+
+def test_magnitude_kept_on_unsigned_row(tmp_path):
+    _res, c = _unsigned_one(tmp_path, {"source": "D001", "target": "A001",
+                                       "strength": "weak", "magnitude": 0.4,
+                                       "confidence": 5, "delay": "long",
+                                       "description": "why"})
+    assert (c.strength, c.weight, c.confidence, c.description) == ("weak", 0.4, 5, "why")
+
+
+def test_unsigned_rows_carry_positions(tmp_path):
+    res = _parse(tmp_path, [
+        {"source": "D001", "target": "A001", "polarity": "+"},
+        {"source": "A001", "target": "D001"},
+        {"source": "D001", "target": "A001", "Label": "-x"},
+        {"source": "A001", "target": "D001", "Label": "increases"},
+    ])
+    assert [c.polarity for c in res.project.isa_data.connections] == ["+", "-"]
+    assert [u.position for u in res.unsigned] == [1, 3]
+    assert [(u.connection.source, u.connection.target) for u in res.unsigned] == [
+        ("A001", "D001"), ("A001", "D001")]
+
+
+def test_all_unsigned_file_is_valid(tmp_path):
+    res = _parse(tmp_path, [
+        {"source": "D001", "target": "A001"},
+        {"source": "A001", "target": "D001", "Strength": 0},
+    ])
+    assert res.project.isa_data.element_count() == 2
+    assert res.project.isa_data.connections == []
+    assert [u.position for u in res.unsigned] == [0, 1]
 
 
 def _confidence_workbook(tmp_path, element_conf, connection_conf):

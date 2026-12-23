@@ -1,4 +1,4 @@
-"""Port of R's connection knowledge-base scoring (R v1.35.6, ML off).
+"""Port of R's connection knowledge-base scoring (R v1.37.16, ML off).
 
 Mirrors ``lookup_knowledge_base``, ``.synonym_match``, ``.keyword_idf_weight``
 and ``calculate_enhanced_relevance`` from ``ses_connection_knowledge_base.R``
@@ -27,6 +27,9 @@ class KBMatch:
     strength: str
     probability: float
     match_quality: Literal["exact", "synonym"]
+    # The entry's citation (R's kb$source), "" when the entry has none. Only
+    # an exact match's citation is evidence (connection_scorer).
+    source: str
 
 
 _BASE_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -183,7 +186,8 @@ def lookup_knowledge_base(from_name: str, from_type: str, to_name: str,
             score = p * 1.0
             if score > best_score:
                 best_score = score
-                best = KBMatch(entry["polarity"], entry["strength"], p, "exact")
+                best = KBMatch(entry["polarity"], entry["strength"], p, "exact",
+                               entry.get("source") or "")
         elif from_match or to_match:
             if from_match:
                 expanded = _synonym_cached(db, to_lower, entry["to_pattern"])
@@ -194,7 +198,7 @@ def lookup_knowledge_base(from_name: str, from_type: str, to_name: str,
                 if score > best_score:
                     best_score = score
                     best = KBMatch(entry["polarity"], entry["strength"],
-                                   p * 0.9, "synonym")
+                                   p * 0.9, "synonym", entry.get("source") or "")
     return best
 
 

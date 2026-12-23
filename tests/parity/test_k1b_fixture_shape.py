@@ -13,12 +13,13 @@ PAIRS = {("drivers", "activities"), ("activities", "pressures"), ("pressures", "
          ("welfare", "drivers"), ("welfare", "responses"), ("responses", "drivers"),
          ("responses", "activities")}
 ROW_KEYS = ["from_type", "from_index", "from_name", "to_type", "to_index", "to_name",
-            "polarity", "strength", "confidence", "scoring_method", "rationale", "relevance"]
+            "polarity", "polarity_source", "strength", "confidence", "scoring_method", "rationale",
+            "relevance"]
 
 
 def test_connections_cases():
     fx = load_k1b_fixture("connections")
-    assert fx["r_tag"] == "v1.35.6"
+    assert fx["r_tag"] == "v1.37.16"
     ids = [c["id"] for c in fx["cases"]]
     assert len(ids) == 10 and len(set(ids)) == 10      # 7 templates + 3 wizard cases
     worked = next(c for c in fx["cases"] if c["id"] == "wizard_worked_example")
@@ -32,7 +33,10 @@ def test_connections_row_shape():
         for r in case["rows"]:
             assert list(r) == ROW_KEYS
             assert (r["from_type"], r["to_type"]) in PAIRS
-            assert r["polarity"] in ("+", "-") and r["strength"] in ("weak", "medium", "strong")
+            # v1.37.16: a sign only when evidenced (exact KB match with a source)
+            assert r["polarity"] in ("+", "-", None)
+            assert (r["polarity"] is None) == (r["polarity_source"] is None)
+            assert r["strength"] in ("weak", "medium", "strong")
             assert r["confidence"] in (3, 4) and r["scoring_method"] in ("kb", "keyword")
             assert isinstance(r["relevance"], float) and 0.3 <= r["relevance"] <= 1.0
             # indices are R's 1-based positions in the element lists
@@ -75,7 +79,8 @@ def test_lookup_rows():
         assert (r["from_type"], r["to_type"]) in PAIRS
         assert isinstance(r["relevance"], float) and 0.2 <= r["relevance"] <= 1.0
         if r["match"]:
-            assert list(r["match"]) == ["polarity", "strength", "match_quality", "probability"]
+            assert list(r["match"]) == ["polarity", "strength", "match_quality", "probability",
+                                        "source"]
 
 
 def test_polarity_rows():
@@ -84,7 +89,9 @@ def test_polarity_rows():
     assert {(r["from_type"], r["to_type"]) for r in rows} == PAIRS
     for r in rows:
         assert list(r) == ["from_name", "to_name", "from_type", "to_type", "polarity"]
-        assert r["polarity"] in ("+", "-")
+        assert r["polarity"] in ("+", "-", None)
+    # detect_polarity is evidence only at v1.37.16: most rows have no sign
+    assert {r["polarity"] for r in rows} == {"+", "-", None}
 
 
 def test_worked_example_first_and_last_rows():
@@ -94,4 +101,6 @@ def test_worked_example_first_and_last_rows():
     assert (first["from_name"], first["to_name"], first["polarity"], first["strength"],
             first["confidence"], first["scoring_method"]) == (
         "Food security", "Commercial fishing", "+", "strong", 4, "kb")
-    assert last["rationale"] == "Fishing quotas restricts Commercial fishing"
+    # synonym match: unsigned at v1.37.16, so R uses the neutral verb
+    assert (last["polarity"], last["polarity_source"]) == (None, None)
+    assert last["rationale"] == "Fishing quotas affects Commercial fishing"

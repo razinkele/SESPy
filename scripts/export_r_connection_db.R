@@ -8,7 +8,7 @@
 # script's own location. Every value is read from R's own objects
 # (SES_CONNECTION_DB, SES_SYNONYM_DB); pattern strings are copied verbatim.
 
-K1B_TAG <- "v1.35.6"
+K1B_TAG <- "v1.37.16"
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1) stop("usage: Rscript scripts/export_r_connection_db.R <R_APP>")

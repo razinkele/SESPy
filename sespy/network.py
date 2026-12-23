@@ -1416,7 +1416,7 @@ def governance_gap(isa: IsaData) -> dict:
     one governance node has an out-edge to it. The headline
     ``pressure_gap_fraction`` uses Pressures alone as denominator. Since P1a
     (v1.13.0) Responses -> Marine Processes & Functioning is also a canonical
-    pair (Rule 12, ``_CONN_TYPES``), but the headline stays Pressures-only for
+    pair (Rule 11, ``_CONN_TYPES``), but the headline stays Pressures-only for
     continuity, so a published diagnostic does not change silently. MPF and
     Ecosystem Services coverage is reported per type in ``gaps_by_type``, and
     ``ecological_gap_fraction`` pools every ecological layer (so an R -> MPF
@@ -1760,14 +1760,23 @@ _STRENGTH_RANK: dict[str, int] = {"weak": 1, "medium": 2, "strong": 3}
 _RANK_TO_STRENGTH: dict[int, str] = {1: "weak", 2: "medium", 3: "strong"}
 
 
+def _signed_ratings(connection) -> list:
+    """The connection's ratings whose polarity is '+' or '-'. Any other rating
+    (None, unknown text) says nothing about the sign (#41)."""
+    return [r for r in connection.ratings if r.polarity in ("+", "-")]
+
+
 def recompute_consensus(connection):
     """Return a copy of `connection` with scalar strength/confidence/polarity/
     delay rewritten as the consensus of its `ratings`. No-op (equivalent copy)
     when there are no ratings. The SOLE writer of the consensus scalars.
 
     confidence = mean rounded, clamped [1,5]; strength = confidence-weighted
-    mean of ranks (plain mean if total weight 0); polarity = majority, tie -> '+';
-    delay = mode (ties by first occurrence)."""
+    mean of ranks (plain mean if total weight 0); delay = mode (ties by first
+    occurrence). polarity = majority of the ratings whose polarity is '+' or
+    '-' (a rating without a sign casts no vote); a tie in the count is broken
+    by the summed `_rating_weight` per sign; only an exact tie in both (which
+    includes no signed rating at all) keeps the stored `connection.polarity`."""
     ratings = connection.ratings
     if not ratings:
         return replace(connection)
@@ -1781,8 +1790,19 @@ def recompute_consensus(connection):
         else (sum(ranks) / len(ranks))
     strength = _RANK_TO_STRENGTH[max(1, min(3, round(avg)))]
 
-    n_plus = sum(1 for r in ratings if r.polarity == "+")
-    polarity = "+" if n_plus >= (len(ratings) - n_plus) else "-"
+    signed = _signed_ratings(connection)
+    plus = [r for r in signed if r.polarity == "+"]
+    minus = [r for r in signed if r.polarity == "-"]
+    if len(plus) != len(minus):
+        polarity = "+" if len(plus) > len(minus) else "-"
+    else:
+        # Weights are k/5 floats; compare in fifths so equal sums tie exactly.
+        w_plus = round(5 * sum(_rating_weight(r) for r in plus))
+        w_minus = round(5 * sum(_rating_weight(r) for r in minus))
+        if w_plus != w_minus:
+            polarity = "+" if w_plus > w_minus else "-"
+        else:
+            polarity = connection.polarity
 
     counts = Counter(r.delay for r in ratings)
     top = max(counts.values())
@@ -1795,9 +1815,10 @@ def recompute_consensus(connection):
 def connection_disagreement(connection) -> dict:
     """Per-connection rater divergence (pure; computed on demand, not stored).
 
-    polarity_contested: ratings not unanimous in sign (False for <2 ratings).
+    polarity_contested: the ratings with a '+' or '-' are not unanimous (a
+    rating without a sign does not disagree; False for <2 ratings).
     strength_spread / confidence_spread: max-min over rating ranks / confidences
-    (0.0 for <2 ratings)."""
+    of ALL ratings (0.0 for <2 ratings)."""
     ratings = connection.ratings
     if len(ratings) < 2:
         return {"polarity_contested": False, "strength_spread": 0.0,
@@ -1805,7 +1826,7 @@ def connection_disagreement(connection) -> dict:
     ranks = [_STRENGTH_RANK.get(r.strength, 2) for r in ratings]
     confs = [_coerce_confidence(r.confidence) for r in ratings]
     return {
-        "polarity_contested": len({r.polarity for r in ratings}) > 1,
+        "polarity_contested": len({r.polarity for r in _signed_ratings(connection)}) > 1,
         "strength_spread": float(max(ranks) - min(ranks)),
         "confidence_spread": float(max(confs) - min(confs)),
     }
@@ -1867,10 +1888,12 @@ def _rating_weight(rating) -> float:
 def _polarity_counts(connection, *, prior: tuple[float, float] = (1.0, 1.0)) -> tuple[float, float]:
     """Weighted Beta(alpha, beta) counts for P(polarity == '+') over
     `connection.ratings`: alpha = prior[0] + Σ w_i·[r_i == '+'],
-    beta = prior[1] + Σ w_i·[r_i == '-'], w_i = _rating_weight. No ratings ->
-    the prior unchanged. Pure; never reads the stored consensus scalars."""
+    beta = prior[1] + Σ w_i·[r_i == '-'], w_i = _rating_weight. A rating
+    without a sign adds to neither. No signed ratings -> the prior unchanged,
+    which is no evidence for either sign: callers that need a sign must then
+    use the stored one. Pure; never reads the stored consensus scalars."""
     a, b = float(prior[0]), float(prior[1])
-    for r in connection.ratings:
+    for r in _signed_ratings(connection):
         w = _rating_weight(r)
         if r.polarity == "+":
             a += w
@@ -1884,8 +1907,9 @@ def polarity_posterior(connection, *, prior: tuple[float, float] = (1.0, 1.0)) -
 
     alpha = prior[0] + Σ w_i·[r_i == '+'], beta = prior[1] + Σ w_i·[r_i == '-'],
     w_i = _rating_weight. Returns p_plus (posterior mean), a 95% equal-tailed
-    credible interval, the parameters and the rating count. No ratings ->
-    the prior. Pure; never reads the stored consensus scalars."""
+    credible interval, the parameters and `n`, the number of ratings with a
+    '+' or '-' (others say nothing about the sign). No signed ratings -> the
+    prior. Pure; never reads the stored consensus scalars."""
     from scipy.stats import beta as _beta
 
     a, b = _polarity_counts(connection, prior=prior)
@@ -1893,7 +1917,7 @@ def polarity_posterior(connection, *, prior: tuple[float, float] = (1.0, 1.0)) -
         "p_plus": a / (a + b),
         "ci_low": float(_beta.ppf(0.025, a, b)),
         "ci_high": float(_beta.ppf(0.975, a, b)),
-        "alpha": a, "beta": b, "n": len(connection.ratings),
+        "alpha": a, "beta": b, "n": len(_signed_ratings(connection)),
     }
 
 
@@ -1920,28 +1944,32 @@ def bayesian_consensus(connection):
     values: polarity '+' iff p_plus >= 0.5; strength = Dirichlet MAP;
     confidence = round(1 + 4·(1 - width)) clamped to [1, 5], width being the
     polarity credible-interval width (narrow -> confident). delay is kept.
-    No ratings -> equivalent copy. NEVER the writer of stored scalars —
-    recompute_consensus keeps that role; this is display/analysis-only."""
+    With ratings but none signed, polarity and confidence are kept too: only
+    the strength is rated. No ratings -> equivalent copy. NEVER the writer of
+    stored scalars — recompute_consensus keeps that role; this is
+    display/analysis-only."""
     if not connection.ratings:
         return replace(connection)
+    strength = strength_posterior(connection)["map"]
+    if not _signed_ratings(connection):
+        return replace(connection, strength=strength)
     pol = polarity_posterior(connection)
     width = pol["ci_high"] - pol["ci_low"]
     confidence = max(1, min(5, round(1 + 4 * (1 - width))))
     return replace(connection,
                    polarity="+" if pol["p_plus"] >= 0.5 else "-",
-                   strength=strength_posterior(connection)["map"],
+                   strength=strength,
                    confidence=confidence)
 
 
 def bayesian_contested(connection, *, band: tuple[float, float] = (0.2, 0.8)) -> bool:
-    """True when >= 2 ratings, the raters are NOT unanimous in sign, AND the
+    """True when the raters who gave a sign are NOT unanimous, AND the
     95% credible interval for P(+) straddles 0.5 — a disagreement the
     posterior cannot resolve. Unanimity short-circuits to False whatever n:
     with the flat Beta(1,1) prior, 2–4 unanimous confidence-5 raters still
     straddle 0.5, and that is 'sign not yet established', not a dispute.
     `band` is reserved for a future width criterion and is not read today."""
-    ratings = connection.ratings
-    if len(ratings) < 2 or len({r.polarity for r in ratings}) < 2:
+    if len({r.polarity for r in _signed_ratings(connection)}) < 2:
         return False
     pol = polarity_posterior(connection)
     return pol["ci_low"] < 0.5 < pol["ci_high"]
@@ -1963,12 +1991,12 @@ def _flip_prob(c, base: float, flip_mode: str) -> float:
     'confidence': the D2D heuristic _perturb_prob(confidence, base).
     'posterior': probability the STORED sign is wrong under the rater
     posterior — 1 - p_plus when the stored polarity is '+', p_plus when it
-    is '-'. The stored sign comes from recompute_consensus (unweighted
-    majority, tie -> '+') or straight from a file, so it can disagree with
+    is '-'. The stored sign comes from recompute_consensus (majority by
+    count, confidence only breaking a tie) or straight from a file, so it can disagree with
     the confidence-weighted posterior mode; such an edge then flips more
-    often than not, which is the point. Edges with no ratings fall back to
-    the confidence heuristic so a partially rated model still behaves."""
-    if flip_mode == "posterior" and c.ratings:
+    often than not, which is the point. Edges with no signed rating fall back
+    to the confidence heuristic so a partially rated model still behaves."""
+    if flip_mode == "posterior" and _signed_ratings(c):
         a, b = _polarity_counts(c)
         p = a / (a + b)
         return (1.0 - p) if c.polarity == "+" else p

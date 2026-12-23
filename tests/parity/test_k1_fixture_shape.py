@@ -29,15 +29,15 @@ def _country_sets(sea: str) -> list[list[str]]:
 
 
 def test_tag_constant():
-    assert K1_FIXTURE_TAG == "v1.35.6"
+    assert K1_FIXTURE_TAG == "v1.37.16"
 
 
 @pytest.mark.parametrize("name", NAMES)
 def test_fixture_loads_and_is_tagged(name):
     assert load_k1_fixture(name)
     raw = load_k1_fixture_raw(name)
-    assert raw["r_tag"] == "v1.35.6"
-    assert raw["r_commit"] == "d1a655a"
+    assert raw["r_tag"] == "v1.37.16"
+    assert raw["r_commit"] == "eb7c33d"
 
 
 def test_lookup_shape():

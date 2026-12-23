@@ -75,7 +75,7 @@ K1_R_SOURCES = ("functions/ses_knowledge_db_loader.R", "modules/ai_isa_knowledge
                 "functions/country_governance_loader.R", "functions/kb_report_helpers.R",
                 "functions/report_generation.R")
 # K1b: R sources the connection scorer is checked against (hashed, not parsed).
-K1B_R_SOURCES = ("data/ses_connection_knowledge_base.R",
+K1B_R_SOURCES = ("data/ses_connection_knowledge_base.R", "functions/polarity_evidence.R",
                  "modules/ai_isa/connection_generator.R")
 # K1: R data files SESPy ships and reads at runtime (R path -> vendored target),
 # the manifest that records their hashes, and the local captured fixtures

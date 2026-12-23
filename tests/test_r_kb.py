@@ -80,7 +80,7 @@ def test_provenance_has_no_data_key():
 
 
 def test_label_vendored():
-    assert r_kb.VENDORED.label("ses_knowledge_db.json") == "R v1.35.6"
+    assert r_kb.VENDORED.label("ses_knowledge_db.json") == "R v1.37.16"
 
 
 def test_package_data_covers_allow_list():
@@ -133,7 +133,7 @@ def test_wheel_contains_r_kb(tmp_path):
 
 def test_connection_db_vendored_and_valid():
     db = r_kb.VENDORED.connection_db()
-    assert db["version"] == 1 and db["r_tag"] == "v1.35.6"
+    assert db["version"] == 1 and db["r_tag"] == "v1.37.16"
     assert isinstance(db["connection_db"], list) and len(db["connection_db"]) == 137
     assert isinstance(db["synonym_db"], dict) and len(db["synonym_db"]) == 17
     assert sum(len(v) for v in db["synonym_db"].values()) == 146

@@ -44,11 +44,17 @@ def test_claude_error_reason_has_seven_members():
     assert set(get_args(ClaudeErrorReason)) == expected
 
 
-def test_drop_reason_has_nine_members():
+def test_no_invalid_polarity_drop_reason():
+    """#41 D6: the backend takes no sign from the model, so there is no
+    polarity check and no `invalid_polarity` drop reason."""
+    assert "invalid_polarity" not in get_args(DropReason)
+
+
+def test_drop_reason_has_eight_members():
     expected = {"non_dict", "missing_key",
                 "unknown_source", "unknown_target",
                 "self_loop", "invalid_pair",
-                "invalid_polarity", "non_numeric_confidence",
+                "non_numeric_confidence",
                 "empty_rationale"}
     assert set(get_args(DropReason)) == expected
 
@@ -116,9 +122,27 @@ def test_tool_definition_confidence_is_enum():
     assert sug_props["confidence"]["enum"] == [0.3, 0.5, 0.7, 0.9]
 
 
-def test_tool_definition_polarity_is_enum():
-    sug_props = _TOOL_DEFINITION["input_schema"]["properties"]["suggestions"]["items"]["properties"]
-    assert sug_props["polarity"]["enum"] == ["+", "-"]
+def test_schema_has_no_polarity():
+    """#41 D6: the model proposes no sign; the user picks it."""
+    items = _TOOL_DEFINITION["input_schema"]["properties"]["suggestions"]["items"]
+    assert "polarity" not in items["properties"]
+    assert "polarity" not in items["required"]
+    assert set(items["required"]) == {
+        "source", "target", "confidence", "rationale"}
+    assert "polarity" not in _TOOL_DEFINITION["description"].lower()
+
+
+def test_prompt_asks_for_sign_neutral_rationale():
+    """#41 D6: no sign rules, no "polarity" rubric line, no signed JSON
+    example; the rationale describes the mechanism, not its direction."""
+    prompt = _SYSTEM_PROMPT
+    assert "polarity" not in prompt.lower()
+    assert '"+"' not in prompt
+    assert '"-"' not in prompt
+    assert "describe the mechanism, not its direction" in prompt.lower()
+    # The worked examples' rationales carried the sign in prose too.
+    assert "more residents drive" not in prompt
+    assert "speed limits deter" not in prompt
 
 
 def test_tool_definition_rationale_max_length_150():
@@ -297,7 +321,6 @@ def _valid_suggestion(**overrides):
     base = {
         "source": "D001",
         "target": "A001",
-        "polarity": "+",
         "confidence": 0.9,
         "rationale": "drives the activity",
     }
@@ -343,13 +366,32 @@ def test_drops_invalid_type_pair_states_to_drivers():
     assert outcome.drops_by_reason["invalid_pair"] == 1
 
 
-def test_drops_invalid_polarity():
+def test_suggestions_arrive_unsigned():
+    """#41 D6: every suggestion comes back with polarity=None and no
+    citation, so the user must pick a sign before accepting it."""
     elements = _three_elements()
     valid_ids = {el.id for el in elements}
-    sug = _valid_suggestion(polarity="garbage")
-    outcome = _validate_and_coerce([sug], valid_ids, elements)
-    assert outcome.suggestions == []
-    assert outcome.drops_by_reason["invalid_polarity"] == 1
+    outcome = _validate_and_coerce(
+        [_valid_suggestion(), _valid_suggestion(source="A001", target="P001")],
+        valid_ids, elements)
+    assert len(outcome.suggestions) == 2
+    for s in outcome.suggestions:
+        assert s.polarity is None
+        assert s.polarity_source == ""
+
+
+@pytest.mark.parametrize("stray", ["+", "-", "garbage", None])
+def test_stray_polarity_key_is_ignored(stray):
+    """A model that still sends `polarity` (the schema forbids it) keeps
+    the suggestion, unsigned, with no drop counted."""
+    elements = _three_elements()
+    valid_ids = {el.id for el in elements}
+    outcome = _validate_and_coerce(
+        [_valid_suggestion(polarity=stray)], valid_ids, elements)
+    assert len(outcome.suggestions) == 1
+    assert outcome.suggestions[0].polarity is None
+    assert outcome.suggestions[0].polarity_source == ""
+    assert sum(outcome.drops_by_reason.values()) == 0
 
 
 @pytest.mark.parametrize("bad_confidence", [
@@ -405,21 +447,21 @@ def test_drops_non_dict_suggestion():
 def test_drops_missing_key():
     elements = _three_elements()
     valid_ids = {el.id for el in elements}
-    sug = {"source": "D001"}  # missing target, polarity, etc.
+    sug = {"source": "D001"}  # missing target, confidence, etc.
     outcome = _validate_and_coerce([sug], valid_ids, elements)
     assert outcome.suggestions == []
     assert outcome.drops_by_reason["missing_key"] == 1
 
 
-def test_drop_precedence_unknown_source_beats_invalid_polarity():
+def test_drop_precedence_unknown_source_beats_empty_rationale():
     """Top-down precedence — first failing row in the §3.7 table wins."""
     elements = _three_elements()
     valid_ids = {el.id for el in elements}
-    sug = _valid_suggestion(source="UNKNOWN", polarity="garbage")
+    sug = _valid_suggestion(source="UNKNOWN", rationale="")
     outcome = _validate_and_coerce([sug], valid_ids, elements)
     assert outcome.suggestions == []
     assert outcome.drops_by_reason["unknown_source"] == 1
-    assert outcome.drops_by_reason["invalid_polarity"] == 0
+    assert outcome.drops_by_reason["empty_rationale"] == 0
 
 
 def test_drops_by_reason_contains_all_DropReason_members_with_all_valid_input():
@@ -442,12 +484,10 @@ def test_preserves_model_emitted_order_after_drops():
     raw = [
         _valid_suggestion(source="D001", target="A001"),  # 0 valid
         _valid_suggestion(source="UNKNOWN"),               # 1 invalid
-        _valid_suggestion(source="D001", target="P001",
-                          polarity="-"),                  # 2 valid (D->P invalid pair?)
+        _valid_suggestion(source="D001", target="P001"),  # 2 invalid (D->P)
         _valid_suggestion(source="A001", target="P001",
                           rationale="r3"),                # 3 valid
         _valid_suggestion(source="A001", target="P001",
-                          polarity="-",
                           rationale="r4"),                # 4 valid
     ]
     # Note: D->P is invalid_pair. The valid surviving entries are 0, 3, 4.
@@ -520,7 +560,7 @@ def state():
 
 def test_suggest_connections_calls_with_default_model(state):
     from sespy.claude_backend import suggest_connections
-    sugs = [{"source": "D001", "target": "A001", "polarity": "+",
+    sugs = [{"source": "D001", "target": "A001",
              "confidence": 0.9, "rationale": "test rationale"}]
     with patch("anthropic.Anthropic") as MockAnth:
         client = MockAnth.return_value
@@ -637,7 +677,7 @@ def test_suggest_connections_unexpected_post_SDK_exception_wraps_as_shape(state)
     KeyError on _TYPE_TO_SLUG) MUST be wrapped, otherwise the finally
     block misclassifies as status=ok."""
     from sespy.claude_backend import suggest_connections
-    sugs = [{"source": "D001", "target": "A001", "polarity": "+",
+    sugs = [{"source": "D001", "target": "A001",
              "confidence": 0.9, "rationale": "ok"}]
     with patch("anthropic.Anthropic") as MockAnth:
         MockAnth.return_value.messages.create.return_value = (
@@ -653,7 +693,7 @@ def test_suggest_connections_unexpected_post_SDK_exception_wraps_as_shape(state)
 
 def test_INFO_log_emitted_on_success(state, caplog):
     from sespy.claude_backend import suggest_connections
-    sugs = [{"source": "D001", "target": "A001", "polarity": "+",
+    sugs = [{"source": "D001", "target": "A001",
              "confidence": 0.9, "rationale": "ok"}]
     with patch("anthropic.Anthropic") as MockAnth:
         MockAnth.return_value.messages.create.return_value = (
@@ -686,7 +726,7 @@ def test_anthropic_client_constructed_with_max_retries_zero(state):
     defaults to max_retries=2; we must override to 0 to keep a single
     user click bounded to one paid API call."""
     from sespy.claude_backend import suggest_connections
-    sugs = [{"source": "D001", "target": "A001", "polarity": "+",
+    sugs = [{"source": "D001", "target": "A001",
              "confidence": 0.9, "rationale": "ok"}]
     with patch("anthropic.Anthropic") as MockAnth:
         MockAnth.return_value.messages.create.return_value = (
@@ -722,7 +762,7 @@ def test_INFO_log_classification_on_shape_error(state, caplog):
     NOT status=ok. Without the post-SDK except wrapper, error_reason stays
     None and the finally misclassifies."""
     from sespy.claude_backend import suggest_connections
-    sugs = [{"source": "D001", "target": "A001", "polarity": "+",
+    sugs = [{"source": "D001", "target": "A001",
              "confidence": 0.9, "rationale": "ok"}]
     with patch("anthropic.Anthropic") as MockAnth:
         MockAnth.return_value.messages.create.return_value = (

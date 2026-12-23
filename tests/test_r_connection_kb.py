@@ -1,4 +1,4 @@
-"""K1b Task 4: KB lookup, synonym match and enhanced relevance vs R v1.35.6."""
+"""K1b Task 4: KB lookup, synonym match and enhanced relevance vs R v1.37.16."""
 from __future__ import annotations
 
 import sys
@@ -31,6 +31,7 @@ def test_lookup_matches_r(row):
         assert (got.polarity, got.strength, got.match_quality) == \
                (want["polarity"], want["strength"], want["match_quality"])
         assert got.probability == pytest.approx(want["probability"], abs=1e-12)
+        assert got.source == want["source"]
 
 
 @pytest.mark.parametrize("row", ROWS, ids=IDS)
@@ -49,6 +50,24 @@ def test_synonym_hit_beats_weak_exact_hit():
     assert m is not None and (m.match_quality, m.strength, m.polarity) == ("synonym", "strong", "+")
     assert calculate_enhanced_relevance("Fish farming", "Chemical pollution",
         "activities", "pressures", DB) == pytest.approx(0.7533, abs=5e-5)
+
+
+def test_kbmatch_has_source():
+    """KBMatch carries the entry's citation (appended last), for exact and
+    synonym matches alike; a DB entry without one gives ""."""
+    from sespy.r_connection_kb import KBMatch
+    assert [f.name for f in KBMatch.__dataclass_fields__.values()][-1] == "source"
+    m = lookup_knowledge_base("Food security", "drivers", "Commercial fishing",
+                              "activities", DB)
+    assert m is not None and (m.match_quality, m.source) == ("exact", "Elliott et al. 2017")
+    m = lookup_knowledge_base("Fish farming", "activities", "Chemical pollution",
+                              "pressures", DB)
+    assert m is not None and m.match_quality == "synonym" and m.source.strip()
+    bare = {**DB, "connection_db": [
+        {k: v for k, v in e.items() if k != "source"} for e in DB["connection_db"]]}
+    m = lookup_knowledge_base("Food security", "drivers", "Commercial fishing",
+                              "activities", bare)
+    assert m is not None and m.source == ""
 
 
 def test_idf_weights():

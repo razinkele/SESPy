@@ -76,8 +76,9 @@ def convert_r_template(raw: dict, *, key: str) -> tuple[Project, ConversionRepor
     category that is not a list, an element without id or name, a duplicate
     element id, a dangling connection endpoint, a self-loop, a duplicate
     (from_id, to_id) pair, `connections` present but not a list, a
-    connection that is not an object, or a present-but-invalid polarity,
-    strength, confidence or description. Element ids and connection
+    connection that is not an object, an absent or null polarity (#41: a
+    template sign is evidence, never defaulted), or a present-but-invalid
+    polarity, strength, confidence or description. Element ids and connection
     endpoints are compared as strings, so integer ids (including 0) match."""
     if "dapsiwrm_framework" not in raw and ("elements" in raw or "template_info" in raw):
         raise ValueError(f"{key}: unsupported legacy R template format")
@@ -160,7 +161,11 @@ def convert_r_template(raw: dict, *, key: str) -> tuple[Project, ConversionRepor
             raise ValueError(f"{where}: duplicate link")
         seen.add((src, tgt))
 
-        polarity = _optional(c, "polarity", "+")
+        # #41: a template sign is evidence, never defaulted (R removed its
+        # `%||% "+"`). Absent or JSON null is refused; sync time only.
+        polarity = c.get("polarity")
+        if polarity is None:
+            raise ValueError(f"{where}: no polarity (a template sign must be '+' or '-')")
         if polarity not in _POLARITIES:
             raise ValueError(f"{where}: invalid polarity {polarity!r}")
         strength = _optional(c, "strength", "medium")

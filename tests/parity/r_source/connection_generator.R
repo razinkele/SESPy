@@ -8,7 +8,7 @@
 #   1. Knowledge base lookup (curated marine SES connections)
 #   2. ML model predictions (trained neural network, when available)
 #   3. TF-IDF weighted keyword matching with synonym expansion
-#   4. Negation-aware polarity detection
+#   4. Evidence-only polarity (a sign is set only from an exact, cited KB match)
 #
 # Author: Refactored from ai_isa_assistant_module.R
 # Date: 2026-01-04 (ML integration: 2026-03-14)
@@ -17,212 +17,27 @@
 #   Optional: data/ses_connection_knowledge_base.R (for knowledge base)
 
 # ==============================================================================
-# POLARITY DETECTION (Enhanced with negation + knowledge base)
+# POLARITY DETECTION (evidence only)
 # ==============================================================================
 
-#' Detect Connection Polarity
+#' Detect Connection Polarity (evidence only)
 #'
-#' Determines whether a connection between two elements is positive (+) or
-#' negative (-) based on:
-#'   1. Knowledge base lookup (highest priority)
-#'   2. Negation-aware phrase analysis
-#'   3. Compound phrase handling (e.g., "pollution reduction" = positive)
-#'   4. DAPSI(W)R(M) framework rules
-#'   5. Keyword matching (fallback)
+#' Returns a sign only when it is backed by evidence: an exact knowledge-base
+#' match that carries a citation. Synonym matches, keyword heuristics and
+#' DAPSI(W)R(M) rule-table defaults are never evidence, so they yield NA and the
+#' user has to choose the sign (see evidenced_polarity() in
+#' functions/polarity_evidence.R).
 #'
 #' @param from_name Character string of source element name
 #' @param to_name Character string of target element name
 #' @param from_type Character string of source element type
-#'   (drivers, activities, pressures, states, impacts, welfare, responses)
 #' @param to_type Character string of target element type
 #'
-#' @return Character: "+" (positive/increasing) or "-" (negative/decreasing)
-#'
-#' @details
-#' Polarity detection uses a layered approach:
-#' - Knowledge base: Returns known polarity from published case studies
-#' - Negation detection: Handles "no", "without", "prevent", "reduce", "ban on"
-#' - Compound phrases: "pollution reduction" -> positive (reducing negative)
-#' - Framework rules: e.g., Responses -> Pressures is typically "-"
-#' - Keywords: Matching for negative/positive impacts (fallback)
-#'
-#' @examples
-#' \dontrun{
-#' detect_polarity("Fishing", "Fish_Stocks", "activities", "states")
-#' # Returns: "-" (fishing decreases fish stocks)
-#'
-#' detect_polarity("Protection", "Biodiversity", "responses", "states")
-#' # Returns: "+" (protection increases biodiversity)
-#'
-#' detect_polarity("Pollution reduction", "Water quality", "responses", "pressures")
-#' # Returns: "-" (response reduces pressure)
-#' }
+#' @return Character: "+" or "-" when evidenced, otherwise NA_character_
 #'
 #' @export
 detect_polarity <- function(from_name, to_name, from_type, to_type) {
-  # ---- Step 1: Knowledge base lookup (highest confidence) ----
-  if (exists("lookup_knowledge_base", mode = "function")) {
-    kb_result <- tryCatch(
-      lookup_knowledge_base(from_name, from_type, to_name, to_type),
-      error = function(e) NULL
-    )
-    if (!is.null(kb_result) && !is.null(kb_result$polarity)) {
-      debug_log(sprintf("Polarity from knowledge base: %s -> %s = '%s' (source: %s)",
-                         from_name, to_name, kb_result$polarity, kb_result$source),
-                "AI ISA CONNECTIONS")
-      return(kb_result$polarity)
-    }
-  }
-
-  # ---- Step 2: Negation-aware phrase analysis ----
-  from_lower <- tolower(from_name)
-  to_lower <- tolower(to_name)
-
-  # Analyze both element names for negation and compound phrases
-  from_analysis <- .analyze_polarity_phrase(from_lower)
-  to_analysis <- .analyze_polarity_phrase(to_lower)
-
-  # Keywords that suggest negative impacts/changes
-  negative_keywords <- c(
-    "declin", "degrad", "loss", "reduc", "damag", "destruct", "pollut",
-    "eutrophic", "overfish", "bycatch", "invasive", "extinct", "harm",
-    "contaminat", "erosion", "acidific", "hypox", "dead zone", "bleach",
-    "disease", "mortality", "collapse", "fragment", "depletion"
-  )
-
-  # Keywords that suggest positive changes
-  positive_keywords <- c(
-    "increas", "growth", "restor", "recover", "improv", "enhanc", "protect",
-    "conserv", "benefit", "health", "sustain", "resilient", "biodiver",
-    "abundance", "productiv", "regenerat", "rehabilit", "rebui"
-  )
-
-  # Keywords for mitigation/reduction actions
-  mitigation_keywords <- c(
-    "ban", "prohibit", "restrict", "limit", "regulat", "control", "manag",
-    "reduce", "prevent", "mitigat", "protect", "enforce", "monitor",
-    "stop", "remov", "clean", "treat"
-  )
-
-  # Check characteristics of target element
-  to_is_negative <- any(sapply(negative_keywords, function(kw) grepl(kw, to_lower)))
-  to_is_positive <- any(sapply(positive_keywords, function(kw) grepl(kw, to_lower)))
-
-  # Check if source is a mitigation action
-  from_is_mitigation <- any(sapply(mitigation_keywords, function(kw) grepl(kw, from_lower)))
-
-  # ---- Step 3: Framework-specific rules with negation awareness ----
-
-  # Special case: Response Measures -> Pressures
-  if (from_type == "responses" && to_type == "pressures") {
-    # Response measures typically reduce pressures
-    return("-")
-  }
-
-  # Special case: Response Measures -> States
-  if (from_type == "responses" && to_type == "states") {
-    if (to_is_negative) {
-      return("-")  # Reduces bad state
-    } else if (to_is_positive) {
-      return("+")  # Increases good state
-    }
-    return("+")  # Default: responses improve states
-  }
-
-  # Activities -> Pressures
-  if (from_type == "activities" && to_type == "pressures") {
-    # If the activity is a mitigation/reduction activity, it reduces pressure
-    if (from_is_mitigation || from_analysis$sentiment == "positive") {
-      return("-")
-    }
-    # Activities generally cause pressures
-    return("+")
-  }
-
-  # Pressures -> States
-  if (from_type == "pressures" && to_type == "states") {
-    if (to_is_negative) {
-      return("+")  # Pressure increases negative state
-    } else if (to_is_positive) {
-      return("-")  # Pressure decreases positive state
-    }
-    return("-")  # Default: pressures degrade states
-  }
-
-  # States -> Impacts
-  if (from_type == "states" && to_type == "impacts") {
-    from_is_negative <- any(sapply(negative_keywords, function(kw) grepl(kw, from_lower)))
-    from_is_positive <- any(sapply(positive_keywords, function(kw) grepl(kw, from_lower)))
-
-    # Account for negation in element names
-    if (from_analysis$negated && from_is_negative) from_is_negative <- FALSE
-    if (to_analysis$negated && to_is_negative) to_is_negative <- FALSE
-
-    if ((from_is_negative && to_is_negative) || (from_is_positive && to_is_positive)) {
-      return("+")
-    } else if ((from_is_negative && to_is_positive) || (from_is_positive && to_is_negative)) {
-      return("-")
-    }
-    return("-")  # Default: degraded states reduce services
-  }
-
-  # Impacts -> Welfare
-  if (from_type == "impacts" && to_type == "welfare") {
-    from_is_negative <- any(sapply(negative_keywords, function(kw) grepl(kw, from_lower)))
-    from_is_positive <- any(sapply(positive_keywords, function(kw) grepl(kw, from_lower)))
-
-    # Account for negation
-    if (from_analysis$negated && from_is_negative) from_is_negative <- FALSE
-
-    if (from_is_negative) {
-      return("-")
-    } else if (from_is_positive) {
-      return("+")
-    }
-    return("-")  # Default: impacts reduce welfare
-  }
-
-  # Default fallback
-  return("+")
-}
-
-
-#' Analyze a phrase for polarity with negation detection (internal)
-#'
-#' Lightweight version of analyze_phrase_polarity for use within detect_polarity.
-#' Falls back to the full knowledge base version if available.
-#'
-#' @param phrase_lower Lowercase phrase to analyze
-#' @return List with sentiment, negated, base_sentiment
-#' @keywords internal
-.analyze_polarity_phrase <- function(phrase_lower) {
-  # Use the full knowledge base function if available
-
-  if (exists("analyze_phrase_polarity", mode = "function")) {
-    return(tryCatch(
-      analyze_phrase_polarity(phrase_lower),
-      error = function(e) list(sentiment = "neutral", negated = FALSE, base_sentiment = "neutral")
-    ))
-  }
-
-  # Inline fallback (minimal negation detection)
-  negation_words <- c("\\bno\\b", "\\bnot\\b", "\\bnon[- ]", "\\bwithout\\b",
-                       "\\bprevent", "\\bban\\b", "\\breduc", "\\bremov",
-                       "\\bcontrol", "\\blimit", "\\brestrict")
-
-  has_negation <- any(sapply(negation_words, function(p) grepl(p, phrase_lower, perl = TRUE)))
-
-  # Reversal compounds (negation of negative = positive)
-  reversal_compounds <- c("pollut.*reduc", "emission.*reduc", "pressure.*reduc",
-                           "litter.*reduc", "waste.*reduc", "noise.*reduc",
-                           "overfish.*prevent", "erosion.*control")
-  is_reversal <- any(sapply(reversal_compounds, function(p) grepl(p, phrase_lower, perl = TRUE)))
-
-  if (is_reversal) {
-    return(list(sentiment = "positive", negated = TRUE, base_sentiment = "negative"))
-  }
-
-  return(list(sentiment = "neutral", negated = has_negation, base_sentiment = "neutral"))
+  evidenced_polarity(from_name, from_type, to_name, to_type)$polarity
 }
 
 
@@ -406,6 +221,7 @@ calculate_relevance <- function(from_name, to_name, from_type, to_type) {
 #' @param matrix_name Character string identifying the connection matrix
 #' @param max_count Integer maximum number of connections to return
 #' @param min_relevance Numeric minimum relevance threshold (0-1)
+#' @param i18n Optional translator, used for the neutral rationale verb
 #'
 #' @return List of connection objects, sorted by relevance (highest first)
 #'
@@ -413,7 +229,8 @@ calculate_relevance <- function(from_name, to_name, from_type, to_type) {
 #' Each connection object contains:
 #' - from_type, from_index, from_name
 #' - to_type, to_index, to_name
-#' - polarity ("+"/"-")
+#' - polarity ("+"/"-" only when evidenced, otherwise NA)
+#' - polarity_source (citation for an evidenced sign, otherwise NA)
 #' - strength ("weak"/"medium"/"strong")
 #' - confidence (1-5)
 #' - rationale (human-readable description)
@@ -433,7 +250,7 @@ calculate_relevance <- function(from_name, to_name, from_type, to_type) {
 #' }
 #'
 #' @export
-generate_smart_connections <- function(from_elements, to_elements, from_type, to_type, matrix_name, max_count, min_relevance) {
+generate_smart_connections <- function(from_elements, to_elements, from_type, to_type, matrix_name, max_count, min_relevance, i18n = NULL) {
   candidates <- list()
 
   # Keywords indicating negative states/losses - used to filter double-negative connections
@@ -462,7 +279,11 @@ generate_smart_connections <- function(from_elements, to_elements, from_type, to
           next  # Skip this connection
         }
 
-        polarity <- detect_polarity(from_name, to_name, from_type, to_type)
+        # Sign only when evidenced (exact, sourced KB match); otherwise NA and
+        # the user chooses it before the connection is accepted.
+        pol_evidence <- evidenced_polarity(from_name, from_type, to_name, to_type)
+        polarity <- pol_evidence$polarity
+        polarity_source <- pol_evidence$source
 
         # Determine strength from knowledge base or ML if available
         strength <- "medium"
@@ -510,7 +331,10 @@ generate_smart_connections <- function(from_elements, to_elements, from_type, to
         }
 
         # Choose appropriate verb based on connection type
-        verb <- if (from_type == "drivers") {
+        verb <- if (is.na(polarity)) {
+          # neutral: no sign is claimed without evidence
+          if (!is.null(i18n)) i18n$t("common.polarity.affects") else "affects"
+        } else if (from_type == "drivers") {
           "drives"
         } else if (from_type == "activities") {
           if (polarity == "+") "increases" else "causes"
@@ -537,6 +361,7 @@ generate_smart_connections <- function(from_elements, to_elements, from_type, to
             to_index = j,
             to_name = to_name,
             polarity = polarity,
+            polarity_source = polarity_source,
             strength = strength,
             confidence = confidence,
             delay = delay_category,
@@ -660,6 +485,9 @@ convert_matrices_to_connections <- function(matrices, elements) {
         polarity <- "+"
         strength <- "medium"
         confidence <- 3
+        if (!grepl("^[+-]", value)) {
+          debug_log(sprintf("Matrix cell '%s' has no sign; reading it as '+'", value), "WARN")
+        }
 
         if (grepl("^[+-]", value)) {
           polarity <- substr(value, 1, 1)
@@ -752,7 +580,7 @@ convert_matrices_to_connections <- function(matrices, elements) {
 #' }
 #'
 #' @export
-generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) {
+generate_connections <- function(elements, regional_sea = NULL, habitat = NULL, i18n = NULL) {
   connections <- list()
   MAX_PER_TYPE <- 15  # Reduced limit for better quality (10 types x 15 = max 150 total)
   MIN_RELEVANCE <- 0.3  # Lower threshold to ensure core DAPSIWR connections are generated
@@ -850,6 +678,7 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
           # Find matching elements by name (case-insensitive partial match)
           from_idx <- NULL
           to_idx <- NULL
+          exact_names <- TRUE  # both KB labels equal the project's element names
 
           from_lookup <- element_index[[from_type]]
           to_lookup <- element_index[[to_type]]
@@ -867,6 +696,7 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
               if (grepl(nm, from_lower, fixed = TRUE) || grepl(from_lower, nm, fixed = TRUE)) {
                 from_idx <- from_lookup[[nm]]
                 from_name <- elements[[from_type]][[from_idx]]$name
+                exact_names <- FALSE
                 break
               }
             }
@@ -879,6 +709,7 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
               if (grepl(nm, to_lower, fixed = TRUE) || grepl(to_lower, nm, fixed = TRUE)) {
                 to_idx <- to_lookup[[nm]]
                 to_name <- elements[[to_type]][[to_idx]]$name
+                exact_names <- FALSE
                 break
               }
             }
@@ -890,6 +721,12 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
           type_key <- paste(from_type, to_type, sep = "_")
           mat_name <- matrix_map[[type_key]] %||% type_key
 
+          # A sign is evidence only for an exact name match backed by references
+          kb_refs <- as.character(unlist(kb_conn$references))
+          kb_refs <- kb_refs[!is.na(kb_refs) & nzchar(trimws(kb_refs))]
+          kb_signed <- exact_names && length(kb_refs) > 0 &&
+            length(kb_conn$polarity) == 1L && kb_conn$polarity %in% c("+", "-")
+
           conn_key <- paste(from_type, from_idx, to_type, to_idx, sep = "_")
           kb_seeded_keys <- c(kb_seeded_keys, conn_key)
 
@@ -900,10 +737,14 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
             to_type = to_type,
             to_index = to_idx,
             to_name = to_name,
-            polarity = kb_conn$polarity %||% "+",
+            polarity = if (kb_signed) kb_conn$polarity else NA_character_,
+            polarity_source = if (kb_signed) paste(kb_refs, collapse = "; ") else NA_character_,
             strength = kb_conn$strength %||% "medium",
             confidence = kb_conn$confidence %||% 4,
-            rationale = kb_conn$rationale %||% paste(from_name, "affects", to_name),
+            # A KB rationale can name a direction ("reduces"): only a signed
+            # connection keeps it; an unsigned one gets the neutral verb (R5)
+            rationale = if (kb_signed && !is.null(kb_conn$rationale)) kb_conn$rationale else
+              paste(from_name, if (!is.null(i18n)) i18n$t("common.polarity.affects") else "affects", to_name),
             matrix = mat_name,
             scoring_method = "knowledge_db"
           )
@@ -920,42 +761,42 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
 
   # D -> A (Drivers -> Activities): Smart connection generation
   if (length(elements$drivers) > 0 && length(elements$activities) > 0) {
-    new_conns <- generate_smart_connections(elements$drivers, elements$activities, "drivers", "activities", "d_a", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$drivers, elements$activities, "drivers", "activities", "d_a", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_da <- length(new_conns)
   }
 
   # A -> P (Activities -> Pressures): Smart connection generation
   if (length(elements$activities) > 0 && length(elements$pressures) > 0) {
-    new_conns <- generate_smart_connections(elements$activities, elements$pressures, "activities", "pressures", "a_p", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$activities, elements$pressures, "activities", "pressures", "a_p", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_ap <- length(new_conns)
   }
 
   # P -> S (Pressures -> States): Smart connection generation
   if (length(elements$pressures) > 0 && length(elements$states) > 0) {
-    new_conns <- generate_smart_connections(elements$pressures, elements$states, "pressures", "states", "p_mpf", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$pressures, elements$states, "pressures", "states", "p_mpf", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_ps <- length(new_conns)
   }
 
   # S -> I (States -> Impacts): Smart connection generation
   if (length(elements$states) > 0 && length(elements$impacts) > 0) {
-    new_conns <- generate_smart_connections(elements$states, elements$impacts, "states", "impacts", "mpf_es", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$states, elements$impacts, "states", "impacts", "mpf_es", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_si <- length(new_conns)
   }
 
   # I -> W (Impacts -> Welfare): Smart connection generation
   if (length(elements$impacts) > 0 && length(elements$welfare) > 0) {
-    new_conns <- generate_smart_connections(elements$impacts, elements$welfare, "impacts", "welfare", "es_gb", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$impacts, elements$welfare, "impacts", "welfare", "es_gb", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_iw <- length(new_conns)
   }
 
   # R -> P (Responses -> Pressures): Smart connection generation
   if (length(elements$responses) > 0 && length(elements$pressures) > 0) {
-    new_conns <- generate_smart_connections(elements$responses, elements$pressures, "responses", "pressures", "r_p", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$responses, elements$pressures, "responses", "pressures", "r_p", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_rp <- length(new_conns)
   }
@@ -966,28 +807,28 @@ generate_connections <- function(elements, regional_sea = NULL, habitat = NULL) 
 
   # W -> D (Welfare -> Drivers): Smart feedback loop generation
   if (length(elements$welfare) > 0 && length(elements$drivers) > 0) {
-    new_conns <- generate_smart_connections(elements$welfare, elements$drivers, "welfare", "drivers", "gb_d", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$welfare, elements$drivers, "welfare", "drivers", "gb_d", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_wd <- length(new_conns)
   }
 
   # W -> R (Welfare -> Responses): Smart feedback loop generation
   if (length(elements$welfare) > 0 && length(elements$responses) > 0) {
-    new_conns <- generate_smart_connections(elements$welfare, elements$responses, "welfare", "responses", "gb_r", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$welfare, elements$responses, "welfare", "responses", "gb_r", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_wr <- length(new_conns)
   }
 
   # R -> D (Responses -> Drivers): Smart feedback loop generation
   if (length(elements$responses) > 0 && length(elements$drivers) > 0) {
-    new_conns <- generate_smart_connections(elements$responses, elements$drivers, "responses", "drivers", "r_d", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$responses, elements$drivers, "responses", "drivers", "r_d", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_rd <- length(new_conns)
   }
 
   # R -> A (Responses -> Activities): Smart feedback loop generation
   if (length(elements$responses) > 0 && length(elements$activities) > 0) {
-    new_conns <- generate_smart_connections(elements$responses, elements$activities, "responses", "activities", "r_a", MAX_PER_TYPE, MIN_RELEVANCE)
+    new_conns <- generate_smart_connections(elements$responses, elements$activities, "responses", "activities", "r_a", MAX_PER_TYPE, MIN_RELEVANCE, i18n = i18n)
     connections <- c(connections, new_conns)
     count_ra <- length(new_conns)
   }

@@ -1,5 +1,10 @@
-"""DAPSI(W)R(M) link rules (P1a): classify a (from_type, to_type) pair, seed
-its default polarity, and describe off-rule links.
+"""DAPSI(W)R(M) link rules (P1a): classify a (from_type, to_type) pair, give
+its rule id (R's rules v1.2 numbering) and describe off-rule links.
+
+The rule table decides only which transitions are valid; it is no evidence
+of a connection's sign (#41). `default_polarity` and `seed_polarity` are
+legacy helpers that still return the table's typical sign; they are kept
+until the app stops importing them, and no library code calls them.
 
 Off-rule links are allowed and warned about, as R does
 (`validate_connection(strict = FALSE)`): ISA entry shows a note, and
@@ -55,20 +60,24 @@ def classify(from_type: str, to_type: str) -> LinkClass:
 
 
 def default_polarity(from_type: str, to_type: str) -> str:
-    """The pair's rule polarity, else "+" (what R's
-    get_rule_default_polarity returns in practice)."""
+    """Legacy, pending removal (#41): the pair's typical rule sign, else "+"
+    (what R's get_rule_default_polarity returned before R v1.36.0 removed
+    it). Not evidence; do not use it to fill in a sign."""
     _, t = _target(from_type, to_type)
     return t.polarity if t is not None else "+"
 
 
 def rule_id(from_type: str, to_type: str) -> str | None:
+    """The pair's rule number in R's rules v1.2 (e.g. "6", "13", "ExUP"),
+    else None (off-rule or untyped)."""
     _, t = _target(from_type, to_type)
     return t.rule_id if t is not None else None
 
 
 def seed_polarity(src_el: Element | None, tgt_el: Element | None) -> str | None:
-    """Polarity the ISA entry form pre-fills: None while either endpoint is
-    missing or both are the same element, else default_polarity()."""
+    """Legacy, pending removal (#41): the sign the app's ISA entry form still
+    pre-fills. None while either endpoint is missing or both are the same
+    element, else default_polarity()."""
     if src_el is None or tgt_el is None or src_el.id == tgt_el.id:
         return None
     return default_polarity(src_el.type, tgt_el.type)
