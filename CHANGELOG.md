@@ -112,6 +112,10 @@ All notable changes to SESPy.
   that every connection in the 11 shipped templates (389 links) carries an
   explicit `+`/`-`.
 
+## [1.24.2] — 2026-12-23
+
+Two crashes on a confidence value that cannot be read. No schema change.
+
 ### Fixed
 - `propagation_sensitivity` counts an infinite confidence as 3, like the other
   analyses, instead of raising.
