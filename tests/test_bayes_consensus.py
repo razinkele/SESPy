@@ -221,3 +221,19 @@ def test_uncertainty_scores_default_mode_unchanged_and_posterior_mode_runs():
 def test_uncertainty_scores_rejects_unknown_flip_mode():
     with pytest.raises(ValueError):
         network.uncertainty_scores(_isa([Connection("A", "B")]), n_samples=5, flip_mode="x")
+
+
+# Ratings without a sign in the posterior and the contested tests (#41).
+def test_characterise_unsigned_rating_votes_minus_in_posterior():
+    c = _conn(Rating("r1", polarity="+", confidence=5),
+              Rating("r2", polarity=None, confidence=5))
+    assert network._polarity_counts(c) == (2.0, 2.0)
+    assert network.connection_disagreement(c)["polarity_contested"] is True
+    assert network.bayesian_contested(c) is True
+
+
+def test_characterise_only_unsigned_ratings_read_as_minus():
+    c = _conn(Rating("r1", polarity=None, confidence=5),
+              Rating("r2", polarity=None, confidence=5))
+    assert network.bayesian_consensus(c).polarity == "-"      # stored sign is '+'
+    assert network._flip_prob(c, 0.5, "posterior") == 0.75

@@ -593,3 +593,9 @@ def test_link_probability_tolerates_a_non_numeric_confidence(stored):
     # JSON loading passes confidence through unchanged; it counts as 3.
     assert bayes.link_probability(Connection("a", "b", confidence=stored)) == \
         bayes.link_probability(Connection("a", "b", confidence=3))
+
+
+def test_characterise_link_params_only_unsigned_ratings():
+    c = Connection("a", "b", polarity="+", strength="strong", confidence=5,
+                   ratings=[_r(1, polarity=None), _r(2, polarity=None)])
+    assert bayes.link_params(c, "posterior")[1] == 0.25
