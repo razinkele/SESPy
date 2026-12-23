@@ -117,10 +117,10 @@ def qsem_to_isa(
     links referencing a ghost are redirected to its `originalNodeId`. Dangling
     and self-loop links are skipped. Every node-field access is `.get`-safe.
 
-    Only a link `polarity` of exactly "positive" or "negative" is a sign
-    (#41): absent, "neutral" or any other value gives `polarity=None`, which
-    `validate_project_payload` leaves out of the project and returns in
-    `ValidationResult.unsigned`."""
+    Only a link `polarity` of "positive" or "negative", in any
+    capitalisation, is a sign (#41): absent, "neutral" or any other value
+    gives `polarity=None`, which `validate_project_payload` leaves out of the
+    project and returns in `ValidationResult.unsigned`."""
     canvas = data.get("canvas", {}) if isinstance(data, dict) else {}
     nodes = canvas.get("nodes") if isinstance(canvas.get("nodes"), list) else []
     links = canvas.get("links") if isinstance(canvas.get("links"), list) else []
@@ -159,6 +159,8 @@ def qsem_to_isa(
         if src is None or tgt is None or src == tgt:
             continue
         raw_pol = link.get("polarity")
+        if isinstance(raw_pol, str):
+            raw_pol = raw_pol.lower()
         polarity = "+" if raw_pol == "positive" else ("-" if raw_pol == "negative" else None)
         connections.append(Connection(
             source=src,

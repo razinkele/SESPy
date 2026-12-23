@@ -595,7 +595,11 @@ def test_link_probability_tolerates_a_non_numeric_confidence(stored):
         bayes.link_probability(Connection("a", "b", confidence=3))
 
 
-def test_characterise_link_params_only_unsigned_ratings():
-    c = Connection("a", "b", polarity="+", strength="strong", confidence=5,
-                   ratings=[_r(1, polarity=None), _r(2, polarity=None)])
-    assert bayes.link_params(c, "posterior")[1] == 0.25
+def test_link_params_only_unsigned_ratings_use_the_stored_sign():
+    def link(stored):
+        return Connection("a", "b", polarity=stored, strength="weak", confidence=5,
+                          ratings=[_r(i, polarity=None) for i in range(3)])
+    q, p = bayes.link_params(link("+"), "posterior")
+    assert p == 1.0 and math.isclose(q, 0.675, abs_tol=1e-6)   # q from the ratings
+    assert bayes.link_params(link("-"), "posterior") == (q, 0.0)
+    assert bayes.link_params(link(None), "posterior") == (0.0, 0.0)

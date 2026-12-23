@@ -45,6 +45,14 @@ All notable changes to SESPy.
   only a tie in both the count and the confidence (or no signed rating at
   all) keeps the connection's stored sign. Strength, confidence and delay
   still use every rating.
+- **The Bayesian view and the contested marks ignore ratings without a sign
+  too (#41).** `_polarity_counts` (so `polarity_posterior`,
+  `uncertainty_scores(flip_mode="posterior")` and `bayes.link_params`) no
+  longer counts such a rating as `-`, and `connection_disagreement` and
+  `bayesian_contested` no longer read it as a disagreement. When none of the
+  ratings has a sign, the connection's stored sign is used. The strength
+  posterior and the strength and confidence spreads still use every rating.
+  `polarity_posterior`'s `n` counts the signed ratings.
 - **Excel/Kumu import: an explicit sign wins, and a row without one comes
   back unsigned (#41).** Per row, `parse_excel` takes the first non-blank
   polarity cell (stripped; `+`, `-` or U+2212), else a Kumu Label's first
@@ -61,9 +69,9 @@ All notable changes to SESPy.
   their strength, confidence, delay, description and magnitude, are left out
   of the project and are listed in `ValidationResult.unsigned` at their row
   position; a file whose rows are all unsigned is still valid.
-- **QSEM import: only `positive`/`negative` give a sign (#41).** A link
-  whose `polarity` is absent, `neutral` or any other value used to import as
-  `+`; it now has no sign. `qsem_to_isa` returns it with `polarity=None`
+- **QSEM import: only `positive`/`negative`, in any capitalisation, give a
+  sign (#41).** A link whose `polarity` is absent, `neutral` or any other
+  value used to import as `+`; it now has no sign. `qsem_to_isa` returns it with `polarity=None`
   (direct callers may now see `None`), and `build_project`/`parse_qsem`
   leave it out of the project and list it in `ValidationResult.unsigned`,
   keeping its strength and delay. `UnsignedRow.position` is the link's index

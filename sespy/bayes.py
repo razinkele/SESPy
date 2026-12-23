@@ -24,7 +24,13 @@ from typing import Literal
 import networkx as nx
 
 from .data_structure import IsaData
-from .network import _coerce_confidence, _polarity_counts, causal_paths, strength_posterior
+from .network import (
+    _coerce_confidence,
+    _polarity_counts,
+    _signed_ratings,
+    causal_paths,
+    strength_posterior,
+)
 
 LinkMode = Literal["stored", "posterior"]
 
@@ -126,14 +132,21 @@ def link_params(connection, link_mode: LinkMode = "stored") -> tuple[float, floa
     s_bar = Σ_k mean[k]·STRENGTH_LINK[k], clamped to [0.01, 0.99]. Rater
     confidence enters once, as the pseudo-count weight inside both
     posteriors; no second confidence factor is applied (Decision 5 of the
-    2026-09-12 design). "posterior" with no ratings is identical to
-    "stored". Raises ValueError for any link_mode other than "stored" or
-    "posterior". Pure; microseconds per edge, no scipy call."""
+    2026-09-12 design). When none of the ratings has a '+' or '-', p_plus is
+    1.0 or 0.0 from the stored polarity (and a link without one is inactive,
+    (0.0, 0.0), as in "stored"), while q still uses the ratings. "posterior"
+    with no ratings is identical to "stored". Raises ValueError for any
+    link_mode other than "stored" or "posterior". Pure; microseconds per edge, no scipy call."""
     if link_mode not in ("stored", "posterior"):
         raise ValueError(f"link_mode must be 'stored' or 'posterior', got {link_mode!r}")
     if link_mode == "posterior" and connection.ratings:
-        a, b = _polarity_counts(connection)
-        p_plus = a / (a + b)
+        if _signed_ratings(connection):
+            a, b = _polarity_counts(connection)
+            p_plus = a / (a + b)
+        elif connection.polarity in ("+", "-"):
+            p_plus = 1.0 if connection.polarity == "+" else 0.0
+        else:
+            return 0.0, 0.0
         mean = strength_posterior(connection)["mean"]
         s_bar = sum(mean[k] * STRENGTH_LINK[k] for k in STRENGTH_LINK)
         return min(0.99, max(0.01, s_bar)), float(p_plus)

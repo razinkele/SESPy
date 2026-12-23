@@ -451,7 +451,8 @@ a sign.
   (elements and an empty connection list, every row in `unsigned`).
 
 **L6. QSEM import** (`qsem_import.py`). `positive`/`negative` keep their
-sign; absent, unknown or `neutral` give `None` (L159). `build_project`
+sign, in any capitalisation (decided 2026-12-24); absent, unknown or
+`neutral` give `None` (L159). `build_project`
 (L181-195) and `parse_qsem` return unsigned links in
 `ValidationResult.unsigned` as for Excel.
 
@@ -475,6 +476,10 @@ every connection in the 11 shipped templates (`sespy/templates/*.json` 4,
   chosen or evidenced one, and the connection is already shown as
   contested (`connection_disagreement`), so the facilitator is asked to
   settle it.
+- Decided 2026-12-24: the Beta posterior, `connection_disagreement` and
+  `bayesian_contested` ignore a rating without a sign as well; with no signed
+  rating at all the analyses use the stored sign. Strength and the spreads
+  use every rating.
 - The docstring (L1741) and `tests/test_bayes_consensus.py` L145-152
   ("UNWEIGHTED majority (tie -> '+')") follow. *(Our call.)*
 

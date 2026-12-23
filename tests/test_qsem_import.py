@@ -163,20 +163,24 @@ def test_neutral_absent_unknown_are_unsigned():
         _link("c", "c"),                                    # self-loop -> skipped
         _link("c", "d"),                                    # no polarity key
         _link("d", "a", polarity="negative"),
-        _link("a", "c", polarity="Positive"),               # unknown (case) value
+        _link("a", "c", polarity="Positive"),               # any capitalisation
         _link("b", "d", polarity=["positive"]),             # non-string value
+        _link("d", "b", polarity="NEGATIVE"),
+        _link("d", "c", polarity="increase"),               # unknown word
     ]}}
     _els, connections = qsem_to_isa(data)
-    assert [c.polarity for c in connections] == ["+", None, None, "-", None, None]
+    assert [c.polarity for c in connections] == [
+        "+", None, None, "-", "+", None, "-", None]
 
     res = build_project(data, "m")
     assert res.valid, res.errors
     assert [(c.source, c.target, c.polarity)
             for c in res.project.isa_data.connections] == [
-        ("N001", "N002", "+"), ("N004", "N001", "-")]
-    assert [u.position for u in res.unsigned] == [1, 2, 4, 5]
+        ("N001", "N002", "+"), ("N004", "N001", "-"),
+        ("N001", "N003", "+"), ("N004", "N002", "-")]
+    assert [u.position for u in res.unsigned] == [1, 2, 5, 7]
     assert [(u.connection.source, u.connection.target) for u in res.unsigned] == [
-        ("N002", "N003"), ("N003", "N004"), ("N001", "N003"), ("N002", "N004")]
+        ("N002", "N003"), ("N003", "N004"), ("N002", "N004"), ("N004", "N003")]
     assert all(u.connection.polarity is None for u in res.unsigned)
     kept = res.unsigned[0].connection        # strength and delay survive
     assert kept.strength == "weak" and kept.delay == "long"
