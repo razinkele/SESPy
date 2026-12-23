@@ -112,6 +112,59 @@ All notable changes to SESPy.
   that every connection in the 11 shipped templates (389 links) carries an
   explicit `+`/`-`.
 
+## [1.24.1] — 2026-12-22
+
+Fixes from a review of the library. No schema change.
+
+### Added
+- **`uncertainty_scores` says when the leverage score lacks its eigenvector
+  term**, which cannot be computed for some graphs, mostly those without
+  feedback: `leverage_has_eigenvector` (whether the model itself has it) and
+  `leverage_draws_without_eigenvector` (the number of draws without it). Such
+  draws stay in the intervals.
+- `stakeholders.grid_position`: where a stakeholder's point goes on the
+  power-interest grid.
+
+### Changed
+- **Loop ids are stable.** `classify_loops`, `uncertainty_scores` and
+  `loop_dominance` number loops in one fixed order, so `L001` is the same
+  loop in all three for the same set of loops. Ids and the starting node of
+  each path used to change from one Python process to the next, and with them
+  the loop table of the report. Reports list loops in the new order. Models
+  that reach the 50-loop limit can still differ between runs, because which
+  loops are found can vary.
+- **`uncertainty_scores` repeats by default** (`seed=0` instead of a random
+  seed), up to rounding in the last digits. `seed=None` still draws at random.
+- **Leverage intervals change for models without the eigenvector term:** no
+  draw uses the term, so the interval and the score measure the same thing.
+- **The stability class of `dynamics.laplacian_stability` changes for many
+  models.** It now counts undirected parts, as R's `network_part_count` does;
+  a connected model with two drivers used to read as "disconnected".
+
+### Fixed
+- **A stored confidence that is null, infinite or not a whole number in text
+  form counts as 3** in the analyses that used to raise on it (e.g.
+  `influence_dependence`, `link_probability`, consensus). Known gap:
+  `propagation_sensitivity` still raises on an infinite confidence.
+- **Word report:** characters that XML forbids (e.g. a vertical tab pasted
+  from Excel) become a space instead of stopping the export, and two notes
+  are now italic as intended.
+- **Power-interest PNG:** a stakeholder rated Medium is drawn in the quadrant
+  it is counted in; its point could fall on the low side of the line.
+- `cascade_vulnerability(max_steps<=0)` and `feedback_loops(max_loops<=0)`
+  return empty results.
+- `randomize_matrix` no longer truncates its values on an integer matrix.
+- The autosave age is never negative.
+- Translation files with a byte-order mark load; a file with invalid JSON or
+  encoding, or without a proper `translation` block, is logged and skipped.
+  Single entries are not checked.
+- A changed `VERSION_INFO.json` of the R knowledge base is picked up on its
+  own.
+
+### Removed
+- `docs/CODEBASE_REVIEW.md` and `docs/CODEBASE_REVIEW_SECOND_PASS.md`
+  (outdated).
+
 ## [1.24.0] — 2026-12-04
 
 Food-web biomass and keystoneness.
